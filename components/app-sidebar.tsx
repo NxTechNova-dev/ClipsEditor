@@ -23,6 +23,7 @@ import {
 import { NavMain } from "@/components/nav-main"
 import { NavProjects } from "@/components/nav-projects"
 import { NavUser } from "@/components/nav-user"
+import { UserCredits } from "@/components/user-credits"
 import {
   Sidebar,
   SidebarContent,
@@ -30,6 +31,7 @@ import {
   SidebarHeader,
   SidebarRail,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import Link from "next/link"
 import { CompanyLogo } from "./company-logo"
@@ -43,10 +45,13 @@ import { useState, useEffect } from "react"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session, status } = useSession()
+  const { state } = useSidebar()
   const pathname = usePathname()
   const { branding } = useLogoContext()
   const [isAdmin, setIsAdmin] = useState(false)
   const router = useRouter()
+  
+  const isCollapsed = state === "collapsed"
   
   // Check if user is admin based on session data
   useEffect(() => {
@@ -172,6 +177,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* <NavProjects projects={data.projects} /> */}
       </SidebarContent>
       <SidebarFooter className="flex flex-col gap-4">
+        <UserCredits collapsed={isCollapsed} />
         <NavUser user={data?.user} />
         
         
