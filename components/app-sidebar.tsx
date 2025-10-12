@@ -16,7 +16,8 @@ import {
   Settings2,
   SquareTerminal,
   Share2,
-  BarChart
+  BarChart,
+  Code2
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -37,7 +38,7 @@ import { GrSchedule, GrServices } from "react-icons/gr"
 import { MdAutoFixNormal } from "react-icons/md"
 import { usePathname, useRouter } from 'next/navigation'
 import { useLogoContext } from "@/context/LogoContext"
-import { Role } from "@/lib/constants"
+import { Role, ROUTES } from "@/lib/constants"
 import { useState, useEffect } from "react"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -84,6 +85,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         url: "/dashboard/home",
         icon: HomeIcon,
         isActive: pathname === "/dashboard/home",
+      },
+      {
+        title: "API",
+        url: ROUTES.API_DASHBOARD,
+        icon: Code2,
+        isActive: pathname === ROUTES.API_DASHBOARD,
       },
       {
         title: "Publish & Schedule",

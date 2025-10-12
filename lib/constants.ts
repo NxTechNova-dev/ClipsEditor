@@ -13,6 +13,7 @@ export const ROUTES = {
   ADMIN: "/dashboard/admin",
   SOCIAL_ACCOUNTS: "/dashboard/social-accounts",
   SOCIAL_SETTINGS: "/dashboard/admin/social-settings",
+  API_DASHBOARD: "/api-dashboard",
   
   // API routes
   API: {
