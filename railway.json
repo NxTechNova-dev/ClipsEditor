@@ -4,9 +4,9 @@
     "buildCommand": "npm install && npx prisma generate && npm run build"
   },
   "deploy": {
-    "startCommand": "npm start",
+    "startCommand": "npx prisma migrate deploy && npx prisma db seed && npm start",
     "healthcheckPath": "/api/ping",
-    "healthcheckTimeout": 20,
+    "healthcheckTimeout": 30,
     "restartPolicyType": "on_failure",
     "restartPolicyMaxRetries": 3
   }
