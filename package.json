@@ -9,7 +9,7 @@
     "start": "next start",
     "start:production": "./scripts/start-production.sh",
     "start:safe": "npx prisma db push --accept-data-loss && npm run ensure-admin && npm start",
-    "ensure-admin": "ts-node --compiler-options {\"module\":\"CommonJS\"} scripts/ensure-admin.ts",
+    "ensure-admin": "node scripts/ensure-admin.js",
     "lint": "next lint",
     "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts",
     "db:push": "prisma db push",
