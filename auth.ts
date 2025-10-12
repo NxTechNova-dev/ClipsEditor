@@ -1,11 +1,32 @@
 import NextAuth from 'next-auth'
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "./lib/prisma";
-import bcrypt from "bcryptjs";
+import * as bcrypt from "bcryptjs";
 import { Role } from './lib/constants';
 import { User } from 'next-auth';
+
+// Extend NextAuth types to include role
+declare module "next-auth" {
+  interface User {
+    role?: Role;
+  }
+  interface Session {
+    user: {
+      id: string;
+      email: string;
+      name?: string | null;
+      image?: string | null;
+      role?: Role;
+    }
+  }
+}
+
+declare module "next-auth/jwt" {
+  interface JWT {
+    role?: Role;
+  }
+}
 
 // Add a helper function for normalizing roles at the top of the file
 const normalizeRole = (role: any): Role => {
@@ -47,7 +68,6 @@ const safePrismaOperation = async (operation: () => Promise<any>, fallback: any 
 };
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
-    adapter: PrismaAdapter(prisma),
     providers: [
         GoogleProvider({
           clientId: process.env.GOOGLE_CLIENT_ID,
@@ -113,7 +133,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           return true;
         }
 
-        // For OAuth providers (Google), ensure user has proper role
+        // For OAuth providers (Google), ensure user exists in database
         if (account?.provider === "google" && user.email) {
           console.log("Google sign-in for email:", user.email);
           
@@ -121,63 +141,141 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
             // Check if user exists in our database
             const existingUser = await prisma.user.findUnique({
               where: { email: user.email as string },
-              select: { id: true, role: true }
+              select: {
+                id: true,
+                email: true,
+                name: true,
+                role: true,
+                profileImage: true
+              }
             });
 
-            // If user doesn't exist, the adapter will create them
-            // We need to update the role after creation
             if (!existingUser) {
-              console.log("New Google user will be created by adapter");
-              // The adapter will create the user, we'll set the role in the session callback
+              console.log("Creating new Google user with role USER");
+              // Create new user in our database
+              const newUser = await prisma.user.create({
+                data: {
+                  email: user.email as string,
+                  name: user.name || "",
+                  profileImage: user.image || "",
+                  role: Role.USER, // Explicitly set role for new users
+                  createdAt: new Date(),
+                  updatedAt: new Date()
+                }
+              });
+              
+              console.log("New user created:", newUser.id);
+              // Update the user object with database ID and role
+              user.id = newUser.id;
+              user.role = Role.USER as any;
+              
+              return true;
             } else {
-              console.log("Existing user found:", existingUser.id);
+              console.log("Existing Google user found:", existingUser.id);
+              // Update the user object with database info
+              user.id = existingUser.id;
+              user.role = normalizeRole(existingUser.role);
+              
+              // Update profile image if we have a new one from Google
+              if (user.image && user.image !== existingUser.profileImage) {
+                await prisma.user.update({
+                  where: { id: existingUser.id },
+                  data: { profileImage: user.image }
+                });
+              }
+              
+              return true;
             }
-            
-            return true;
           }, true);
         }
 
         return true;
       },
-      async session({ session, user }) {
-        console.log("Session callback - user from DB:", user?.id);
+      async session({ session, token }) {
+        console.log("Session callback - token:", token?.sub);
         
-        if (session.user && user) {
-          // With Prisma Adapter, we get the user from the database directly
-          session.user.id = user.id;
-          session.user.role = normalizeRole(user.role);
+        if (session.user && token) {
+          // Set user ID from token
+          session.user.id = token.sub as string;
+          session.user.role = normalizeRole(token.role);
           
           console.log("Session - assigned user ID:", session.user.id);
           console.log("Session - assigned user role:", session.user.role);
           
-          // Ensure new OAuth users have default role
-          if (!user.role) {
-            console.log("User has no role, setting default USER role");
-            await safePrismaOperation(async () => {
-              await prisma.user.update({
-                where: { id: user.id },
-                data: { role: Role.USER }
-              });
+          // Get fresh user data from database to ensure accuracy
+          await safePrismaOperation(async () => {
+            const userData = await prisma.user.findUnique({
+              where: { id: token.sub as string },
+              select: {
+                role: true,
+                profileImage: true,
+                name: true,
+                email: true
+              }
             });
-            session.user.role = Role.USER;
-          }
+            
+            if (userData) {
+              // Update session with latest database info
+              session.user.role = normalizeRole(userData.role);
+              if (userData.profileImage) {
+                session.user.image = userData.profileImage;
+              }
+              if (userData.name) {
+                session.user.name = userData.name;
+              }
+              if (userData.email) {
+                session.user.email = userData.email;
+              }
+            }
+          });
         }
-        
-        console.log("Final session state:", {
-          id: session.user?.id,
-          email: session.user?.email,
-          role: session.user?.role
-        });
         
         return session;
       },
+      async jwt({ token, user, trigger, session }) {
+        // On initial sign in, store user info in token
+        if (user) {
+          token.sub = user.id;
+          token.role = normalizeRole(user.role);
+          
+          console.log("JWT - storing user info:", {
+            id: user.id,
+            role: token.role
+          });
+        }
+        
+        // Handle session updates
+        if (trigger === "update" && session) {
+          if (session.user?.name) token.name = session.user.name;
+          if (session.user?.email) token.email = session.user.email;
+          if (session.user?.image) token.picture = session.user.image;
+          
+          // Update database
+          await safePrismaOperation(async () => {
+            const updateData: Record<string, any> = {
+              updatedAt: new Date()
+            };
+            
+            if (session.user?.name) updateData.name = session.user.name;
+            if (session.user?.email) updateData.email = session.user.email;
+            if (session.user?.image) updateData.profileImage = session.user.image;
+            
+            await prisma.user.update({
+              where: { id: token.sub as string },
+              data: updateData
+            });
+          });
+        }
+        
+        return token;
+      }
     },
     pages: {
       signIn: '/login',
       error: '/unauthorized',
     },
     session: {
-      strategy: "database",
+      strategy: "jwt",
       maxAge: 30 * 24 * 60 * 60, // 30 days
       updateAge: 24 * 60 * 60, // 24 hours
     },
