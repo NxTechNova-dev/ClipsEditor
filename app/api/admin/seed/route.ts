@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
           creditsAllowed: 1000, // New credit system
           maxFileSize: 300,
           maxConcurrentRequests: 2,
-          storageDuration: 7,
+          storageLimit: 1, // Storage limit in GB
           isActive: true
         },
         {
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
           creditsAllowed: 2500, // New credit system
           maxFileSize: 1000,
           maxConcurrentRequests: 5,
-          storageDuration: 14,
+          storageLimit: 2, // Storage limit in GB
           isActive: true
         },
         {
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
           creditsAllowed: 6000, // New credit system
           maxFileSize: 2000,
           maxConcurrentRequests: 10,
-          storageDuration: 30,
+          storageLimit: 5, // Storage limit in GB
           isActive: true
         }
       ]

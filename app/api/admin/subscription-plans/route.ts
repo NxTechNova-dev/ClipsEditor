@@ -52,17 +52,18 @@ export async function POST(req: Request) {
     // Get data from request
     const data = await req.json();
     
-    // Validate required fields
+    // Validate required fields for credit-based system
     const requiredFields = [
       "name", 
       "description", 
       "monthlyPrice", 
       "yearlyPrice", 
       "features", 
-      "minutesAllowed", 
+      "creditsAllowed", 
       "maxFileSize", 
       "maxConcurrentRequests", 
-      "storageDuration"
+      "storageLimit",
+      "maxSocialAccounts"
     ];
     
     for (const field of requiredFields) {
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
     const featuresRaw = data.features || [];
     const features = Array.isArray(featuresRaw) ? featuresRaw : [featuresRaw];
     
-    // Create subscription plan using Prisma model API
+    // Create subscription plan using Prisma model API with credit-based system
     const subscriptionPlan = await prisma.subscriptionPlan.create({
       data: {
         name: data.name,
@@ -86,11 +87,24 @@ export async function POST(req: Request) {
         monthlyPrice: parseFloat(data.monthlyPrice),
         yearlyPrice: parseFloat(data.yearlyPrice),
         features: features,
-        minutesAllowed: parseInt(data.minutesAllowed),
+        
+        // New credit-based system
+        creditsAllowed: parseInt(data.creditsAllowed) || 0,
+        
+        // Feature gating
+        maxSocialAccounts: parseInt(data.maxSocialAccounts) || 1,
+        autoCaptions: data.autoCaptions || false,
+        premiumTemplates: data.premiumTemplates || false,
+        noWatermark: data.noWatermark || false,
+        
+        // Updated storage and processing
         maxFileSize: parseInt(data.maxFileSize),
+        storageLimit: parseInt(data.storageLimit) || 1,
         maxConcurrentRequests: parseInt(data.maxConcurrentRequests),
-        storageDuration: parseInt(data.storageDuration),
         isActive: data.isActive !== undefined ? data.isActive : true,
+        
+        // Legacy field for backwards compatibility
+        minutesAllowed: parseInt(data.minutesAllowed) || 60,
       }
     });
 

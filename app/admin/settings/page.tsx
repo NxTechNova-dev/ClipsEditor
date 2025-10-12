@@ -253,26 +253,15 @@ export default function SettingsPage() {
         variant: "default"
       });
       
-      // Clear any cached branding data
+      // Trigger context refresh and reload
       try {
-        // Force a fresh fetch of the branding data to clear cache
-        const cacheBuster = Date.now();
-        await fetch(`/api/branding?t=${cacheBuster}`, {
-          next: { revalidate: 3600 }, // Revalidate every hour
-          headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache'
-          }
-        });
+        // Add a small delay to ensure the API has fully processed
+        await new Promise(resolve => setTimeout(resolve, 1000));
         
-        // Wait a moment for the backend to settle
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        // Hard reload the page to see the new settings
-        window.location.href = window.location.href.split('?')[0] + '?cache=' + cacheBuster;
+        // Trigger a hard reload to refresh all cached data
+        window.location.reload();
       } catch (refreshError) {
-        console.error('Error refreshing branding cache:', refreshError);
-        // Still do a regular reload if the cache busting fails
+        console.error('Error refreshing page:', refreshError);
         window.location.reload();
       }
       

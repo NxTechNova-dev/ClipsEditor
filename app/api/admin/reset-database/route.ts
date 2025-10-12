@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
           creditsAllowed: 1000,
           maxFileSize: 300,
           maxConcurrentRequests: 2,
-          storageDuration: 7,
+          storageLimit: 1,
           isActive: true
         },
         {
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
           creditsAllowed: 2500,
           maxFileSize: 1000,
           maxConcurrentRequests: 5,
-          storageDuration: 14,
+          storageLimit: 5,
           isActive: true
         },
         {
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
           creditsAllowed: 6000,
           maxFileSize: 2000,
           maxConcurrentRequests: 10,
-          storageDuration: 30,
+          storageLimit: 10,
           isActive: true
         }
       ]

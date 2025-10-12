@@ -38,16 +38,27 @@ export async function POST(req: NextRequest) {
       features = data.features;
     }
     
-    // Validate and prepare data
+    // Validate and prepare data for credit-based system
     const name = data.name?.trim() || '';
     const description = data.description?.trim() || '';
     const monthlyPrice = parseFloat(data.monthlyPrice || 0);
     const yearlyPrice = parseFloat(data.yearlyPrice || 0);
-    const minutesAllowed = parseInt(data.minutesAllowed || 60);
+    
+    // New credit-based fields
+    const creditsAllowed = parseInt(data.creditsAllowed || 1000);
+    const maxSocialAccounts = parseInt(data.maxSocialAccounts || 1);
+    const autoCaptions = data.autoCaptions || false;
+    const premiumTemplates = data.premiumTemplates || false;
+    const noWatermark = data.noWatermark || false;
+    
+    // Storage and processing
     const maxFileSize = parseInt(data.maxFileSize || 100);
-    const maxConcurrentRequests = parseInt(data.maxConcurrentRequests || 2); 
-    const storageDuration = parseInt(data.storageDuration || 7);
+    const maxConcurrentRequests = parseInt(data.maxConcurrentRequests || 2);
+    const storageLimit = parseInt(data.storageLimit || 1);
     const isActive = data.isActive === undefined ? true : !!data.isActive;
+    
+    // Legacy field for backwards compatibility
+    const minutesAllowed = parseInt(data.minutesAllowed || 60);
     
     // Validate data
     if (!name) {
@@ -64,7 +75,7 @@ export async function POST(req: NextRequest) {
     
     // Insert the new plan using Prisma model API instead of raw SQL
     try {
-      // Create a new subscription plan
+      // Create a new subscription plan with credit-based system
       const newPlan = await prisma.subscriptionPlan.create({
         data: {
           name,
@@ -72,11 +83,24 @@ export async function POST(req: NextRequest) {
           monthlyPrice,
           yearlyPrice,
           features,
-          minutesAllowed,
+          
+          // New credit-based system
+          creditsAllowed,
+          
+          // Feature gating
+          maxSocialAccounts,
+          autoCaptions,
+          premiumTemplates,
+          noWatermark,
+          
+          // Storage and processing
           maxFileSize,
+          storageLimit,
           maxConcurrentRequests,
-          storageDuration,
           isActive,
+          
+          // Legacy field for backwards compatibility
+          minutesAllowed,
         }
       });
       

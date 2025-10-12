@@ -82,7 +82,7 @@ const TestimonialsSlider = () => {
         className="text-3xl sm:text-5xl font-bold mb-16"
       >
         <span className="text-white">Real Businesses, </span>
-        <span className="bg-white text-black px-4 py-2 rounded-xl font-bold">Real disruptions</span>
+        <span className="bg-white text-purple-600 px-4 py-2 rounded-xl font-bold">Real disruptions</span>
       </motion.h2>
 
       <div className="max-w-4xl mx-auto">

@@ -6,28 +6,6 @@ import * as bcrypt from "bcryptjs";
 import { Role } from './lib/constants';
 import { User } from 'next-auth';
 
-// Extend NextAuth types to include role
-declare module "next-auth" {
-  interface User {
-    role?: Role;
-  }
-  interface Session {
-    user: {
-      id: string;
-      email: string;
-      name?: string | null;
-      image?: string | null;
-      role?: Role;
-    }
-  }
-}
-
-declare module "next-auth/jwt" {
-  interface JWT {
-    role?: Role;
-  }
-}
-
 // Add a helper function for normalizing roles at the top of the file
 const normalizeRole = (role: any): Role => {
   if (!role) return Role.USER;

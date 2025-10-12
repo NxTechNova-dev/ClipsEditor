@@ -56,7 +56,7 @@ const CreatorsSection = () => {
         transition={{ duration: 1, delay: 0.2 }}
         className="mt-4 text-base sm:text-lg lg:text-xl text-gray-300 max-w-3xl mx-auto"
       >
-        While you're manually editing for hours, they're making <span className="text-[#8B5CF6] font-bold">$10K+/month</span> on autopilot
+        No manual editing, everything on autopilot
       </motion.p>
 
       {/* Features */}

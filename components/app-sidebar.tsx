@@ -17,7 +17,15 @@ import {
   SquareTerminal,
   Share2,
   BarChart,
-  Code2
+  Code2,
+  Edit3,
+  Video,
+  FolderOpen,
+  BarChart3,
+  Palette,
+  User,
+  HelpCircle,
+  Database
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -92,6 +100,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         isActive: pathname === "/dashboard/home",
       },
       {
+        title: "My Videos",
+        url: "/dashboard/videos", // TODO: Create this page
+        icon: Video,
+        isActive: pathname === "/dashboard/videos",
+      },
+      {
+        title: "Editor",
+        url: "/dashboard/edit", // TODO: Create this page or link to latest edit
+        icon: Edit3,
+        isActive: pathname.startsWith("/dashboard/edit"),
+      },
+      {
         title: "API",
         url: ROUTES.API_DASHBOARD,
         icon: Code2,
@@ -114,6 +134,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         url: "/dashboard/social-dashboard",
         icon: BarChart,
         isActive: pathname === "/dashboard/social-dashboard",
+      },
+      {
+        title: "Analytics",
+        url: "/dashboard/analytics", // TODO: Create this page
+        icon: BarChart3,
+        isActive: pathname === "/dashboard/analytics",
+      },
+      {
+        title: "Templates",
+        url: "/dashboard/templates", // TODO: Create this page
+        icon: Palette,
+        isActive: pathname === "/dashboard/templates",
+      },
+      {
+        title: "Account",
+        url: `/dashboard/account/${session?.user?.id || 'user-1'}`,
+        icon: User,
+        isActive: pathname.startsWith("/dashboard/account"),
+      },
+      {
+        title: "Storage",
+        url: "/dashboard/storage", // TODO: Create this page
+        icon: Database,
+        isActive: pathname === "/dashboard/storage",
+      },
+      {
+        title: "Help",
+        url: "/dashboard/help",
+        icon: HelpCircle,
+        isActive: pathname === "/dashboard/help",
       },
       {
         title: "Subscription",

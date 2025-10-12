@@ -89,11 +89,22 @@ export async function PUT(
       const featuresArray = Array.isArray(data.features) ? data.features : [data.features];
       updateData.features = featuresArray;
     }
-    if (data.minutesAllowed !== undefined) updateData.minutesAllowed = parseInt(data.minutesAllowed);
+    
+    // Credit-based system fields
+    if (data.creditsAllowed !== undefined) updateData.creditsAllowed = parseInt(data.creditsAllowed);
+    if (data.maxSocialAccounts !== undefined) updateData.maxSocialAccounts = parseInt(data.maxSocialAccounts);
+    if (data.autoCaptions !== undefined) updateData.autoCaptions = data.autoCaptions;
+    if (data.premiumTemplates !== undefined) updateData.premiumTemplates = data.premiumTemplates;
+    if (data.noWatermark !== undefined) updateData.noWatermark = data.noWatermark;
+    
+    // Storage and processing fields
     if (data.maxFileSize !== undefined) updateData.maxFileSize = parseInt(data.maxFileSize);
+    if (data.storageLimit !== undefined) updateData.storageLimit = parseInt(data.storageLimit);
     if (data.maxConcurrentRequests !== undefined) updateData.maxConcurrentRequests = parseInt(data.maxConcurrentRequests);
-    if (data.storageDuration !== undefined) updateData.storageDuration = parseInt(data.storageDuration);
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
+    
+    // Legacy field for backwards compatibility
+    if (data.minutesAllowed !== undefined) updateData.minutesAllowed = parseInt(data.minutesAllowed);
     
     // Update the subscription plan using Prisma model API
     const updatedPlan = await prisma.subscriptionPlan.update({

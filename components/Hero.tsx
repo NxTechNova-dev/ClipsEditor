@@ -146,7 +146,7 @@ const Hero = () => {
                     
                     {/* Video Caption */}
                     <p className="text-center text-gray-400 mt-4 text-sm">
-                        👆 See how creators make $10K+/month with our AI
+                        on average creators save $10K+/month with our AI
                     </p>
                 </motion.div>
             </div>

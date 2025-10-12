@@ -31,9 +31,10 @@ async function main() {
           'Captions with styling',
         ],
         minutesAllowed: 100, // Legacy field
+        creditsAllowed: 1000,
         maxFileSize: 300,
         maxConcurrentRequests: 2,
-        storageDuration: 7,
+        storageLimit: 1,
         isActive: true
       },
       {
@@ -52,9 +53,10 @@ async function main() {
           'Faceless video: 10 per week',
         ],
         minutesAllowed: 200, // Legacy field
+        creditsAllowed: 2500,
         maxFileSize: 1000,
         maxConcurrentRequests: 5,
-        storageDuration: 14,
+        storageLimit: 5,
         isActive: true
       },
       {
@@ -73,9 +75,10 @@ async function main() {
           'Priority support',
         ],
         minutesAllowed: 500, // Legacy field
+        creditsAllowed: 6000,
         maxFileSize: 2000,
         maxConcurrentRequests: 10,
-        storageDuration: 30,
+        storageLimit: 10,
         isActive: true
       }
     ]

@@ -39,7 +39,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
 import { PlusIcon, Pencil1Icon, TrashIcon, DotFilledIcon } from "@radix-ui/react-icons";
-import { CreditCard, Package, Settings, Users } from "lucide-react";
+import { CreditCard, Package, Settings, Users, Video, Clock, Zap } from "lucide-react";
+import { convertCreditsToLimits, formatCreditConversion } from "@/lib/credit-utils";
 
 // Types for subscription plan data
 interface SubscriptionPlan {
@@ -49,10 +50,22 @@ interface SubscriptionPlan {
   monthlyPrice: number;
   yearlyPrice: number;
   features: string[];
+  
+  // Legacy fields
   minutesAllowed: number;
+  
+  // New credit system
+  creditsAllowed: number;
+  
+  // Feature gating
+  maxSocialAccounts: number;
+  autoCaptions: boolean;
+  premiumTemplates: boolean;
+  noWatermark: boolean;
+  
   maxFileSize: number;
+  storageLimit: number; // Changed from storageDuration
   maxConcurrentRequests: number;
-  storageDuration: number;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -76,22 +89,43 @@ function SubscriptionPlanForm({
     monthlyPrice: plan?.monthlyPrice || 0,
     yearlyPrice: plan?.yearlyPrice || 0,
     features: plan?.features?.join("\n") || "",
+    
+    // New credit system
+    creditsAllowed: plan?.creditsAllowed || 1000,
+    
+    // Feature gating
+    maxSocialAccounts: plan?.maxSocialAccounts || 1,
+    autoCaptions: plan?.autoCaptions || false,
+    premiumTemplates: plan?.premiumTemplates || false,
+    noWatermark: plan?.noWatermark || false,
+    
+    // Legacy fields (for backwards compatibility)
     minutesAllowed: plan?.minutesAllowed || 60,
+    
     maxFileSize: plan?.maxFileSize || 100,
+    storageLimit: plan?.storageLimit || 1,
     maxConcurrentRequests: plan?.maxConcurrentRequests || 2,
-    storageDuration: plan?.storageDuration || 7,
     isActive: plan?.isActive !== undefined ? plan.isActive : true
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Calculate credit conversion for display
+  const creditConversion = convertCreditsToLimits(
+    parseInt(formData.creditsAllowed) || 0,
+    {
+      autoCaptions: formData.autoCaptions,
+      noWatermark: formData.noWatermark
+    }
+  );
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
-  const handleSwitchChange = (checked: boolean) => {
-    setFormData({ ...formData, isActive: checked });
+  const handleSwitchChange = (checked: boolean, field: string) => {
+    setFormData({ ...formData, [field]: checked });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -104,10 +138,13 @@ function SubscriptionPlanForm({
       features: formData.features.split("\n").filter((f: string) => f.trim() !== ""),
       monthlyPrice: parseFloat(formData.monthlyPrice),
       yearlyPrice: parseFloat(formData.yearlyPrice),
-      minutesAllowed: parseInt(formData.minutesAllowed),
       maxFileSize: parseInt(formData.maxFileSize),
       maxConcurrentRequests: parseInt(formData.maxConcurrentRequests),
-      storageDuration: parseInt(formData.storageDuration)
+      storageLimit: parseInt(formData.storageLimit),
+      creditsAllowed: parseInt(formData.creditsAllowed),
+      maxSocialAccounts: parseInt(formData.maxSocialAccounts),
+      // Keep legacy field for migration purposes
+      minutesAllowed: parseInt(formData.minutesAllowed) || 60
     };
 
     onSubmit(submitData);
@@ -115,8 +152,9 @@ function SubscriptionPlanForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-4">
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium">Basic Information</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label htmlFor="name">Plan Name</Label>
             <Input
@@ -141,77 +179,76 @@ function SubscriptionPlanForm({
               rows={3}
             />
           </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="monthlyPrice">Monthly Price ($)</Label>
-              <Input
-                id="monthlyPrice"
-                name="monthlyPrice"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.monthlyPrice}
-                onChange={handleChange}
-                required
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="yearlyPrice">Yearly Price ($)</Label>
-              <Input
-                id="yearlyPrice"
-                name="yearlyPrice"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.yearlyPrice}
-                onChange={handleChange}
-                required
-              />
-            </div>
-          </div>
         </div>
-        
-        <div className="space-y-4">
+      </div>
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium">Credits & Pricing</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <Label htmlFor="features">Features (one per line)</Label>
-            <Textarea
-              id="features"
-              name="features"
-              value={formData.features}
+            <Label htmlFor="creditsAllowed">Credits Included</Label>
+            <Input
+              id="creditsAllowed"
+              name="creditsAllowed"
+              type="number"
+              min="1"
+              value={formData.creditsAllowed}
               onChange={handleChange}
               required
-              placeholder="List features, one per line"
-              rows={5}
+              placeholder="1000"
+            />
+            <div className="text-sm text-gray-500 mt-1">
+              {formatCreditConversion(creditConversion)}
+            </div>
+          </div>
+          
+          <div>
+            <Label htmlFor="monthlyPrice">Monthly Price ($)</Label>
+            <Input
+              id="monthlyPrice"
+              name="monthlyPrice"
+              type="number"
+              min="0"
+              step="0.01"
+              value={formData.monthlyPrice}
+              onChange={handleChange}
+              required
             />
           </div>
           
-          <div className="flex items-center space-x-2">
-            <Switch
-              id="isActive"
-              checked={formData.isActive}
-              onCheckedChange={handleSwitchChange}
+          <div>
+            <Label htmlFor="yearlyPrice">Yearly Price ($)</Label>
+            <Input
+              id="yearlyPrice"
+              name="yearlyPrice"
+              type="number"
+              min="0"
+              step="0.01"
+              value={formData.yearlyPrice}
+              onChange={handleChange}
+              required
             />
-            <Label htmlFor="isActive">Active</Label>
           </div>
         </div>
       </div>
       
       <div className="space-y-4">
-        <h3 className="text-lg font-medium">Resource Limits</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <h3 className="text-lg font-medium">Social & Platform Limits</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="minutesAllowed">Minutes Allowed</Label>
+            <Label htmlFor="maxSocialAccounts">Social Platforms Limit</Label>
             <Input
-              id="minutesAllowed"
-              name="minutesAllowed"
+              id="maxSocialAccounts"
+              name="maxSocialAccounts"
               type="number"
               min="1"
-              value={formData.minutesAllowed}
+              value={formData.maxSocialAccounts}
               onChange={handleChange}
               required
+              placeholder="3"
             />
+            <div className="text-sm text-gray-500 mt-1">
+              Number of social accounts user can connect
+            </div>
           </div>
           
           <div>
@@ -226,9 +263,81 @@ function SubscriptionPlanForm({
               required
             />
           </div>
+        </div>
+      </div>
+      
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium">Feature Toggles</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div>
+              <Label htmlFor="autoCaptions" className="text-base font-medium">Auto Captions & Subtitles</Label>
+              <p className="text-sm text-gray-500">Automatically generate captions and subtitles</p>
+            </div>
+            <Switch
+              id="autoCaptions"
+              checked={formData.autoCaptions}
+              onCheckedChange={(checked) => handleSwitchChange(checked, 'autoCaptions')}
+            />
+          </div>
+          
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div>
+              <Label htmlFor="premiumTemplates" className="text-base font-medium">Premium Templates</Label>
+              <p className="text-sm text-gray-500">Access to premium video templates</p>
+            </div>
+            <Switch
+              id="premiumTemplates"
+              checked={formData.premiumTemplates}
+              onCheckedChange={(checked) => handleSwitchChange(checked, 'premiumTemplates')}
+            />
+          </div>
+          
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div>
+              <Label htmlFor="noWatermark" className="text-base font-medium">No Watermark</Label>
+              <p className="text-sm text-gray-500">Remove watermarks from videos (3x credit consumption)</p>
+            </div>
+            <Switch
+              id="noWatermark"
+              checked={formData.noWatermark}
+              onCheckedChange={(checked) => handleSwitchChange(checked, 'noWatermark')}
+            />
+          </div>
+          
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div>
+              <Label htmlFor="isActive" className="text-base font-medium">Plan Active</Label>
+              <p className="text-sm text-gray-500">Enable this subscription plan</p>
+            </div>
+            <Switch
+              id="isActive"
+              checked={formData.isActive}
+              onCheckedChange={(checked) => handleSwitchChange(checked, 'isActive')}
+            />
+          </div>
+        </div>
+      </div>
+      
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium">Storage & Processing</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="storageLimit">Storage Limit (GB)</Label>
+            <Input
+              id="storageLimit"
+              name="storageLimit"
+              type="number"
+              min="1"
+              value={formData.storageLimit}
+              onChange={handleChange}
+              required
+              placeholder="10"
+            />
+          </div>
           
           <div>
-            <Label htmlFor="maxConcurrentRequests">Concurrent Requests</Label>
+            <Label htmlFor="maxConcurrentRequests">Concurrent Processing</Label>
             <Input
               id="maxConcurrentRequests"
               name="maxConcurrentRequests"
@@ -239,18 +348,24 @@ function SubscriptionPlanForm({
               required
             />
           </div>
-          
-          <div>
-            <Label htmlFor="storageDuration">Storage Duration (days)</Label>
-            <Input
-              id="storageDuration"
-              name="storageDuration"
-              type="number"
-              min="1"
-              value={formData.storageDuration}
-              onChange={handleChange}
-              required
-            />
+        </div>
+      </div>
+      
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium">Additional Features</h3>
+        <div>
+          <Label htmlFor="features">Features (one per line)</Label>
+          <Textarea
+            id="features"
+            name="features"
+            value={formData.features}
+            onChange={handleChange}
+            required
+            placeholder="List additional features, one per line"
+            rows={4}
+          />
+          <div className="text-sm text-gray-500 mt-1">
+            These will be displayed below the main feature toggles
           </div>
         </div>
       </div>
@@ -540,13 +655,24 @@ export default function SubscriptionPlansPage() {
                         <TableHead>Description</TableHead>
                         <TableHead>Monthly Price</TableHead>
                         <TableHead>Yearly Price</TableHead>
-                        <TableHead>Minutes</TableHead>
+                        <TableHead>Credits</TableHead>
+                        <TableHead>Social Accounts</TableHead>
+                        <TableHead>Features</TableHead>
                         <TableHead>Storage</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {subscriptionPlans.map((plan) => (
+                      {subscriptionPlans.map((plan) => {
+                        const planConversion = convertCreditsToLimits(
+                          plan.creditsAllowed || 0,
+                          {
+                            autoCaptions: plan.autoCaptions,
+                            noWatermark: plan.noWatermark
+                          }
+                        );
+                        
+                        return (
                         <TableRow key={plan.id}>
                           <TableCell>
                             {plan.isActive ? (
@@ -563,8 +689,27 @@ export default function SubscriptionPlansPage() {
                           <TableCell className="max-w-xs truncate">{plan.description}</TableCell>
                           <TableCell>{formatCurrency(plan.monthlyPrice)}</TableCell>
                           <TableCell>{formatCurrency(plan.yearlyPrice)}</TableCell>
-                          <TableCell>{plan.minutesAllowed}</TableCell>
-                          <TableCell>{plan.storageDuration} days</TableCell>
+                          <TableCell>
+                            <div className="font-medium">{plan.creditsAllowed || 0} credits</div>
+                            <div className="text-sm text-gray-500">
+                              ≈ {planConversion.inputMinutes}min • {planConversion.reels} reels
+                            </div>
+                          </TableCell>
+                          <TableCell>{plan.maxSocialAccounts || 1}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {plan.autoCaptions && (
+                                <Badge variant="secondary" className="text-xs">Captions</Badge>
+                              )}
+                              {plan.premiumTemplates && (
+                                <Badge variant="secondary" className="text-xs">Templates</Badge>
+                              )}
+                              {plan.noWatermark && (
+                                <Badge variant="secondary" className="text-xs">No Watermark</Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>{plan.storageLimit || 1} GB</TableCell>
                           <TableCell className="text-right">
                             <Button 
                               variant="ghost" 
@@ -611,7 +756,8 @@ export default function SubscriptionPlansPage() {
                             </AlertDialog>
                           </TableCell>
                         </TableRow>
-                      ))}
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>

@@ -75,9 +75,15 @@ model SubscriptionPlan {
   // New credit system
   creditsAllowed        Int            @default(0)
   
-  maxFileSize           Int
+  // Feature gating
+  maxSocialAccounts     Int            @default(1)  // Number of social platforms user can connect
+  autoCaptions          Boolean        @default(false)  // Auto captions & subtitles
+  premiumTemplates      Boolean        @default(false)  // Premium template access
+  noWatermark           Boolean        @default(false)  // No watermark on videos
+  
+  maxFileSize           Int            // Max file size in MB
+  storageLimit          Int            @default(1)     // Storage limit in GB (instead of duration)
   maxConcurrentRequests Int
-  storageDuration       Int
   isActive              Boolean        @default(true)
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
@@ -250,6 +256,7 @@ enum CreditType {
   TRIAL      // Free trial credits
   PLAN       // Monthly plan allocation
   REFUND     // Credit refund
+  BONUS      // Bonus credits
 }
 
 enum Role {
