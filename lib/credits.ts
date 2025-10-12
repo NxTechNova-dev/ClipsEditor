@@ -94,9 +94,11 @@ export async function getUserCreditBalance(userId: string): Promise<{
     }
 
     const totalCredits = Math.max(0, trialCredits + planCredits + additionalCredits);
-    const hasActiveSubscription = user.isSubscribed && 
+    const hasActiveSubscription = Boolean(
+      user.isSubscribed && 
       user.stripeCurrentPeriodEnd && 
-      user.stripeCurrentPeriodEnd > new Date();
+      user.stripeCurrentPeriodEnd > new Date()
+    );
 
     return {
       totalCredits,

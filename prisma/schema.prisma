@@ -32,6 +32,7 @@ model User {
   socialAccounts         SocialMediaAccount[]
   scheduledPosts         ScheduledPost[]
   creditTransactions     CreditTransaction[]
+  apiClients             ApiClient[]  // B2B API clients managed by this user
 }
 
 model Subscription {
@@ -313,4 +314,172 @@ enum PostStatus {
   PUBLISHED
   FAILED
   DRAFT
+}
+
+// B2B API System Models
+
+model ApiClient {
+  id                  String           @id @default(cuid())
+  userId              String           // User who manages this API client
+  companyName         String
+  contactEmail        String
+  webhookUrl          String?
+  webhookSecret       String?          // HMAC secret for webhook verification
+  creditBalance       Int              @default(0)
+  monthlyQuota        Int              @default(0)
+  quotaResetDate      DateTime?
+  status              ApiClientStatus  @default(ACTIVE)
+  packageId           String?          // Current credit package
+  subscriptionId      String?          // Stripe subscription for recurring billing
+  lastActivityAt      DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package             CreditPackage?   @relation(fields: [packageId], references: [id])
+  apiKeys             ApiKey[]
+  usageLogs           ApiUsage[]
+  creditTransactions  ApiCreditTransaction[]
+  
+  @@index([userId])
+  @@index([status])
+  @@index([contactEmail])
+}
+
+model ApiKey {
+  id            String        @id @default(cuid())
+  clientId      String
+  keyHash       String        @unique  // SHA-256 hash of the actual key
+  keyPrefix     String        // First 8 characters for identification (editur_live_12345678)
+  name          String        // User-defined name for the key
+  permissions   Json          // Array of allowed endpoints/actions
+  lastUsedAt    DateTime?
+  expiresAt     DateTime?     // Optional expiration
+  isActive      Boolean       @default(true)
+  requestCount  Int           @default(0)  // Total requests made with this key
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  
+  client        ApiClient     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  usageLogs     ApiUsage[]
+  
+  @@index([clientId])
+  @@index([keyHash])
+  @@index([keyPrefix])
+  @@index([isActive])
+}
+
+model CreditPackage {
+  id                String        @id @default(cuid())
+  name              String        // "Starter", "Professional", "Enterprise"
+  description       String
+  creditsIncluded   Int           // Number of credits included
+  monthlyPrice      Float         // Monthly price in USD
+  yearlyPrice       Float         // Yearly price in USD (with discount)
+  maxMonthlyQuota   Int           // Maximum API calls per month
+  features          Json          // Array of included features
+  stripePriceId     String?       // Stripe price ID for billing
+  stripeYearlyPriceId String?     // Stripe yearly price ID
+  priority          Int           @default(0)  // For ordering packages
+  isActive          Boolean       @default(true)
+  isCustom          Boolean       @default(false)  // For enterprise/custom packages
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  clients           ApiClient[]
+  
+  @@index([isActive])
+  @@index([priority])
+}
+
+model ApiUsage {
+  id                    String      @id @default(cuid())
+  clientId              String
+  apiKeyId              String
+  endpoint              String      // e.g., "/api/v1/videos/process"
+  method                String      // GET, POST, PUT, DELETE
+  creditsConsumed       Int         // Credits used for this request
+  requestPayloadSize    Int?        // Size in bytes
+  responsePayloadSize   Int?        // Size in bytes
+  processingTimeMs      Int?        // Processing time in milliseconds
+  statusCode            Int         // HTTP status code
+  videoId               String?     // Related video if applicable
+  clipId                String?     // Related clip if applicable
+  ipAddress             String?     // Client IP address
+  userAgent             String?     // Client user agent
+  errorMessage          String?     // Error details if request failed
+  timestamp             DateTime    @default(now())
+  
+  client                ApiClient   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  apiKey                ApiKey      @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  
+  @@index([clientId])
+  @@index([apiKeyId])
+  @@index([timestamp])
+  @@index([endpoint])
+}
+
+model ApiCreditTransaction {
+  id            String              @id @default(cuid())
+  clientId      String
+  type          ApiCreditType
+  amount        Int                 // Positive for addition, negative for usage
+  description   String              // "Package purchase", "Video processing", etc.
+  packageId     String?             // Related package if applicable
+  videoId       String?             // Related video if applicable
+  usageLogId    String?             // Related API usage log
+  balanceBefore Int                 // Credit balance before transaction
+  balanceAfter  Int                 // Credit balance after transaction
+  createdAt     DateTime            @default(now())
+  
+  client        ApiClient           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  @@index([clientId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model WebhookDelivery {
+  id            String              @id @default(cuid())
+  clientId      String
+  eventType     String              // "video.processed", "credit.low", etc.
+  payload       Json                // Event payload
+  url           String              // Webhook URL
+  attempts      Int                 @default(0)
+  maxAttempts   Int                 @default(3)
+  status        WebhookStatus       @default(PENDING)
+  statusCode    Int?                // HTTP response status
+  response      String?             // Response body
+  nextAttemptAt DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime            @default(now())
+  
+  @@index([clientId])
+  @@index([status])
+  @@index([nextAttemptAt])
+}
+
+enum ApiClientStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  PENDING_VERIFICATION
+}
+
+enum ApiCreditType {
+  PACKAGE_PURCHASE     // Credits from package purchase
+  VIDEO_PROCESSING     // Credits used for video processing
+  CLIP_GENERATION      // Credits used for clip generation
+  WEBHOOK_DELIVERY     // Credits used for webhook delivery
+  API_REQUEST          // Credits used for API requests
+  REFUND              // Credit refund
+  BONUS               // Bonus credits
+  ADJUSTMENT          // Manual adjustment by admin
+}
+
+enum WebhookStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  CANCELLED
 }

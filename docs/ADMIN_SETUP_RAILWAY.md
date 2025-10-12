@@ -12,17 +12,17 @@ After your application is deployed to Railway, call these endpoints:
 
 #### 1. Check current status:
 ```bash
-GET https://www.editur.ai/api/admin/status
+GET https://your-railway-domain.com/api/admin/status
 ```
 
 #### 2. Create admin user only:
 ```bash
-POST https://www.editur.ai/api/admin/setup
+POST https://your-railway-domain.com/api/admin/setup
 ```
 
 #### 3. Full database seeding (creates admin + plans + trial user):
 ```bash
-POST https://www.editur.ai/api/admin/seed
+POST https://your-railway-domain.com/api/admin/seed
 ```
 
 ### Method 2: Railway CLI Manual Seeding

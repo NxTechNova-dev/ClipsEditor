@@ -81,8 +81,8 @@ const TestimonialsSlider = () => {
         transition={{ duration: 1 }}
         className="text-3xl sm:text-5xl font-bold mb-16"
       >
-        <span className="text-white">Real Businesses,</span>{" "}
-        <span className="text-[#8B5CF6]">Real disruptions</span>
+        <span className="text-white">Real Businesses, </span>
+        <span className="bg-white text-black px-4 py-2 rounded-xl font-bold">Real disruptions</span>
       </motion.h2>
 
       <div className="max-w-4xl mx-auto">
@@ -100,10 +100,10 @@ const TestimonialsSlider = () => {
           </blockquote>
 
           {/* Creator Info */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col items-center justify-center">
+            <div className="flex items-center gap-4 mb-4">
               {/* Star Rating */}
-              <div className="flex text-[#8B5CF6] text-sm mb-1">
+              <div className="flex text-[#8B5CF6] text-sm">
                 ⭐⭐⭐⭐⭐
               </div>
               <Image
@@ -119,22 +119,6 @@ const TestimonialsSlider = () => {
                 </h4>
                 <p className="text-gray-400 text-sm">{currentTestimonial.role}</p>
                 <p className="text-gray-500 text-xs">{currentTestimonial.company}</p>
-              </div>
-            </div>
-
-            {/* Stats */}
-            <div className="flex gap-6 text-center">
-              <div>
-                <div className="text-2xl font-bold text-[#FFD700]">
-                  {currentTestimonial.followers}
-                </div>
-                <div className="text-xs text-gray-400">Reach</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-[#FFD700]">
-                  {currentTestimonial.revenue}
-                </div>
-                <div className="text-xs text-gray-400">Monthly Revenue</div>
               </div>
             </div>
           </div>

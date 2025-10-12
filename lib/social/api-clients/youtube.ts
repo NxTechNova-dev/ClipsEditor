@@ -94,18 +94,17 @@ export async function uploadVideo(
     }
     
     // Step 2: Upload the file
-    const fileStream = fs.createReadStream(videoPath);
+    const fileBuffer = fs.readFileSync(videoPath);
     
-    // In a real implementation, we'd handle chunked uploads with proper error handling
-    // This is a simplified version that works for smaller files
+    // Upload the file using buffer (for smaller files)
+    // For larger files, consider using a proper streaming solution with chunks
     const uploadResponse = await fetch(uploadUrl, {
       method: 'PUT',
       headers: {
         'Content-Length': fileSize.toString(),
         'Content-Type': 'video/mp4'
       },
-      body: fileStream,
-      duplex: 'half' // Required for Node.js streaming uploads
+      body: fileBuffer
     });
     
     if (!uploadResponse.ok) {
