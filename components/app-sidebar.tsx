@@ -36,7 +36,7 @@ import {
 import Link from "next/link"
 import { CompanyLogo } from "./company-logo"
 import { useSession } from 'next-auth/react'
-import { GrSchedule, GrServices } from "react-icons/gr"
+import { GrSchedule } from "react-icons/gr"
 import { MdAutoFixNormal } from "react-icons/md"
 import { usePathname, useRouter } from 'next/navigation'
 import { useLogoContext } from "@/context/LogoContext"
@@ -114,12 +114,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         url: "/dashboard/social-dashboard",
         icon: BarChart,
         isActive: pathname === "/dashboard/social-dashboard",
-      },
-      {
-        title: "Services",
-        url: "/dashboard/services",
-        icon: GrServices,
-        isActive: pathname === "/dashboard/services",
       },
       {
         title: "Subscription",
