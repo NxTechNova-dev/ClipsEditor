@@ -48,7 +48,8 @@ export async function middleware(request: NextRequest) {
   const publicAdminRoutes = [
     '/api/admin/status',
     '/api/admin/setup',
-    '/api/admin/seed'
+    '/api/admin/seed',
+    '/api/admin/create-admin-user'
   ]
   
   if (publicAdminRoutes.includes(path)) {
