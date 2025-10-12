@@ -31,7 +31,6 @@ async function main() {
           'Captions with styling',
         ],
         minutesAllowed: 100, // Legacy field
-        creditsAllowed: 1000, // New credit system
         maxFileSize: 300,
         maxConcurrentRequests: 2,
         storageDuration: 7,
@@ -53,7 +52,6 @@ async function main() {
           'Faceless video: 10 per week',
         ],
         minutesAllowed: 200, // Legacy field
-        creditsAllowed: 2500, // New credit system
         maxFileSize: 1000,
         maxConcurrentRequests: 5,
         storageDuration: 14,
@@ -75,7 +73,6 @@ async function main() {
           'Priority support',
         ],
         minutesAllowed: 500, // Legacy field
-        creditsAllowed: 6000, // New credit system
         maxFileSize: 2000,
         maxConcurrentRequests: 10,
         storageDuration: 30,
