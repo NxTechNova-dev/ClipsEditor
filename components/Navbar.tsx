@@ -90,6 +90,7 @@ const Navbar = () => {
           onMouseLeave={handleMouseLeave}>
             Our Product <FaChevronDown size={12} />
           </li>
+          <Link href={"/api"} className="cursor-pointer font-medium text-base hover:bg-gray-100/25 rounded-lg p-2 px-3">API</Link>
           <Link href={"/pricing"} className="cursor-pointer font-medium text-base hover:bg-gray-100/25 rounded-lg p-2 px-3">Pricing</Link>
           <Link href={"/guides"} className="cursor-pointer font-medium text-base hover:bg-gray-100/25 rounded-lg p-2 px-3">Guides</Link>
 
@@ -120,6 +121,7 @@ const Navbar = () => {
             <li className="flex items-center gap-1 cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
               Our Product <FaChevronDown size={14} />
             </li>
+            <Link href={"/api"}>API</Link>
             <Link href={"/pricing"}>Pricing</Link>
             <Link href={"/guides"}>Guides</Link>
             <Link href={"/login"}>Log in</Link>
