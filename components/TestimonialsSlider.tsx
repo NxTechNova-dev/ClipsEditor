@@ -81,7 +81,7 @@ const TestimonialsSlider = () => {
         transition={{ duration: 1 }}
         className="text-3xl sm:text-5xl font-bold mb-16"
       >
-        <span className="text-white">Real Businesses, </span>
+        <span className="text-white">Real Businesses </span>
         <span className="bg-white text-purple-600 px-4 py-2 rounded-xl font-bold">Real disruptions</span>
       </motion.h2>
 
@@ -103,7 +103,7 @@ const TestimonialsSlider = () => {
           <div className="flex flex-col items-center justify-center">
             <div className="flex items-center gap-4 mb-4">
               {/* Star Rating */}
-              <div className="flex text-[#8B5CF6] text-sm">
+              <div className="flex text-[#8B5CF6] text-lg">
                 ⭐⭐⭐⭐⭐
               </div>
               <Image
