@@ -83,6 +83,7 @@ function SubscriptionPlanForm({
   onClose: () => void;
   isNew?: boolean;
 }) {
+  const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<any>({
     name: plan?.name || "",
     description: plan?.description || "",
@@ -109,6 +110,7 @@ function SubscriptionPlanForm({
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const totalSteps = 3;
   
   // Calculate credit conversion for display
   const creditConversion = convertCreditsToLimits(
@@ -126,6 +128,18 @@ function SubscriptionPlanForm({
 
   const handleSwitchChange = (checked: boolean, field: string) => {
     setFormData({ ...formData, [field]: checked });
+  };
+
+  const handleNext = () => {
+    if (currentStep < totalSteps) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -150,59 +164,124 @@ function SubscriptionPlanForm({
     onSubmit(submitData);
   };
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Basic Information</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="name">Plan Name</Label>
-            <Input
-              id="name"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              required
-              placeholder="e.g. Pro Plan"
-            />
-          </div>
+  const validateStep = (step: number) => {
+    switch (step) {
+      case 1:
+        return formData.name.trim() !== "" && formData.description.trim() !== "";
+      case 2:
+        return formData.creditsAllowed > 0 && formData.monthlyPrice >= 0 && formData.yearlyPrice >= 0;
+      case 3:
+        return true; // All fields in step 3 have defaults
+      default:
+        return true;
+    }
+  };
+
+  const renderStepIndicator = () => {
+    return (
+      <div className="flex items-center justify-center mb-8">
+        {[1, 2, 3].map((step) => {
+          const isActive = currentStep === step;
+          const isCompleted = currentStep > step;
+          const stepTitles = ["Basic Info", "Credits & Pricing", "Features & Settings"];
           
-          <div>
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              required
-              placeholder="Brief description of this plan"
-              rows={3}
-            />
-          </div>
+          return (
+            <div key={step} className="flex items-center">
+              <div className={`flex flex-col items-center`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium border-2 ${
+                  isCompleted 
+                    ? 'bg-purple-600 text-white border-purple-600' 
+                    : isActive 
+                    ? 'border-purple-600 text-purple-600 bg-white' 
+                    : 'border-gray-300 text-gray-400 bg-white'
+                }`}>
+                  {isCompleted ? '✓' : step}
+                </div>
+                <div className={`mt-2 text-xs font-medium ${
+                  isActive ? 'text-purple-600' : 'text-gray-500'
+                }`}>
+                  {stepTitles[step - 1]}
+                </div>
+              </div>
+              {step < 3 && (
+                <div className={`w-16 h-0.5 mx-4 ${
+                  currentStep > step ? 'bg-purple-600' : 'bg-gray-300'
+                }`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderStep1 = () => (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h3 className="text-2xl font-bold text-gray-900 mb-2">Basic Information</h3>
+        <p className="text-gray-600">Enter the basic details for your subscription plan</p>
+      </div>
+      
+      <div className="space-y-4">
+        <div>
+          <Label htmlFor="name">Plan Name *</Label>
+          <Input
+            id="name"
+            name="name"
+            value={formData.name}
+            onChange={handleChange}
+            required
+            placeholder="e.g. Pro Plan"
+            className="mt-1"
+          />
+        </div>
+        
+        <div>
+          <Label htmlFor="description">Description *</Label>
+          <Textarea
+            id="description"
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            required
+            placeholder="Brief description of this plan"
+            rows={4}
+            className="mt-1"
+          />
         </div>
       </div>
+    </div>
+  );
+
+  const renderStep2 = () => (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h3 className="text-2xl font-bold text-gray-900 mb-2">Credits & Pricing</h3>
+        <p className="text-gray-600">Set up the credit allocation and pricing structure</p>
+      </div>
+      
       <div className="space-y-4">
-        <h3 className="text-lg font-medium">Credits & Pricing</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <Label htmlFor="creditsAllowed">Credits Included</Label>
-            <Input
-              id="creditsAllowed"
-              name="creditsAllowed"
-              type="number"
-              min="1"
-              value={formData.creditsAllowed}
-              onChange={handleChange}
-              required
-              placeholder="1000"
-            />
-            <div className="text-sm text-gray-500 mt-1">
-              {formatCreditConversion(creditConversion)}
-            </div>
+        <div>
+          <Label htmlFor="creditsAllowed">Credits Included *</Label>
+          <Input
+            id="creditsAllowed"
+            name="creditsAllowed"
+            type="number"
+            min="1"
+            value={formData.creditsAllowed}
+            onChange={handleChange}
+            required
+            placeholder="1000"
+            className="mt-1"
+          />
+          <div className="text-sm text-gray-500 mt-1">
+            {formatCreditConversion(creditConversion)}
           </div>
-          
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="monthlyPrice">Monthly Price ($)</Label>
+            <Label htmlFor="monthlyPrice">Monthly Price ($) *</Label>
             <Input
               id="monthlyPrice"
               name="monthlyPrice"
@@ -212,11 +291,12 @@ function SubscriptionPlanForm({
               value={formData.monthlyPrice}
               onChange={handleChange}
               required
+              className="mt-1"
             />
           </div>
           
           <div>
-            <Label htmlFor="yearlyPrice">Yearly Price ($)</Label>
+            <Label htmlFor="yearlyPrice">Yearly Price ($) *</Label>
             <Input
               id="yearlyPrice"
               name="yearlyPrice"
@@ -226,16 +306,14 @@ function SubscriptionPlanForm({
               value={formData.yearlyPrice}
               onChange={handleChange}
               required
+              className="mt-1"
             />
           </div>
         </div>
-      </div>
-      
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Social & Platform Limits</h3>
+        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="maxSocialAccounts">Social Platforms Limit</Label>
+            <Label htmlFor="maxSocialAccounts">Social Platforms Limit *</Label>
             <Input
               id="maxSocialAccounts"
               name="maxSocialAccounts"
@@ -245,6 +323,7 @@ function SubscriptionPlanForm({
               onChange={handleChange}
               required
               placeholder="3"
+              className="mt-1"
             />
             <div className="text-sm text-gray-500 mt-1">
               Number of social accounts user can connect
@@ -252,7 +331,7 @@ function SubscriptionPlanForm({
           </div>
           
           <div>
-            <Label htmlFor="maxFileSize">Max File Size (MB)</Label>
+            <Label htmlFor="maxFileSize">Max File Size (MB) *</Label>
             <Input
               id="maxFileSize"
               name="maxFileSize"
@@ -261,124 +340,173 @@ function SubscriptionPlanForm({
               value={formData.maxFileSize}
               onChange={handleChange}
               required
+              className="mt-1"
             />
           </div>
         </div>
       </div>
-      
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Feature Toggles</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div>
-              <Label htmlFor="autoCaptions" className="text-base font-medium">Auto Captions & Subtitles</Label>
-              <p className="text-sm text-gray-500">Automatically generate captions and subtitles</p>
-            </div>
-            <Switch
-              id="autoCaptions"
-              checked={formData.autoCaptions}
-              onCheckedChange={(checked) => handleSwitchChange(checked, 'autoCaptions')}
-            />
-          </div>
-          
-          <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div>
-              <Label htmlFor="premiumTemplates" className="text-base font-medium">Premium Templates</Label>
-              <p className="text-sm text-gray-500">Access to premium video templates</p>
-            </div>
-            <Switch
-              id="premiumTemplates"
-              checked={formData.premiumTemplates}
-              onCheckedChange={(checked) => handleSwitchChange(checked, 'premiumTemplates')}
-            />
-          </div>
-          
-          <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div>
-              <Label htmlFor="noWatermark" className="text-base font-medium">No Watermark</Label>
-              <p className="text-sm text-gray-500">Remove watermarks from videos (3x credit consumption)</p>
-            </div>
-            <Switch
-              id="noWatermark"
-              checked={formData.noWatermark}
-              onCheckedChange={(checked) => handleSwitchChange(checked, 'noWatermark')}
-            />
-          </div>
-          
-          <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div>
-              <Label htmlFor="isActive" className="text-base font-medium">Plan Active</Label>
-              <p className="text-sm text-gray-500">Enable this subscription plan</p>
-            </div>
-            <Switch
-              id="isActive"
-              checked={formData.isActive}
-              onCheckedChange={(checked) => handleSwitchChange(checked, 'isActive')}
-            />
-          </div>
-        </div>
+    </div>
+  );
+
+  const renderStep3 = () => (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h3 className="text-2xl font-bold text-gray-900 mb-2">Features & Settings</h3>
+        <p className="text-gray-600">Configure advanced features and plan settings</p>
       </div>
       
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Storage & Processing</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="storageLimit">Storage Limit (GB)</Label>
-            <Input
-              id="storageLimit"
-              name="storageLimit"
-              type="number"
-              min="1"
-              value={formData.storageLimit}
-              onChange={handleChange}
-              required
-              placeholder="10"
-            />
-          </div>
-          
-          <div>
-            <Label htmlFor="maxConcurrentRequests">Concurrent Processing</Label>
-            <Input
-              id="maxConcurrentRequests"
-              name="maxConcurrentRequests"
-              type="number"
-              min="1"
-              value={formData.maxConcurrentRequests}
-              onChange={handleChange}
-              required
-            />
-          </div>
-        </div>
-      </div>
-      
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Additional Features</h3>
+      <div className="space-y-6">
         <div>
-          <Label htmlFor="features">Features (one per line)</Label>
+          <h4 className="text-lg font-medium mb-4">Feature Toggles</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <Label htmlFor="autoCaptions" className="text-base font-medium">Auto Captions</Label>
+                <p className="text-sm text-gray-500">Generate captions automatically</p>
+              </div>
+              <Switch
+                id="autoCaptions"
+                checked={formData.autoCaptions}
+                onCheckedChange={(checked) => handleSwitchChange(checked, 'autoCaptions')}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <Label htmlFor="premiumTemplates" className="text-base font-medium">Premium Templates</Label>
+                <p className="text-sm text-gray-500">Access to premium templates</p>
+              </div>
+              <Switch
+                id="premiumTemplates"
+                checked={formData.premiumTemplates}
+                onCheckedChange={(checked) => handleSwitchChange(checked, 'premiumTemplates')}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <Label htmlFor="noWatermark" className="text-base font-medium">No Watermark</Label>
+                <p className="text-sm text-gray-500">Remove watermarks (3x credits)</p>
+              </div>
+              <Switch
+                id="noWatermark"
+                checked={formData.noWatermark}
+                onCheckedChange={(checked) => handleSwitchChange(checked, 'noWatermark')}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <Label htmlFor="isActive" className="text-base font-medium">Plan Active</Label>
+                <p className="text-sm text-gray-500">Enable this plan</p>
+              </div>
+              <Switch
+                id="isActive"
+                checked={formData.isActive}
+                onCheckedChange={(checked) => handleSwitchChange(checked, 'isActive')}
+              />
+            </div>
+          </div>
+        </div>
+        
+        <div>
+          <h4 className="text-lg font-medium mb-4">Storage & Processing</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="storageLimit">Storage Limit (GB) *</Label>
+              <Input
+                id="storageLimit"
+                name="storageLimit"
+                type="number"
+                min="1"
+                value={formData.storageLimit}
+                onChange={handleChange}
+                required
+                placeholder="10"
+                className="mt-1"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="maxConcurrentRequests">Concurrent Processing *</Label>
+              <Input
+                id="maxConcurrentRequests"
+                name="maxConcurrentRequests"
+                type="number"
+                min="1"
+                value={formData.maxConcurrentRequests}
+                onChange={handleChange}
+                required
+                className="mt-1"
+              />
+            </div>
+          </div>
+        </div>
+        
+        <div>
+          <Label htmlFor="features">Additional Features</Label>
           <Textarea
             id="features"
             name="features"
             value={formData.features}
             onChange={handleChange}
-            required
             placeholder="List additional features, one per line"
             rows={4}
+            className="mt-1"
           />
           <div className="text-sm text-gray-500 mt-1">
-            These will be displayed below the main feature toggles
+            These will be displayed as bullet points in the plan details
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      {renderStepIndicator()}
       
-      <DialogFooter>
-        <Button variant="outline" type="button" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving..." : isNew ? "Create Plan" : "Update Plan"}
-        </Button>
-      </DialogFooter>
-    </form>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {currentStep === 1 && renderStep1()}
+        {currentStep === 2 && renderStep2()}
+        {currentStep === 3 && renderStep3()}
+
+      
+        <DialogFooter className="flex justify-between">
+          <div className="flex gap-2">
+            {currentStep > 1 && (
+              <Button variant="outline" type="button" onClick={handlePrevious}>
+                Previous
+              </Button>
+            )}
+            <Button variant="outline" type="button" onClick={onClose}>
+              Cancel
+            </Button>
+          </div>
+          
+          <div className="flex gap-2">
+            {currentStep < totalSteps ? (
+              <Button 
+                type="button" 
+                onClick={handleNext}
+                disabled={!validateStep(currentStep)}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                Next
+              </Button>
+            ) : (
+              <Button 
+                type="submit" 
+                disabled={isSubmitting || !validateStep(currentStep)}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                {isSubmitting ? "Saving..." : isNew ? "Create Plan" : "Update Plan"}
+              </Button>
+            )}
+          </div>
+        </DialogFooter>
+      </form>
+    </div>
   );
 }
 
