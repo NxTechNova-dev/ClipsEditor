@@ -2,11 +2,15 @@
 
 ## ❌ ISSUE FOUND
 
-The production deployment on Railway is using the WRONG API endpoint:
+The production deployment on Railway has a **Mixed Content** security error:
 ```
-Current (WRONG): http://localhost:8000/api/v1
-Correct: http://api.editur.ai
+Current (WRONG): http://api.editur.ai (HTTP)
+Correct: https://api.editur.ai (HTTPS)
 ```
+
+**Problem:** Production site uses HTTPS (`https://www.editur.ai`) but API endpoint is HTTP, causing browsers to block the requests for security reasons.
+
+**Error:** `Mixed Content: The page at 'https://www.editur.ai/dashboard/home' was loaded over HTTPS, but requested an insecure resource 'http://api.editur.ai/api/upload-video'. This request has been blocked.`
 
 ## ✅ REQUIRED RAILWAY ENVIRONMENT VARIABLES
 
@@ -14,21 +18,21 @@ You MUST set these in Railway Dashboard → Your Project → Variables:
 
 ### 1. NEXT_PUBLIC_API_ENDPOINT
 ```
-Value: http://api.editur.ai
+Value: https://api.editur.ai
 ```
 **IMPORTANT:** 
-- NO trailing slash
-- NO `/api/v1` suffix
-- Must be `http://api.editur.ai` (not localhost)
+- ✅ Use HTTPS (not HTTP)
+- ❌ NO trailing slash
+- ❌ NO `/api/v1` suffix
 
 ### 2. EXTERNAL_API_BASE_URL
 ```
-Value: http://api.editur.ai
+Value: https://api.editur.ai
 ```
 **IMPORTANT:**
-- NO trailing slash
-- NO `/api/v1` suffix  
-- Must be `http://api.editur.ai` (not localhost)
+- ✅ Use HTTPS (not HTTP)
+- ❌ NO trailing slash
+- ❌ NO `/api/v1` suffix
 
 ### 3. Other Required Variables (Already Set)
 ```
@@ -49,12 +53,13 @@ NEXTAUTH_SECRET=your-secret-here
 ### Step 2: Update Environment Variables
 1. Click on **"Variables"** tab
 2. Find or add **`NEXT_PUBLIC_API_ENDPOINT`**
-3. Set value to: `http://api.editur.ai`
+3. Set value to: `https://api.editur.ai` (HTTPS not HTTP)
 4. Find or add **`EXTERNAL_API_BASE_URL`**  
-5. Set value to: `http://api.editur.ai`
+5. Set value to: `https://api.editur.ai` (HTTPS not HTTP)
 
 ### Step 3: Remove Old Variables (if present)
-Delete these if they exist:
+Delete or update these if they exist:
+- Any variable with HTTP instead of HTTPS
 - Any variable with value containing `localhost:8000/api/v1`
 - Any variable with `/api/v1` suffix
 
@@ -70,8 +75,8 @@ Delete these if they exist:
 ### Test 1: Check Production Logs
 After deployment, check Railway logs for:
 ```
-✅ Should see: Using External API Base URL: http://api.editur.ai
-❌ Should NOT see: http://localhost:8000/api/v1
+✅ Should see: Using External API Base URL: https://api.editur.ai
+❌ Should NOT see: http://localhost:8000/api/v1 or http:// (should be https://)
 ```
 
 ### Test 2: Test Upload
@@ -79,10 +84,11 @@ After deployment, check Railway logs for:
 2. Try uploading a video
 3. Check browser console - should see:
 ```
-POST http://api.editur.ai/api/upload-video
+POST https://api.editur.ai/api/upload-video
 ```
 **NOT:**
 ```
+POST http://api.editur.ai/api/upload-video  ❌ HTTP (Mixed Content blocked)
 POST http://localhost:8000/api/v1/api/upload-video  ❌ WRONG
 ```
 
@@ -96,8 +102,8 @@ Should show:
 ```json
 {
   "success": true,
-  "externalApiBaseUrl": "http://api.editur.ai",
-  "testUrl": "http://api.editur.ai/health"
+  "externalApiBaseUrl": "https://api.editur.ai",
+  "testUrl": "https://api.editur.ai/health"
 }
 ```
 
@@ -105,25 +111,18 @@ Should show:
 
 ## ❓ Why This Happened
 
-**Root Cause:** Railway had old environment variables cached or misconfigured.
+**Root Cause:** Production site uses HTTPS but API endpoint was configured with HTTP, causing Mixed Content security errors.
 
-The error shows:
+Browsers block HTTP requests from HTTPS pages for security:
 ```
-POST http://localhost:8000/api/v1/api/upload-video
-                           ^^^^^^^^ This shouldn't be here!
-```
-
-This means Railway was using: `NEXT_PUBLIC_API_ENDPOINT="http://localhost:8000/api/v1"`
-
-Then the code adds `/api/upload-video`, resulting in:
-```
-http://localhost:8000/api/v1/api/upload-video  ❌ DUPLICATE /api
+HTTPS page (www.editur.ai) ❌→ HTTP API (api.editur.ai)  BLOCKED
+HTTPS page (www.editur.ai) ✅→ HTTPS API (api.editur.ai) ALLOWED
 ```
 
 **Correct flow:**
-1. Environment: `NEXT_PUBLIC_API_ENDPOINT="http://api.editur.ai"`
+1. Environment: `NEXT_PUBLIC_API_ENDPOINT="https://api.editur.ai"`
 2. Code adds: `/api/upload-video`
-3. Final URL: `http://api.editur.ai/api/upload-video` ✅
+3. Final URL: `https://api.editur.ai/api/upload-video` ✅
 
 ---
 
@@ -131,13 +130,15 @@ http://localhost:8000/api/v1/api/upload-video  ❌ DUPLICATE /api
 
 Before considering this fixed, verify:
 
-- [ ] `NEXT_PUBLIC_API_ENDPOINT` = `http://api.editur.ai` (no /api/v1)
-- [ ] `EXTERNAL_API_BASE_URL` = `http://api.editur.ai` (no /api/v1)
+- [ ] `NEXT_PUBLIC_API_ENDPOINT` = `https://api.editur.ai` (HTTPS, no /api/v1)
+- [ ] `EXTERNAL_API_BASE_URL` = `https://api.editur.ai` (HTTPS, no /api/v1)
+- [ ] No environment variables contain HTTP (must use HTTPS)
 - [ ] No environment variables contain `localhost:8000`
 - [ ] Railway deployment completed successfully
-- [ ] Production logs show correct API URL
+- [ ] Production logs show correct API URL with HTTPS
 - [ ] Video upload works on production
-- [ ] Browser console shows `http://api.editur.ai/api/upload-video`
+- [ ] Browser console shows `https://api.editur.ai/api/upload-video`
+- [ ] No Mixed Content errors in browser console
 
 ---
 
@@ -145,10 +146,10 @@ Before considering this fixed, verify:
 
 ### On Production (Railway):
 ```
-✅ API endpoint: http://api.editur.ai
-✅ Upload URL: http://api.editur.ai/api/upload-video
-✅ Status URL: http://api.editur.ai/api/status/{id}
-✅ Clips URL: http://api.editur.ai/api/download/clips/{id}/{file}
+✅ API endpoint: https://api.editur.ai
+✅ Upload URL: https://api.editur.ai/api/upload-video
+✅ Status URL: https://api.editur.ai/api/status/{id}
+✅ Clips URL: https://api.editur.ai/api/download/clips/{id}/{file}
 ```
 
 ### On Localhost:
@@ -165,9 +166,9 @@ Before considering this fixed, verify:
 If you have Railway CLI installed:
 
 ```bash
-# Set the correct environment variables
-railway variables set NEXT_PUBLIC_API_ENDPOINT=http://api.editur.ai
-railway variables set EXTERNAL_API_BASE_URL=http://api.editur.ai
+# Set the correct environment variables (HTTPS)
+railway variables set NEXT_PUBLIC_API_ENDPOINT=https://api.editur.ai
+railway variables set EXTERNAL_API_BASE_URL=https://api.editur.ai
 
 # Trigger redeploy
 railway up
@@ -187,6 +188,6 @@ If still not working after setting environment variables:
 
 ## ✅ Summary
 
-**Problem:** Railway using wrong API endpoint with `/api/v1` causing duplicate path
-**Solution:** Set correct environment variables without `/api/v1` suffix
-**Action Required:** Update Railway environment variables NOW
+**Problem:** Mixed Content error - HTTPS site trying to access HTTP API
+**Solution:** Use HTTPS for API endpoint (`https://api.editur.ai`)
+**Action Required:** Update Railway environment variables to use HTTPS NOW
