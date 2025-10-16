@@ -30,6 +30,18 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -93,6 +105,10 @@ export default function UserDetailsPage() {
   const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isCreditDialogOpen, setIsCreditDialogOpen] = useState(false);
+  const [creditAmount, setCreditAmount] = useState<string>("");
+  const [creditDescription, setCreditDescription] = useState<string>("");
+  const [isAddingCredits, setIsAddingCredits] = useState(false);
   
   useEffect(() => {
     fetchUserDetails();
@@ -171,6 +187,45 @@ export default function UserDetailsPage() {
     } catch (err: any) {
       setDeleteError(err.message);
       setIsDeleting(false);
+    }
+  };
+  
+  // Add credits to user
+  const addCreditsToUser = async () => {
+    const amount = parseInt(creditAmount);
+    
+    if (!amount || amount <= 0) {
+      setError("Please enter a valid credit amount");
+      return;
+    }
+    
+    setIsAddingCredits(true);
+    try {
+      const response = await fetch(`/api/admin/users/${userId}/credits`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ 
+          amount,
+          description: creditDescription || `Admin added ${amount} credits`
+        }),
+      });
+      
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to add credits");
+      }
+      
+      // Refresh user data to show new balance
+      await fetchUserDetails();
+      setIsCreditDialogOpen(false);
+      setCreditAmount("");
+      setCreditDescription("");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsAddingCredits(false);
     }
   };
   
@@ -528,6 +583,69 @@ export default function UserDetailsPage() {
               <ShieldCheck className="h-4 w-4 mr-2" />
               Manage Subscription
             </Button>
+            
+            <Dialog open={isCreditDialogOpen} onOpenChange={setIsCreditDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="w-full justify-start">
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Add Credits
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Credits to User</DialogTitle>
+                  <DialogDescription>
+                    Manually add credits to {user.name}'s account. This will be recorded as a purchase transaction.
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="creditAmount">Credit Amount *</Label>
+                    <Input
+                      id="creditAmount"
+                      type="number"
+                      min="1"
+                      value={creditAmount}
+                      onChange={(e) => setCreditAmount(e.target.value)}
+                      placeholder="100"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="creditDescription">Description (optional)</Label>
+                    <Textarea
+                      id="creditDescription"
+                      value={creditDescription}
+                      onChange={(e) => setCreditDescription(e.target.value)}
+                      placeholder="Admin added credits for..."
+                      rows={3}
+                    />
+                  </div>
+                </div>
+                
+                <DialogFooter>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsCreditDialogOpen(false);
+                      setCreditAmount("");
+                      setCreditDescription("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={addCreditsToUser}
+                    disabled={isAddingCredits || !creditAmount}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    {isAddingCredits ? "Adding..." : "Add Credits"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            
             <Button variant="outline" className="w-full justify-start">
               <MailIcon className="h-4 w-4 mr-2" />
               Send Email

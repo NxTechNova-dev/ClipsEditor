@@ -165,7 +165,8 @@ export async function POST(request: NextRequest) {
           events: ['processing.completed', 'processing.failed']
         } : null,
         statusEndpoint: `/api/v1/videos/${processingJob.id}/status`,
-        estimatedCompletionTime: new Date(Date.now() + estimatedMinutes * 2 * 60 * 1000) // Rough estimate
+        // Estimated time: video duration ± 25% (average 1.25x duration)
+        estimatedCompletionTime: new Date(Date.now() + estimatedDurationSeconds * 1.25 * 1000)
       }
     }, { status: 202 }); // Accepted
 
