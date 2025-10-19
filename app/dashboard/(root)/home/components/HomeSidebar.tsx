@@ -687,6 +687,86 @@ export default function HomeSidebar() {
     }
   };
 
+  // Refresh all data
+  const handleRefreshData = async () => {
+    await loadClipsFromDatabase();
+    await loadUploadedVideosFromDatabase();
+  };
+
+  // Delete a single clip
+  const handleDeleteClip = async (clipId: string) => {
+    if (!confirm('Are you sure you want to delete this clip? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/clips/${clipId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Clip Deleted',
+          description: 'Clip deleted successfully',
+          variant: 'default',
+        });
+        await handleRefreshData();
+      } else {
+        const error = await response.json();
+        toast({
+          title: 'Delete Failed',
+          description: error.error || 'Failed to delete clip',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting clip:', error);
+      toast({
+        title: 'Delete Failed',
+        description: 'An error occurred while deleting the clip',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  // Delete a project (video and all its clips)
+  const handleDeleteProject = async (videoId: string) => {
+    if (!confirm('Are you sure you want to delete this project and ALL its clips? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/videos/${videoId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Project Deleted',
+          description: 'Project and all its clips deleted successfully',
+          variant: 'default',
+        });
+        await handleRefreshData();
+      } else {
+        const error = await response.json();
+        toast({
+          title: 'Delete Failed',
+          description: error.error || 'Failed to delete project',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting project:', error);
+      toast({
+        title: 'Delete Failed',
+        description: 'An error occurred while deleting the project',
+        variant: 'destructive',
+      });
+    }
+  };
+
   // Test external API connectivity
   const testExternalApi = async () => {
     try {
@@ -1153,9 +1233,13 @@ export default function HomeSidebar() {
               <ClipsPagination
                 processedClips={processedClips}
                 clipsList={clipsList}
+                uploadedVideosList={uploadedVideosList}
                 getClipUrl={getClipUrl}
                 getCaptionsUrl={getCaptionsUrl}
                 clipsPerPage={6}
+                onDeleteClip={handleDeleteClip}
+                onDeleteProject={handleDeleteProject}
+                onRefresh={handleRefreshData}
               />
             </div>
           ) : (

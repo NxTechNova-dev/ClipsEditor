@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronUp, ChevronDown, Edit2, Download } from 'lucide-react';
+import { ChevronUp, ChevronDown, Edit2, Download, Trash2, FolderOpen, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { toast } from '@/hooks/use-toast';
 
 interface ClipData {
   id?: string;
@@ -11,40 +12,145 @@ interface ClipData {
   videoId?: string;
 }
 
+interface VideoData {
+  id: string;
+  title: string;
+  processingId: string;
+  originalUrl?: string;
+}
+
 interface ClipsPaginationProps {
-  processedClips: any[]; // Current session clips
-  clipsList: ClipData[]; // Database clips
+  processedClips: any[];
+  clipsList: ClipData[];
+  uploadedVideosList: VideoData[];
   getClipUrl: (processingId: string, filename: string) => string;
   getCaptionsUrl: (processingId: string, filename: string) => string;
   clipsPerPage?: number;
+  onDeleteClip?: (clipId: string) => void;
+  onDeleteProject?: (videoId: string) => void;
+  onRefresh?: () => void;
 }
 
 export default function ClipsPagination({
   processedClips,
   clipsList,
+  uploadedVideosList,
   getClipUrl,
   getCaptionsUrl,
-  clipsPerPage = 6
+  clipsPerPage = 6,
+  onDeleteClip,
+  onDeleteProject,
+  onRefresh
 }: ClipsPaginationProps) {
   const router = useRouter();
   const [currentPage, setCurrentPage] = useState(0);
+  const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
+  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
   
-  // Combine all clips
-  const allClips = [
-    ...processedClips.map(clip => ({
+  // Group clips by video/project
+  const clipsByVideo = new Map<string, any[]>();
+  
+  // Add session clips
+  processedClips.forEach(clip => {
+    const videoId = clip.videoId || 'current-session';
+    if (!clipsByVideo.has(videoId)) {
+      clipsByVideo.set(videoId, []);
+    }
+    clipsByVideo.get(videoId)!.push({
       type: 'session',
       data: clip
-    })),
-    ...clipsList.map(clip => ({
-      type: 'database', 
+    });
+  });
+  
+  // Add database clips
+  clipsList.forEach(clip => {
+    const videoId = clip.videoId || 'unknown';
+    if (!clipsByVideo.has(videoId)) {
+      clipsByVideo.set(videoId, []);
+    }
+    clipsByVideo.get(videoId)!.push({
+      type: 'database',
       data: clip
-    }))
-  ];
-
-  const totalPages = Math.ceil(allClips.length / clipsPerPage);
+    });
+  });
+  
+  // Get video info for each project
+  const projects = Array.from(clipsByVideo.entries()).map(([videoId, clips]) => {
+    const videoInfo = uploadedVideosList.find(v => v.id === videoId);
+    return {
+      videoId,
+      videoTitle: videoInfo?.title || videoInfo?.originalUrl?.split('/').pop() || `Project ${videoId.slice(0, 8)}`,
+      processingId: videoInfo?.processingId || clips[0]?.data?.processingId,
+      clips,
+      clipCount: clips.length
+    };
+  });
+  
+  // Filter clips if a video is selected
+  const displayClips = selectedVideoId 
+    ? clipsByVideo.get(selectedVideoId) || []
+    : projects.flatMap(p => p.clips);
+  
+  const totalPages = Math.ceil(displayClips.length / clipsPerPage);
   const startIndex = currentPage * clipsPerPage;
   const endIndex = startIndex + clipsPerPage;
-  const currentClips = allClips.slice(startIndex, endIndex);
+  const currentClips = displayClips.slice(startIndex, endIndex);
+  
+  const toggleProject = (videoId: string) => {
+    const newExpanded = new Set(expandedProjects);
+    if (newExpanded.has(videoId)) {
+      newExpanded.delete(videoId);
+      if (selectedVideoId === videoId) {
+        setSelectedVideoId(null);
+      }
+    } else {
+      newExpanded.add(videoId);
+      setSelectedVideoId(videoId);
+    }
+    setExpandedProjects(newExpanded);
+    setCurrentPage(0);
+  };
+  
+  const handleDeleteClip = async (clipId: string, videoId: string) => {
+    if (!confirm('Delete this clip? This action cannot be undone.')) return;
+    
+    try {
+      const response = await fetch(`/api/clips/${clipId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        toast({ title: 'Clip deleted successfully' });
+        onRefresh?.();
+      } else {
+        throw new Error('Failed to delete clip');
+      }
+    } catch (error) {
+      toast({ title: 'Failed to delete clip', variant: 'destructive' });
+    }
+  };
+  
+  const handleDeleteProject = async (videoId: string, processingId: string) => {
+    if (!confirm('Delete this project and all its clips? This action cannot be undone.')) return;
+    
+    try {
+      const response = await fetch(`/api/videos/${videoId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        toast({ title: 'Project deleted successfully' });
+        setSelectedVideoId(null);
+        onRefresh?.();
+      } else {
+        throw new Error('Failed to delete project');
+      }
+    } catch (error) {
+      toast({ title: 'Failed to delete project', variant: 'destructive' });
+    }
+  };
 
   const goToNextPage = () => {
     if (currentPage < totalPages - 1) {
@@ -61,14 +167,62 @@ export default function ClipsPagination({
   // Reset to first page when clips change
   useEffect(() => {
     setCurrentPage(0);
-  }, [allClips.length]);
+  }, [displayClips.length]);
 
-  if (allClips.length === 0) {
+  if (displayClips.length === 0 && projects.length === 0) {
     return null;
   }
 
   return (
     <div className="relative">
+      {/* Project Selector */}
+      {projects.length > 1 && (
+        <div className="mb-6 space-y-2">
+          <h3 className="text-sm font-medium text-gray-700 mb-3">Projects ({projects.length})</h3>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => {
+                setSelectedVideoId(null);
+                setCurrentPage(0);
+              }}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                !selectedVideoId
+                  ? 'bg-purple-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              All Clips ({displayClips.length})
+            </button>
+            {projects.map(project => (
+              <button
+                key={project.videoId}
+                onClick={() => toggleProject(project.videoId)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
+                  selectedVideoId === project.videoId
+                    ? 'bg-purple-600 text-white shadow-md'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                <FolderOpen size={14} />
+                {project.videoTitle}
+                <span className="text-xs opacity-75">({project.clipCount})</span>
+                {selectedVideoId === project.videoId && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteProject(project.videoId, project.processingId);
+                    }}
+                    className="ml-2 p-1 hover:bg-red-500 rounded transition-colors"
+                    title="Delete project"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Navigation Arrow - Up */}
       {currentPage > 0 && (
         <div className="flex justify-center mb-4">
@@ -137,6 +291,13 @@ export default function ClipsPagination({
                         <Download size={12} className="inline mr-1" />
                         Download
                       </a>
+                      <button
+                        onClick={() => handleDeleteClip(clipData.clip_id, data.videoId || 'unknown')}
+                        className="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded transition-all duration-200 hover:scale-105"
+                        title="Delete clip"
+                      >
+                        <Trash2 size={12} />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -189,6 +350,13 @@ export default function ClipsPagination({
                         <Download size={12} className="inline mr-1" />
                         Download
                       </a>
+                      <button
+                        onClick={() => handleDeleteClip(clip.id || clip.clipId, clip.videoId || 'unknown')}
+                        className="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded transition-all duration-200 hover:scale-105"
+                        title="Delete clip"
+                      >
+                        <Trash2 size={12} />
+                      </button>
                     </div>
                   </div>
                 </div>
