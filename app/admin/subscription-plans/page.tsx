@@ -131,6 +131,7 @@ function SubscriptionPlanForm({
   };
 
   const handleNext = () => {
+    console.log('Navigating to next step:', currentStep + 1);
     if (currentStep < totalSteps) {
       setCurrentStep(currentStep + 1);
     }
@@ -144,6 +145,7 @@ function SubscriptionPlanForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('Form submit triggered - Current step:', currentStep);
     setIsSubmitting(true);
 
     // Prepare data for submission
