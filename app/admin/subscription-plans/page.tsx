@@ -142,14 +142,23 @@ function SubscriptionPlanForm({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     // Prepare data for submission
+    const featuresArray = formData.features.split("\n").filter((f: string) => f.trim() !== "");
+    
+    // Add default features if none provided
+    const finalFeatures = featuresArray.length > 0 ? featuresArray : [
+      "Access to video processing",
+      "Cloud storage",
+      "Customer support"
+    ];
+    
     const submitData = {
       ...formData,
-      features: formData.features.split("\n").filter((f: string) => f.trim() !== ""),
+      features: finalFeatures,
       monthlyPrice: parseFloat(formData.monthlyPrice),
       yearlyPrice: parseFloat(formData.yearlyPrice),
       maxFileSize: parseInt(formData.maxFileSize),
@@ -161,7 +170,11 @@ function SubscriptionPlanForm({
       minutesAllowed: parseInt(formData.minutesAllowed) || 60
     };
 
-    onSubmit(submitData);
+    try {
+      await onSubmit(submitData);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const validateStep = (step: number) => {
@@ -444,18 +457,18 @@ function SubscriptionPlanForm({
         </div>
         
         <div>
-          <Label htmlFor="features">Additional Features</Label>
+          <Label htmlFor="features">Additional Features (Optional)</Label>
           <Textarea
             id="features"
             name="features"
             value={formData.features}
             onChange={handleChange}
-            placeholder="List additional features, one per line"
+            placeholder="List additional features, one per line\n\nLeave empty to use defaults:\n• Access to video processing\n• Cloud storage\n• Customer support"
             rows={4}
             className="mt-1"
           />
           <div className="text-sm text-gray-500 mt-1">
-            These will be displayed as bullet points in the plan details
+            These will be displayed as bullet points in the plan details. Default features will be added if none provided.
           </div>
         </div>
       </div>
