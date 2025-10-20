@@ -130,14 +130,18 @@ function SubscriptionPlanForm({
     setFormData({ ...formData, [field]: checked });
   };
 
-  const handleNext = () => {
+  const handleNext = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
     console.log('Navigating to next step:', currentStep + 1);
     if (currentStep < totalSteps) {
       setCurrentStep(currentStep + 1);
     }
   };
 
-  const handlePrevious = () => {
+  const handlePrevious = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
@@ -481,7 +485,7 @@ function SubscriptionPlanForm({
     <div className="space-y-6">
       {renderStepIndicator()}
       
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-6">
         {currentStep === 1 && renderStep1()}
         {currentStep === 2 && renderStep2()}
         {currentStep === 3 && renderStep3()}
@@ -511,7 +515,12 @@ function SubscriptionPlanForm({
               </Button>
             ) : (
               <Button 
-                type="submit" 
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleSubmit(e as any);
+                }}
                 disabled={isSubmitting}
                 className="bg-purple-600 hover:bg-purple-700"
               >
@@ -520,7 +529,7 @@ function SubscriptionPlanForm({
             )}
           </div>
         </DialogFooter>
-      </form>
+      </div>
     </div>
   );
 }
