@@ -109,13 +109,14 @@ const PricingSection = () => {
             >
               {index === 1 && (
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#FFD700] to-[#F59E0B] text-black px-6 py-2 rounded-full text-sm font-bold">
-                  🔥 MOST POPULAR
+                  🔥 POPULAR
                 </div>
               )}
               
               <h3 className={`text-2xl font-bold mb-4 ${
                 index === 1 ? 'mt-4' : ''
               }`}>{plan.name}</h3>
+              <p className="text-gray-300 text-sm mb-4">{plan.description}</p>
               
               <div className="mb-6">
                 <div className={`text-5xl font-bold ${
@@ -127,13 +128,26 @@ const PricingSection = () => {
               <ul className="text-left space-y-3 mb-8">
                 {plan.features.map((feature, i) => (
                   <li key={i} className="flex items-start">
-                    <span className={`mr-2 mt-1 ${
-                      index === 1 ? 'text-[#FFD700]' : 'text-green-400'
-                    }`}>✓</span>
+                    <span className={`mr-2 flex-shrink-0 text-green-400`}>✓</span>
                     <span className="text-sm">{feature}</span>
                   </li>
                 ))}
               </ul>
+              
+              <div className="mt-6 pt-6 border-t border-gray-700">
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-gray-400">Video length</span>
+                  <span className="text-gray-300">Max {plan.minutesAllowed} minutes</span>
+                </div>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-gray-400">Storage</span>
+                  <span className="text-gray-300">{plan.storageLimit} GB</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-400">Max file size</span>
+                  <span className="text-gray-300">{plan.maxFileSize} MB</span>
+                </div>
+              </div>
               
               <Link href="/pricing">
                 <button className={`w-full font-bold py-3 px-6 rounded-full transition-all duration-300 ${

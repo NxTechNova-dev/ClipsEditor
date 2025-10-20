@@ -266,7 +266,7 @@ const PricingPage = () => {
                 className="bg-gray-900/40 backdrop-blur-sm rounded-2xl shadow-lg overflow-hidden border border-gray-700"
               >
                 <div className="p-8">
-                  <h3 className="text-2xl font-bold mb-2 text-white">{plan.name}</h3>
+                  <h3 className="text-3xl font-bold mb-2 text-white">{plan.name}</h3>
                   <p className="text-gray-400 h-12">{plan.description}</p>
                   
                   <div className="mt-6 mb-8">
@@ -292,8 +292,8 @@ const PricingPage = () => {
                     <p className="text-sm font-medium text-gray-300">Plan includes:</p>
                     <ul className="space-y-3">
                       {plan.features.map((feature, i) => (
-                        <li key={i} className="flex items-start">
-                          <Check className="h-5 w-5 text-green-400 mr-3 mt-0.5 flex-shrink-0" />
+                        <li key={i} className="flex items-center">
+                          <Check className="h-5 w-5 text-green-400 mr-3 flex-shrink-0" />
                           <span className="text-gray-300 text-sm">{feature}</span>
                         </li>
                       ))}

@@ -377,13 +377,13 @@ const PricingContent = () => {
                                 >
                                     {isMostPopular && (
                                         <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#FFD700] to-[#F59E0B] text-black px-6 py-2 rounded-full text-sm font-bold shadow-lg z-10">
-                                            🔥 MOST POPULAR
+                                            🔥 POPULAR
                                         </div>
                                     )}
                                     
                                     <div className="flex flex-col">
-                                        <Video size={50} className={`p-2 rounded-full ${isMostPopular ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white' : 'bg-gray-800 text-white'}`} />
-                                        <h3 className={`text-xl font-bold mt-4 ${isMostPopular ? 'text-[#8B5CF6]' : 'text-gray-800'}`}>{plan.name}</h3>
+                                        <Video size={50} className={`p-2 rounded-full ${isMostPopular ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white' : 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white'}`} />
+                                        <h3 className={`text-2xl font-bold mt-4 ${isMostPopular ? 'text-[#8B5CF6]' : 'text-[#8B5CF6]'}`}>{plan.name}</h3>
                                         {isCurrentPlan && (
                                             <span className="inline-block bg-gradient-to-r from-green-500 to-green-600 text-white text-xs px-3 py-1 rounded-full mt-1 font-semibold">
                                                 ✓ Current Plan
@@ -496,10 +496,10 @@ const PricingContent = () => {
                                                 className={`text-white text-lg w-full py-3 rounded-full font-semibold transition shadow-md
                                                     ${isPlanRedirecting ? 'opacity-50 cursor-not-allowed' : ''}
                                                     ${isMostPopular
-                                                        ? 'bg-gradient-to-r from-[#FFD700] to-[#F59E0B] hover:from-[#F59E0B] hover:to-[#D97706] text-black font-bold'
+                                                        ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9] text-white font-bold'
                                                         : isPlanHigherTier 
                                                             ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9]' 
-                                                            : 'bg-gray-700 hover:bg-gray-600'}`}
+                                                            : 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9]'}`}
                                             >
                                                 {isPlanRedirecting 
                                                     ? 'Redirecting...' 
@@ -516,9 +516,9 @@ const PricingContent = () => {
                                     <hr className="my-4 border-gray-200" />
                                     <ul className="mt-5 text-gray-700 space-y-2 text-base">
                                         {plan.features.map((feature, i) => (
-                                            <li key={i} className="flex mb-4">
+                                            <li key={i} className="flex items-center mb-4">
                                                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2 flex-shrink-0">
-                                                    <path d="M11.667 4L5.25 10.417 2.334 7.5" stroke={isMostPopular ? "#8B5CF6" : "#181818"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>
+                                                    <path d="M11.667 4L5.25 10.417 2.334 7.5" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>
                                                 </svg>
                                                 <span className={isMostPopular ? 'text-gray-700' : ''}>{feature}</span>
                                             </li>
