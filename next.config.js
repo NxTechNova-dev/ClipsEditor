@@ -33,7 +33,8 @@ const nextConfig = {
         fs: false,
         crypto: false,
         stream: false,
-        os: false 
+        os: false,
+        child_process: false
       };
     }
 
