@@ -166,6 +166,10 @@ export default function HomeSidebar() {
   // Credit states
   const [userCredits, setUserCredits] = useState<number>(0);
   const [estimatedCredits, setEstimatedCredits] = useState<number>(0);
+  
+  // Feature settings states
+  const [featureSettings, setFeatureSettings] = useState<Map<string, any>>(new Map());
+  const [featuresLoading, setFeaturesLoading] = useState(true);
 
   // Aspect ratio options
   const aspectRatioOptions = [
@@ -193,6 +197,7 @@ export default function HomeSidebar() {
   const createBtns = [
     {
       label: "Long to Short",
+      key: "long-to-short",
       image: (
         <img
           src="/video_to_short.webp"
@@ -206,6 +211,7 @@ export default function HomeSidebar() {
     },
     {
       label: "Short to Short",
+      key: "short-to-short",
       image: (
         <img
           src="/short_to_short.webp"
@@ -219,6 +225,7 @@ export default function HomeSidebar() {
     },
     {
       label: "Faceless (Beta)",
+      key: "faceless",
       image: (
         <img
           src="/faceless.webp"
@@ -227,7 +234,10 @@ export default function HomeSidebar() {
         />
       ),
       onClickHandler: () => {
-        setShowFacelessVideos(true);
+        const facelessFeature = featureSettings.get("faceless");
+        if (facelessFeature?.isEnabled) {
+          setShowFacelessVideos(true);
+        }
       },
     },
   ];
@@ -334,6 +344,30 @@ export default function HomeSidebar() {
       fetchUserCredits();
     }
   }, [session]);
+  
+  // Fetch navbar feature settings
+  useEffect(() => {
+    const fetchFeatureSettings = async () => {
+      try {
+        const res = await fetch("/api/admin/navbar-features");
+        const data = await res.json();
+        
+        if (data.features) {
+          const settingsMap = new Map();
+          data.features.forEach((f: any) => {
+            settingsMap.set(f.key, f);
+          });
+          setFeatureSettings(settingsMap);
+        }
+      } catch (error) {
+        console.error("Error fetching navbar features:", error);
+      } finally {
+        setFeaturesLoading(false);
+      }
+    };
+    
+    fetchFeatureSettings();
+  }, []);
   
   // Calculate estimated credits when file is selected
   const calculateEstimatedCredits = (file: File) => {
@@ -960,26 +994,41 @@ export default function HomeSidebar() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 mx-auto gap-1 -mt-10 px-0 sm:px-7">
-            {createBtns.map((btn, index) => (
-              <div key={index} className="relative text-center overflow-hidden">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  onClick={btn.onClickHandler}
-                  className="relative px-10 py-1 bg-bgWhite rounded-lg shadow-lg shadow-gray-700/10 border text-center cursor-pointer overflow-hidden h-36 w-64"
-                >
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    whileHover={{ opacity: 1 }}
-                    className="absolute top-0 left-0 right-0 bottom-0 bg-yellow bg-opacity-85 flex items-center justify-center text-gray-900 font-semibold text-lg"
+            {createBtns.map((btn, index) => {
+              const featureSetting = btn.key ? featureSettings.get(btn.key) : null;
+              const isEnabled = featureSetting ? featureSetting.isEnabled : true;
+              
+              return (
+                <div key={index} className="relative text-center overflow-hidden">
+                  <motion.button
+                    whileHover={isEnabled ? { scale: 1.05 } : {}}
+                    onClick={isEnabled ? btn.onClickHandler : undefined}
+                    disabled={!isEnabled}
+                    className={`relative px-10 py-1 bg-bgWhite rounded-lg shadow-lg shadow-gray-700/10 border text-center overflow-hidden h-36 w-64 ${
+                      !isEnabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                    }`}
                   >
-                    Start
-                  </motion.p>
-                  {btn.image}
-                </motion.button>
+                    {isEnabled && (
+                      <motion.p
+                        initial={{ opacity: 0 }}
+                        whileHover={{ opacity: 1 }}
+                        className="absolute top-0 left-0 right-0 bottom-0 bg-yellow bg-opacity-85 flex items-center justify-center text-gray-900 font-semibold text-lg"
+                      >
+                        Start
+                      </motion.p>
+                    )}
+                    {btn.image}
+                    {!isEnabled && (
+                      <div className="absolute top-2 right-2 px-2 py-0.5 text-xs bg-yellow-100 text-yellow-700 rounded-full font-medium">
+                        Upcoming
+                      </div>
+                    )}
+                  </motion.button>
 
-                <p className="mt-4">{btn.label}</p>
-              </div>
-            ))}
+                  <p className="mt-4">{btn.label}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
 
