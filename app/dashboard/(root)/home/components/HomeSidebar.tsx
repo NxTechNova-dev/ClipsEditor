@@ -44,6 +44,8 @@ import { MdPublish } from "react-icons/md";
 import { useSession } from "next-auth/react";
 import ClipsPagination from "@/components/dashboard/ClipsPagination";
 import { Description } from "@radix-ui/react-toast";
+import { UserCredits } from "@/components/user-credits";
+import { calculateInputCredits } from "@/lib/credits";
 
 // API endpoint from environment variable
 const API_ENDPOINT = process.env.NEXT_PUBLIC_API_ENDPOINT;
@@ -160,6 +162,10 @@ export default function HomeSidebar() {
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const messageRef = useRef<HTMLDivElement | null>(null);
   const videoIdRef = useRef<string>(""); // Store videoId in ref for latest value access
+  
+  // Credit states
+  const [userCredits, setUserCredits] = useState<number>(0);
+  const [estimatedCredits, setEstimatedCredits] = useState<number>(0);
 
   // Aspect ratio options
   const aspectRatioOptions = [
@@ -229,8 +235,9 @@ export default function HomeSidebar() {
   // Dropzone configuration
   const { getRootProps, getInputProps, isDragActive, acceptedFiles } =
     useDropzone({
-      onDrop: (files) => {
+      onDrop: async (files) => {
         if (files.length > 0) {
+          await calculateEstimatedCredits(files[0]);
           uploadVideo(files[0]);
         }
       },
@@ -308,6 +315,41 @@ export default function HomeSidebar() {
     "pixar-art",
   ];
   const voices = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"];
+  
+  // Fetch user credits on component mount
+  useEffect(() => {
+    const fetchUserCredits = async () => {
+      try {
+        const response = await fetch('/api/user/credits');
+        if (response.ok) {
+          const data = await response.json();
+          setUserCredits(data.remainingCredits || 0);
+        }
+      } catch (error) {
+        console.error('Error fetching user credits:', error);
+      }
+    };
+    
+    if (session?.user?.id) {
+      fetchUserCredits();
+    }
+  }, [session]);
+  
+  // Calculate estimated credits when file is selected
+  const calculateEstimatedCredits = (file: File) => {
+    return new Promise<void>((resolve) => {
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.onloadedmetadata = () => {
+        window.URL.revokeObjectURL(video.src);
+        const duration = video.duration;
+        const credits = calculateInputCredits(duration);
+        setEstimatedCredits(credits);
+        resolve();
+      };
+      video.src = URL.createObjectURL(file);
+    });
+  };
 
   // Video upload function with new API
   const uploadVideo = async (file: File) => {
@@ -393,6 +435,30 @@ export default function HomeSidebar() {
           dbResponse.status,
           errorData
         );
+        
+        // Handle insufficient credits error (402)
+        if (dbResponse.status === 402) {
+          setUploadedVideo((prev) => ({
+            ...prev,
+            status: "idle",
+          }));
+          
+          toast({
+            title: "Insufficient Credits",
+            description: errorData.details?.message || `You need ${errorData.details?.required || 'more'} credits but only have ${errorData.details?.available || 0} available. Please purchase more credits to continue.`,
+            variant: "destructive",
+          });
+          
+          // Optional: Redirect to pricing page after a delay
+          setTimeout(() => {
+            if (confirm('Would you like to view our pricing plans to get more credits?')) {
+              router.push('/pricing');
+            }
+          }, 2000);
+          
+          return; // Stop upload process
+        }
+        
         throw new Error(
           `Failed to save video to database: ${
             errorData.error || "Unknown error"
@@ -521,6 +587,26 @@ export default function HomeSidebar() {
                     description: `${statusData.clips.length} clips saved to database!`,
                     variant: "default",
                   });
+                } else if (clipsResponse.status === 402) {
+                  // Handle insufficient credits for clip generation
+                  const errorData = await clipsResponse.json();
+                  console.error(
+                    "❌ Insufficient credits for clip generation:",
+                    errorData
+                  );
+
+                  toast({
+                    title: "Insufficient Credits for Clips",
+                    description: errorData.details?.message || `You need ${errorData.details?.required || 'more'} credits to generate these clips, but only have ${errorData.details?.available || 0} available.`,
+                    variant: "destructive",
+                  });
+                  
+                  // Optional: Redirect to pricing
+                  setTimeout(() => {
+                    if (confirm('Would you like to view our pricing plans to get more credits?')) {
+                      router.push('/pricing');
+                    }
+                  }, 2000);
                 } else {
                   const errorData = await clipsResponse.json();
                   console.error(
@@ -912,6 +998,32 @@ export default function HomeSidebar() {
               </div>
 
               <div className="space-y-6">
+                {/* Credit Balance Display */}
+                <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-4 border border-purple-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span className="font-semibold text-gray-700">Your Credits</span>
+                    </div>
+                    <span className="text-2xl font-bold text-purple-600">{userCredits}</span>
+                  </div>
+                  {estimatedCredits > 0 && (
+                    <div className="mt-3 pt-3 border-t border-purple-200">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-600">Estimated cost:</span>
+                        <span className="font-semibold text-gray-800">{estimatedCredits} credits</span>
+                      </div>
+                      {userCredits < estimatedCredits && (
+                        <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+                          ⚠️ Insufficient credits. Please <a href="/pricing" className="underline font-semibold">purchase more</a>.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* Number of Clips Selection */}
                 <div>
                   <label className="block text-sm font-medium mb-2">
@@ -978,8 +1090,9 @@ export default function HomeSidebar() {
                     id="file-upload"
                     type="file"
                     accept="video/*"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       if (e.target.files && e.target.files[0]) {
+                        await calculateEstimatedCredits(e.target.files[0]);
                         uploadVideo(e.target.files[0]);
                       }
                     }}

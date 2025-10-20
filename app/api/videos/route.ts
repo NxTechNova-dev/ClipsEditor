@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { VideoWithExternalFields, ProcessingStatusResponse } from "@/types/database";
+import { getUserCreditBalance, deductCredits, calculateInputCredits } from "@/lib/credits";
 
 // POST request handler to create a new video record
 export async function POST(req: NextRequest) {
@@ -84,6 +85,28 @@ export async function POST(req: NextRequest) {
     
     console.log("User found, subscription status:", user.subscription?.status || "no subscription");
 
+    // Check credit balance before processing
+    const requiredCredits = calculateInputCredits(data.duration);
+    console.log(`Credits required for video (${data.duration}s): ${requiredCredits}`);
+    
+    const creditBalance = await getUserCreditBalance(userId);
+    console.log(`User credit balance:`, creditBalance);
+    
+    if (creditBalance.totalCredits < requiredCredits) {
+      console.error(`Insufficient credits. Required: ${requiredCredits}, Available: ${creditBalance.totalCredits}`);
+      return NextResponse.json(
+        { 
+          error: "Insufficient credits",
+          details: {
+            required: requiredCredits,
+            available: creditBalance.totalCredits,
+            message: `You need ${requiredCredits} credits to process this ${Math.ceil(data.duration / 60)} minute video, but you only have ${creditBalance.totalCredits} credits available.`
+          }
+        },
+        { status: 402 }
+      );
+    }
+
     // Create the video record in the database using a transaction
     let video;
     try {
@@ -111,6 +134,29 @@ export async function POST(req: NextRequest) {
           }
         });
         console.log("Video record created successfully with ID:", newVideo.id);
+
+        // Deduct credits for video processing
+        console.log(`Deducting ${requiredCredits} INPUT credits for video processing`);
+        const deductResult = await deductCredits(
+          userId,
+          requiredCredits,
+          'INPUT',
+          `Video upload: ${data.title} (${Math.ceil(data.duration / 60)} min)`,
+          newVideo.id
+        );
+        
+        if (!deductResult.success) {
+          console.error('Failed to deduct credits:', deductResult.error);
+          throw new Error(`Credit deduction failed: ${deductResult.error}`);
+        }
+        
+        console.log(`✅ Credits deducted. Remaining: ${deductResult.remainingCredits}`);
+        
+        // Update video record with deducted credits
+        await tx.video.update({
+          where: { id: newVideo.id },
+          data: { creditsDeducted: requiredCredits }
+        });
 
         // Update user's subscription minutes used if they have an active subscription
         if (user.subscription && user.subscription.status === 'active') {

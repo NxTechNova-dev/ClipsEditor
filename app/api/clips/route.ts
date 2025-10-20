@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NewApiClip } from "@/types/database";
+import { getUserCreditBalance, deductCredits, calculateOutputCredits } from "@/lib/credits";
 
 // POST request handler to save clips from the new API
 export async function POST(req: NextRequest) {
@@ -66,6 +67,34 @@ export async function POST(req: NextRequest) {
 
     console.log("Video found, creating clips...");
 
+    // Calculate total duration of all clips for credit calculation
+    const totalClipDuration = data.clips.reduce((sum: number, clip: any) => {
+      const duration = clip.duration || 0;
+      return sum + duration;
+    }, 0);
+    
+    const requiredCredits = calculateOutputCredits(totalClipDuration);
+    console.log(`Credits required for ${data.clips.length} clips (${Math.ceil(totalClipDuration)}s total): ${requiredCredits}`);
+    
+    // Check credit balance before processing
+    const creditBalance = await getUserCreditBalance(session.user.id);
+    console.log(`User credit balance:`, creditBalance);
+    
+    if (creditBalance.totalCredits < requiredCredits) {
+      console.error(`Insufficient credits. Required: ${requiredCredits}, Available: ${creditBalance.totalCredits}`);
+      return NextResponse.json(
+        { 
+          error: "Insufficient credits",
+          details: {
+            required: requiredCredits,
+            available: creditBalance.totalCredits,
+            message: `You need ${requiredCredits} credits to generate ${data.clips.length} clips, but you only have ${creditBalance.totalCredits} credits available.`
+          }
+        },
+        { status: 402 }
+      );
+    }
+
     // Create clips using a transaction
     const savedClips = await prisma.$transaction(async (tx) => {
       const clips = [];
@@ -112,6 +141,32 @@ export async function POST(req: NextRequest) {
           });
         
         clips.push(clip);
+      }
+      
+      // Deduct credits for clip generation
+      console.log(`Deducting ${requiredCredits} OUTPUT credits for clip generation`);
+      const deductResult = await deductCredits(
+        session.user.id,
+        requiredCredits,
+        'OUTPUT',
+        `Clip generation: ${data.clips.length} clips (${Math.ceil(totalClipDuration / 60)} min)`,
+        data.videoId
+      );
+      
+      if (!deductResult.success) {
+        console.error('Failed to deduct credits:', deductResult.error);
+        throw new Error(`Credit deduction failed: ${deductResult.error}`);
+      }
+      
+      console.log(`✅ Credits deducted. Remaining: ${deductResult.remainingCredits}`);
+      
+      // Update each clip with deducted credits (proportional)
+      const creditsPerClip = Math.ceil(requiredCredits / clips.length);
+      for (const clip of clips) {
+        await tx.clip.update({
+          where: { id: clip.id },
+          data: { creditsDeducted: creditsPerClip }
+        });
       }
       
       return clips;
