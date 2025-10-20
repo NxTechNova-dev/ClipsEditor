@@ -1495,7 +1495,7 @@ export default function HomeSidebar() {
                           : "Unknown size"}
                       </span>
                       <span>
-                        {new Date(video.createdAt).toLocaleDateString()}
+                        {video.uploadedAt ? new Date(video.uploadedAt).toLocaleDateString() : "Unknown date"}
                       </span>
                     </div>
 
