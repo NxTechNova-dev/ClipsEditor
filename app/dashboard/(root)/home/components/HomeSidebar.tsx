@@ -264,8 +264,10 @@ export default function HomeSidebar() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    
+    // Validate form
     if (
       formData.description.length < 100 ||
       formData.description.length > 150 ||
@@ -278,19 +280,44 @@ export default function HomeSidebar() {
         formData.description.length < 100 ||
         formData.description.length > 150
       ) {
-        setErrorDis("Story description must me 100-150 characters.");
+        setErrorDis("Story description must be 100-150 characters.");
+      }
+      return;
+    }
+
+    try {
+      // Submit to API
+      const response = await fetch('/api/faceless-video/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          story_title: formData.title,
+          story_description: formData.description,
+          story_content: formData.content,
+          story_category: formData.category,
+          image_style: formData.style,
+          voice_id: formData.voice,
+          aspect_ratio: '9:16'
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to generate faceless video');
       }
 
-      return;
-    } else {
-      console.log("📋 Submitted Data:", formData);
       toast({
-        title: "Content submit",
-        description: "Wait for genrate video your request take time!",
+        title: "Video Generation Started",
+        description: `Processing ID: ${result.processing_id}. Estimated time: ${result.estimated_time}`,
         variant: "default",
       });
-      setErrorDis(" ");
-      setErrorContent(" ");
+
+      // Reset form
+      setErrorDis("");
+      setErrorContent("");
       setShowFacelessVideos(false);
       setFormData({
         title: "",
@@ -299,6 +326,17 @@ export default function HomeSidebar() {
         category: "Love",
         style: "cinematic",
         voice: "echo",
+      });
+
+      // Optionally start polling for status
+      // You can add status polling logic here if needed
+      
+    } catch (error: any) {
+      console.error("Faceless video generation error:", error);
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to generate faceless video",
+        variant: "destructive",
       });
     }
   };
