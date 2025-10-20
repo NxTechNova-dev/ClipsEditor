@@ -24,6 +24,7 @@ const sidebarItems = [
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
   { name: "Videos", href: "/admin/content", icon: Film },
+  { name: "Navbar Features", href: "/admin/navbar-features", icon: Menu },
   { name: "Settings", href: "/admin/settings", icon: Settings },
 ];
 

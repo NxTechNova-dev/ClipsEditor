@@ -232,6 +232,17 @@ model AppSettings {
   createdAt                DateTime @default(now())
 }
 
+model NavbarFeature {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  title       String
+  isEnabled   Boolean  @default(true)
+  isVisible   Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 model CreditTransaction {
   id          String      @id @default(cuid())
   userId      String

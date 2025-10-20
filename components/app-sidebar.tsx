@@ -98,78 +98,91 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         url: "/dashboard/home",
         icon: HomeIcon,
         isActive: pathname === "/dashboard/home",
+        key: "home",
       },
       {
         title: "My Videos",
-        url: "/dashboard/videos", // TODO: Create this page
+        url: "/dashboard/videos",
         icon: Video,
         isActive: pathname === "/dashboard/videos",
+        key: "my-videos",
       },
       {
         title: "Editor",
-        url: "/dashboard/edit", // TODO: Create this page or link to latest edit
+        url: "/dashboard/edit",
         icon: Edit3,
         isActive: pathname.startsWith("/dashboard/edit"),
+        key: "editor",
       },
       {
         title: "API",
         url: ROUTES.API_DASHBOARD,
         icon: Code2,
         isActive: pathname === ROUTES.API_DASHBOARD,
+        key: "api",
       },
       {
         title: "Publish & Schedule",
         url: "/dashboard/schedule",
         icon: GrSchedule,
         isActive: pathname === "/dashboard/schedule",
+        key: "publish-schedule",
       },
       {
         title: "Social Accounts",
         url: "/dashboard/social-accounts",
         icon: Share2,
         isActive: pathname === "/dashboard/social-accounts",
+        key: "social-accounts",
       },
       {
         title: "Social Dashboard",
         url: "/dashboard/social-dashboard",
         icon: BarChart,
         isActive: pathname === "/dashboard/social-dashboard",
+        key: "social-dashboard",
       },
       {
         title: "Analytics",
-        url: "/dashboard/analytics", // TODO: Create this page
+        url: "/dashboard/analytics",
         icon: BarChart3,
         isActive: pathname === "/dashboard/analytics",
+        key: "analytics",
       },
       {
         title: "Templates",
-        url: "/dashboard/templates", // TODO: Create this page
+        url: "/dashboard/templates",
         icon: Palette,
         isActive: pathname === "/dashboard/templates",
+        key: "templates",
       },
       {
         title: "Account",
         url: `/dashboard/account/${session?.user?.id || 'user-1'}`,
         icon: User,
         isActive: pathname.startsWith("/dashboard/account"),
+        key: "account",
       },
       {
         title: "Storage",
-        url: "/dashboard/storage", // TODO: Create this page
+        url: "/dashboard/storage",
         icon: Database,
         isActive: pathname === "/dashboard/storage",
+        key: "storage",
       },
       {
         title: "Help",
         url: "/dashboard/help",
         icon: HelpCircle,
         isActive: pathname === "/dashboard/help",
+        key: "help",
       },
       {
         title: "Subscription",
         url: "/dashboard/pricing",
         icon: DollarSign,
         isActive: pathname === "/dashboard/pricing",
+        key: "subscription",
       },
     ],
     projects: [
