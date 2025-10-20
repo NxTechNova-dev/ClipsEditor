@@ -97,7 +97,23 @@ export async function POST(req: NextRequest) {
     const ffmpegASS = toFFmpegPath(assPath);
     const ffmpegFonts = toFFmpegPath(fontsDir);
     
-    const ffmpegCommand = `ffmpeg -i "${ffmpegInput}" -vf "ass=${ffmpegASS}:fontsdir=${ffmpegFonts}" -c:a copy "${ffmpegOutput}"`;
+    // Check if ffmpeg exists, if not try full path
+    let ffmpegCmd = 'ffmpeg';
+    try {
+      await execPromise('which ffmpeg');
+    } catch {
+      // Try common paths
+      const commonPaths = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg'];
+      for (const cmdPath of commonPaths) {
+        try {
+          await execPromise(`test -f ${cmdPath}`);
+          ffmpegCmd = cmdPath;
+          break;
+        } catch {}
+      }
+    }
+    
+    const ffmpegCommand = `${ffmpegCmd} -i "${ffmpegInput}" -vf "ass=${ffmpegASS}:fontsdir=${ffmpegFonts}" -c:a copy "${ffmpegOutput}"`;
     
 
     console.log(`🚀 Running FFmpeg:\n${ffmpegCommand}`);
