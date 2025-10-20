@@ -98,43 +98,42 @@ export async function POST(req: NextRequest) {
     const ffmpegFonts = toFFmpegPath(fontsDir);
     
     // Check if ffmpeg exists and find the correct path
-    let ffmpegCmd = 'ffmpeg';
+    let ffmpegCmd = '/nix/var/nix/profiles/default/bin/ffmpeg'; // Default Nixpacks path
+    
     try {
-      // First try to find ffmpeg
-      const { stdout } = await execPromise('which ffmpeg 2>/dev/null || command -v ffmpeg');
-      if (stdout.trim()) {
-        ffmpegCmd = stdout.trim();
+      // Try to find ffmpeg using which/command
+      const { stdout } = await execPromise('command -v ffmpeg || which ffmpeg || echo ""');
+      const foundPath = stdout.trim();
+      if (foundPath && !foundPath.includes('not found')) {
+        ffmpegCmd = foundPath;
         console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
+      } else {
+        console.log(`⚠️ ffmpeg not in PATH, trying common locations...`);
       }
-    } catch {
-      // Try common paths if which/command fails
+    } catch (error) {
+      console.log(`⚠️ Error checking ffmpeg: ${error}`);
+    }
+    
+    // If still not found, try common paths
+    if (ffmpegCmd === '/nix/var/nix/profiles/default/bin/ffmpeg') {
       const commonPaths = [
+        '/nix/var/nix/profiles/default/bin/ffmpeg',
         '/usr/bin/ffmpeg',
         '/usr/local/bin/ffmpeg', 
-        '/opt/homebrew/bin/ffmpeg',
-        '/nix/store/*/bin/ffmpeg' // Nixpacks path
+        '/opt/homebrew/bin/ffmpeg'
       ];
       
       for (const cmdPath of commonPaths) {
         try {
-          if (cmdPath.includes('*')) {
-            // For glob patterns like nix store, use ls
-            const { stdout } = await execPromise(`ls ${cmdPath} 2>/dev/null | head -1`);
-            if (stdout.trim()) {
-              ffmpegCmd = stdout.trim();
-              console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
-              break;
-            }
-          } else {
-            await execPromise(`test -f ${cmdPath}`);
-            ffmpegCmd = cmdPath;
-            console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
-            break;
-          }
+          await execPromise(`test -x ${cmdPath}`);
+          ffmpegCmd = cmdPath;
+          console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
+          break;
         } catch {}
       }
     }
     
+    console.log(`🎬 Using ffmpeg: ${ffmpegCmd}`);
     const ffmpegCommand = `${ffmpegCmd} -i "${ffmpegInput}" -vf "ass=${ffmpegASS}:fontsdir=${ffmpegFonts}" -c:a copy "${ffmpegOutput}"`;
     
 
