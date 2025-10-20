@@ -28,7 +28,7 @@ interface SubscriptionPlan {
     minutesAllowed: number;
     maxFileSize: number;
     maxConcurrentRequests: number;
-    storageDuration: number;
+    storageLimit: number;
     isActive: boolean;
     createdAt: string;
     updatedAt: string;
@@ -515,7 +515,7 @@ const PricingContent = () => {
                                         </div>
                                         <div className="flex justify-between text-sm mb-2">
                                             <span className="text-grayDark">Storage</span>
-                                            <span className="text-grayDark">{plan.storageDuration} days</span>
+                                            <span className="text-grayDark">{plan.storageLimit} GB</span>
                                         </div>
                                         <div className="flex justify-between text-sm">
                                             <span className="text-grayDark">Max file size</span>

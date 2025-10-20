@@ -26,7 +26,10 @@ export async function GET() {
           minutesAllowed: true,
           maxFileSize: true,
           maxConcurrentRequests: true,
-          storageDuration: true
+          storageLimit: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true
         },
         orderBy: {
           monthlyPrice: 'asc'
