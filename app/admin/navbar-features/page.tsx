@@ -25,20 +25,20 @@ export default function NavbarFeaturesManager() {
       const res = await fetch("/api/admin/navbar-features");
       const data = await res.json();
       
-      if (data.features) {
+      if (data.features && data.features.length > 0) {
         setFeatures(data.features);
       } else {
-        initializeDefaultFeatures();
+        await initializeDefaultFeatures();
       }
     } catch (error) {
       console.error("Error fetching features:", error);
-      initializeDefaultFeatures();
+      await initializeDefaultFeatures();
     } finally {
       setLoading(false);
     }
   };
 
-  const initializeDefaultFeatures = () => {
+  const initializeDefaultFeatures = async () => {
     const defaultFeatures = [
       { key: "home", title: "Home", isEnabled: true, isVisible: true, order: 0 },
       { key: "my-videos", title: "My Videos", isEnabled: true, isVisible: true, order: 1 },
@@ -55,6 +55,17 @@ export default function NavbarFeaturesManager() {
       { key: "subscription", title: "Subscription", isEnabled: true, isVisible: true, order: 12 },
     ];
     setFeatures(defaultFeatures);
+    
+    // Save defaults to database
+    try {
+      await fetch("/api/admin/navbar-features", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ features: defaultFeatures }),
+      });
+    } catch (error) {
+      console.error("Error saving default features:", error);
+    }
   };
 
   const handleToggleEnabled = (key: string) => {
