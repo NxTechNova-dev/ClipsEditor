@@ -97,18 +97,40 @@ export async function POST(req: NextRequest) {
     const ffmpegASS = toFFmpegPath(assPath);
     const ffmpegFonts = toFFmpegPath(fontsDir);
     
-    // Check if ffmpeg exists, if not try full path
+    // Check if ffmpeg exists and find the correct path
     let ffmpegCmd = 'ffmpeg';
     try {
-      await execPromise('which ffmpeg');
+      // First try to find ffmpeg
+      const { stdout } = await execPromise('which ffmpeg 2>/dev/null || command -v ffmpeg');
+      if (stdout.trim()) {
+        ffmpegCmd = stdout.trim();
+        console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
+      }
     } catch {
-      // Try common paths
-      const commonPaths = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg'];
+      // Try common paths if which/command fails
+      const commonPaths = [
+        '/usr/bin/ffmpeg',
+        '/usr/local/bin/ffmpeg', 
+        '/opt/homebrew/bin/ffmpeg',
+        '/nix/store/*/bin/ffmpeg' // Nixpacks path
+      ];
+      
       for (const cmdPath of commonPaths) {
         try {
-          await execPromise(`test -f ${cmdPath}`);
-          ffmpegCmd = cmdPath;
-          break;
+          if (cmdPath.includes('*')) {
+            // For glob patterns like nix store, use ls
+            const { stdout } = await execPromise(`ls ${cmdPath} 2>/dev/null | head -1`);
+            if (stdout.trim()) {
+              ffmpegCmd = stdout.trim();
+              console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
+              break;
+            }
+          } else {
+            await execPromise(`test -f ${cmdPath}`);
+            ffmpegCmd = cmdPath;
+            console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
+            break;
+          }
         } catch {}
       }
     }
