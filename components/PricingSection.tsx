@@ -143,14 +143,14 @@ const PricingSection = () => {
                   <span className="text-gray-400">Storage</span>
                   <span className="text-gray-300">{plan.storageLimit} GB</span>
                 </div>
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between text-sm mb-4">
                   <span className="text-gray-400">Max file size</span>
                   <span className="text-gray-300">{plan.maxFileSize} MB</span>
                 </div>
               </div>
               
               <Link href="/pricing">
-                <button className={`w-full font-bold py-3 px-6 rounded-full transition-all duration-300 ${
+                <button className={`w-full font-bold py-3 px-6 rounded-full transition-all duration-300 mt-4 ${
                   index === 1
                     ? 'bg-gradient-to-r from-[#FFD700] to-[#F59E0B] hover:from-[#F59E0B] hover:to-[#D97706] text-black'
                     : 'bg-gray-700 hover:bg-gray-600 text-white'

@@ -548,12 +548,12 @@ const PricingContent = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.8 }}
-                    className="mt-12 bg-gradient-to-br from-purple-100 to-purple-200 shadow-xl rounded-2xl border-2 border-purple-300 p-8 max-w-5xl mx-auto"
+                    className="mt-12 bg-gradient-to-br from-purple-200 to-purple-300 shadow-xl rounded-2xl border-2 border-purple-400 p-8 max-w-5xl mx-auto"
                 >
                     <h3 className="text-2xl font-bold text-purple-900 mb-4">Enterprise Plan</h3>
                     <p className="text-purple-800 mb-6 text-lg">Need a custom solution for your organization? Contact us to get the exact control and support you need.</p>
-                    <button className="bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white py-3 px-6 rounded-full shadow-lg font-semibold hover:from-[#7C3AED] hover:to-[#6D28D9] transition transform hover:scale-105">Contact Sales</button>
-                    <hr className="my-6 border-purple-300" />
+                    <button className="bg-purple-700 text-white py-3 px-6 rounded-lg shadow-lg font-semibold hover:bg-purple-800 transition transform hover:scale-105">Contact Sales</button>
+                    <hr className="my-6 border-purple-400" />
                     <div className='flex flex-wrap justify-evenly gap-6'>
                         <p className='flex gap-2 items-center text-purple-900 font-medium'>
                             <CheckCircle className="text-purple-600" />
