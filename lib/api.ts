@@ -30,12 +30,15 @@ export async function createVideoProcessingJob(
   numClips: number = 3,
   aspectRatio: string = "9:16"
 ): Promise<Response> {
+  console.log('🚀 createVideoProcessingJob:', { fileName: file.name, numClips, aspectRatio });
+  
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("num_clips", numClips.toString());
-  formData.append("ratio", aspectRatio);
   
-  return fetch(`${API_ENDPOINT}/api/upload-video`, {
+  const url = `${API_ENDPOINT}/api/upload-video?num_clips=${numClips}&ratio=${encodeURIComponent(aspectRatio)}`;
+  console.log('📤 Uploading to:', url);
+  
+  return fetch(url, {
     method: 'POST',
     body: formData
   });
