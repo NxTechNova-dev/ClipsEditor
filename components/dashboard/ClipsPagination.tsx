@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronUp, ChevronDown, Edit2, Download, Trash2, FolderOpen, ChevronRight } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from '@/hooks/use-toast';
 
 interface ClipData {
@@ -43,9 +43,20 @@ export default function ClipsPagination({
   onRefresh
 }: ClipsPaginationProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const projectParam = searchParams?.get('project');
+  
   const [currentPage, setCurrentPage] = useState(0);
-  const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
+  const [selectedVideoId, setSelectedVideoId] = useState<string | null>(projectParam);
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
+  
+  // Update selectedVideoId when URL parameter changes
+  useEffect(() => {
+    if (projectParam) {
+      setSelectedVideoId(projectParam);
+      setExpandedProjects(new Set([projectParam]));
+    }
+  }, [projectParam]);
   
   // Group clips by video/project
   const clipsByVideo = new Map<string, any[]>();
@@ -184,6 +195,7 @@ export default function ClipsPagination({
               onClick={() => {
                 setSelectedVideoId(null);
                 setCurrentPage(0);
+                router.push('/dashboard/home');
               }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 !selectedVideoId

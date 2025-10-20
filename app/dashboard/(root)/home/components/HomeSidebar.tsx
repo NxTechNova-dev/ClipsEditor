@@ -1195,9 +1195,9 @@ export default function HomeSidebar() {
         <div className="" data-section="clips">
           <div className="flex items-center justify-between mt-4">
             <div>
-              <h6 className="text-lg font-medium">My Shorts</h6>
+              <h6 className="text-lg font-medium">Recent Shorts</h6>
               <p className="text-sm mt-1">
-                These are clips generated from your uploaded videos.
+                Recently generated clips from your uploaded videos.
               </p>
             </div>
 
@@ -1338,16 +1338,14 @@ export default function HomeSidebar() {
                       <div className="flex gap-2">
                         <button
                           onClick={() => {
-                            // Filter clips for this video
-                            const videoClips = clipsList.filter(
-                              (clip) => clip.videoId === video.id
-                            );
-                            if (videoClips.length > 0) {
-                              // Scroll to clips section
+                            // Navigate to clips section and filter by this video
+                            router.push(`/dashboard/home?project=${video.id}`);
+                            // Also scroll to clips section
+                            setTimeout(() => {
                               document
                                 .querySelector('[data-section="clips"]')
                                 ?.scrollIntoView({ behavior: "smooth" });
-                            }
+                            }, 100);
                           }}
                           className="flex-1 text-xs bg-purple-100 text-purple-700 px-3 py-2 rounded hover:bg-purple-200 transition-colors"
                         >
@@ -1358,6 +1356,12 @@ export default function HomeSidebar() {
                             ).length
                           }
                           )
+                        </button>
+                        <button
+                          onClick={() => handleDeleteProject(video.id)}
+                          className="text-xs bg-red-100 text-red-700 px-3 py-2 rounded hover:bg-red-200 transition-colors"
+                        >
+                          Delete
                         </button>
                         {video.originalUrl && (
                           <a
