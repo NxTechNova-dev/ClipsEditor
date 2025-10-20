@@ -1,2 +1,5 @@
 [phases.setup]
 nixpkgs = ['ffmpeg', 'nodejs_20']
+
+[phases.install]
+cmds = ['ln -sf $(which ffmpeg) /usr/local/bin/ffmpeg || true']

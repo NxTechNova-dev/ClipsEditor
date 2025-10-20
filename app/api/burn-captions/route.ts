@@ -97,38 +97,33 @@ export async function POST(req: NextRequest) {
     const ffmpegASS = toFFmpegPath(assPath);
     const ffmpegFonts = toFFmpegPath(fontsDir);
     
-    // Check if ffmpeg exists and find the correct path
-    let ffmpegCmd = '/nix/var/nix/profiles/default/bin/ffmpeg'; // Default Nixpacks path
+    // Use environment variable or find ffmpeg
+    let ffmpegCmd = process.env.FFMPEG_PATH || 'ffmpeg';
     
+    // Verify ffmpeg is accessible
     try {
-      // Try to find ffmpeg using which/command
-      const { stdout } = await execPromise('command -v ffmpeg || which ffmpeg || echo ""');
-      const foundPath = stdout.trim();
-      if (foundPath && !foundPath.includes('not found')) {
-        ffmpegCmd = foundPath;
-        console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
-      } else {
-        console.log(`⚠️ ffmpeg not in PATH, trying common locations...`);
-      }
+      const { stdout } = await execPromise(`${ffmpegCmd} -version`);
+      console.log(`✅ ffmpeg is accessible: ${ffmpegCmd}`);
     } catch (error) {
-      console.log(`⚠️ Error checking ffmpeg: ${error}`);
-    }
-    
-    // If still not found, try common paths
-    if (ffmpegCmd === '/nix/var/nix/profiles/default/bin/ffmpeg') {
-      const commonPaths = [
-        '/nix/var/nix/profiles/default/bin/ffmpeg',
-        '/usr/bin/ffmpeg',
-        '/usr/local/bin/ffmpeg', 
-        '/opt/homebrew/bin/ffmpeg'
+      console.log(`⚠️ ffmpeg at ${ffmpegCmd} not accessible, searching...`);
+      
+      // Search for ffmpeg in common locations
+      const searchPaths = [
+        'command -v ffmpeg',
+        'which ffmpeg',
+        'find /nix -name ffmpeg -type f 2>/dev/null | head -1',
+        'find /usr -name ffmpeg -type f 2>/dev/null | head -1'
       ];
       
-      for (const cmdPath of commonPaths) {
+      for (const searchCmd of searchPaths) {
         try {
-          await execPromise(`test -x ${cmdPath}`);
-          ffmpegCmd = cmdPath;
-          console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
-          break;
+          const { stdout } = await execPromise(searchCmd);
+          const foundPath = stdout.trim();
+          if (foundPath && foundPath.length > 0 && !foundPath.includes('not found')) {
+            ffmpegCmd = foundPath;
+            console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
+            break;
+          }
         } catch {}
       }
     }
