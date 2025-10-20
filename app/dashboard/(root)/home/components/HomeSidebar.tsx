@@ -15,6 +15,7 @@ import {
   Download,
   Edit2,
   Settings,
+  Trash2,
 } from "lucide-react";
 import { GrSchedule } from "react-icons/gr";
 import HomeHeader from "@/components/HomeHeader";
@@ -767,6 +768,48 @@ export default function HomeSidebar() {
     }
   };
 
+  // Delete all projects and clips
+  const handleClearAll = async () => {
+    if (!confirm('Are you sure you want to delete ALL projects and clips? This action cannot be undone and will permanently delete all your uploaded videos and generated reels.')) {
+      return;
+    }
+
+    // Second confirmation for safety
+    if (!confirm('This is your last warning. All data will be permanently deleted. Continue?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/videos/clear-all', {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'All Projects Deleted',
+          description: 'All projects and clips have been deleted successfully',
+          variant: 'default',
+        });
+        await handleRefreshData();
+      } else {
+        const error = await response.json();
+        toast({
+          title: 'Delete Failed',
+          description: error.error || 'Failed to delete all projects',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error clearing all projects:', error);
+      toast({
+        title: 'Delete Failed',
+        description: 'An error occurred while deleting all projects',
+        variant: 'destructive',
+      });
+    }
+  };
+
   // Test external API connectivity
   const testExternalApi = async () => {
     try {
@@ -1272,6 +1315,15 @@ export default function HomeSidebar() {
                 Your uploaded videos that were processed into clips.
               </p>
             </div>
+            {uploadedVideosList.length > 0 && (
+              <button
+                onClick={handleClearAll}
+                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+              >
+                <Trash2 size={16} />
+                Clear All
+              </button>
+            )}
           </div>
 
           {/* Uploaded Videos Display */}

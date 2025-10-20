@@ -62,6 +62,16 @@ export async function saveVideoToDatabase(
     ? exactDuration 
     : Math.round(file.size / (1024 * 1024) * 10); // ~10 seconds per MB
   
+  console.log('📝 saveVideoToDatabase called with:', {
+    fileName: file.name,
+    fileSize: file.size,
+    processingId,
+    aspectRatio,
+    numClips,
+    duration,
+    exactDuration
+  });
+
   const videoData = {
     // Don't send userId - API will use authenticated session user ID
     title: file.name,
@@ -75,6 +85,8 @@ export async function saveVideoToDatabase(
     aspectRatio: aspectRatio,
     numClipsRequested: numClips
   };
+  
+  console.log('📤 Sending video data to /api/videos:', videoData);
   
   return fetch('/api/videos', {
     method: 'POST',
