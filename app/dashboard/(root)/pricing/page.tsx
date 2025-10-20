@@ -548,23 +548,23 @@ const PricingContent = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.8 }}
-                    className="mt-12 bg-gradient-to-br from-purple-50 to-blue-50 shadow-lg rounded-2xl border-2 border-purple-200 p-8 w-full"
+                    className="mt-12 bg-gradient-to-br from-[#1e1b4b] to-[#312e81] shadow-xl rounded-2xl border-2 border-[#6D28D9] p-8 max-w-5xl mx-auto"
                 >
-                    <h3 className="text-2xl font-bold text-[#8B5CF6] mb-4">🚀 Enterprise Plan</h3>
-                    <p className="text-gray-700 mb-6 text-lg">Need a custom solution for your organization? Contact us to get the exact control and support you need.</p>
-                    <button className="bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white py-3 px-6 rounded-full shadow-lg font-semibold hover:from-[#7C3AED] hover:to-[#6D28D9] transition transform hover:scale-105">Let's talk</button>
-                    <hr className="my-6 border-purple-200" />
+                    <h3 className="text-2xl font-bold text-white mb-4">🚀 Enterprise Plan</h3>
+                    <p className="text-gray-200 mb-6 text-lg">Need a custom solution for your organization? Contact us to get the exact control and support you need.</p>
+                    <button className="bg-white text-[#6D28D9] py-3 px-6 rounded-full shadow-lg font-semibold hover:bg-gray-100 transition transform hover:scale-105">Contact Sales</button>
+                    <hr className="my-6 border-purple-400/30" />
                     <div className='flex flex-wrap justify-evenly gap-6'>
-                        <p className='flex gap-2 items-center text-gray-700 font-medium'>
-                            <CheckCircle className="text-purple-600" />
+                        <p className='flex gap-2 items-center text-white font-medium'>
+                            <CheckCircle className="text-[#FFD700]" />
                             Custom minutes/month
                         </p>
-                        <p className='flex gap-2 items-center text-gray-700 font-medium'>
-                            <CheckCircle className="text-purple-600" />
+                        <p className='flex gap-2 items-center text-white font-medium'>
+                            <CheckCircle className="text-[#FFD700]" />
                             Enterprise-level support
                         </p>
-                        <p className='flex gap-2 items-center text-gray-700 font-medium'>
-                            <CheckCircle className="text-purple-600" />
+                        <p className='flex gap-2 items-center text-white font-medium'>
+                            <CheckCircle className="text-[#FFD700]" />
                             Payment via invoice
                         </p>
                     </div>
