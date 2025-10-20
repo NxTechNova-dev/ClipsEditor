@@ -394,8 +394,8 @@ const PricingContent = () => {
                                     <hr className="my-4 border-gray-300" />
 
                                     <div className="">
-                                        <span className={`text-5xl font-bold ${isMostPopular ? 'text-[#8B5CF6]' : 'text-gray-800'}`}>${price}</span>
-                                        <span className="text-gray-500"> / {billingCycle === 'monthly' ? 'month' : 'month (billed yearly)'}</span>
+                                        <div className={`text-5xl font-bold ${isMostPopular ? 'text-[#8B5CF6]' : 'text-gray-800'}`}>${price}</div>
+                                        <div className="text-gray-500 text-sm mt-1">/ {billingCycle === 'monthly' ? 'month' : 'month (billed yearly)'}</div>
                                     </div>
                                     
                                     {/* Show different buttons based on subscription status */}
