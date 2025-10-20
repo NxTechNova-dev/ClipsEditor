@@ -510,7 +510,7 @@ function SubscriptionPlanForm({
             ) : (
               <Button 
                 type="submit" 
-                disabled={isSubmitting || !validateStep(currentStep)}
+                disabled={isSubmitting}
                 className="bg-purple-600 hover:bg-purple-700"
               >
                 {isSubmitting ? "Saving..." : isNew ? "Create Plan" : "Update Plan"}
