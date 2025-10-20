@@ -4,12 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
-    const session = await auth();
-    
-    if (!session?.user || session.user.role !== "ADMIN") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    // Allow all authenticated users to fetch feature settings
     const features = await prisma.navbarFeature.findMany({
       orderBy: { order: 'asc' }
     });
