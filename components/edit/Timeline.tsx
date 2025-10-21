@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { fetchFile, toBlobURL } from '@ffmpeg/util';
+
+let FFmpeg: any = null;
+let fetchFile: any = null;
+let toBlobURL: any = null;
+
+// Dynamically import @ffmpeg only on client side
+if (typeof window !== 'undefined') {
+  import('@ffmpeg/ffmpeg').then(module => {
+    FFmpeg = module.FFmpeg;
+  });
+  import('@ffmpeg/util').then(module => {
+    fetchFile = module.fetchFile;
+    toBlobURL = module.toBlobURL;
+  });
+}
 
 interface Subtitle {
   startTime: number;
@@ -24,7 +37,7 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
   const [loading, setLoading] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0); // New state for current time
   const timelineRef = useRef<HTMLDivElement | null>(null);
-  const ffmpegRef = useRef<FFmpeg | null>(null);
+  const ffmpegRef = useRef<any>(null);
   const messageRef = useRef<HTMLParagraphElement | null>(null);
 
   useEffect(() => {
@@ -59,7 +72,7 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
     const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
     ffmpegRef.current = new FFmpeg();
 
-    ffmpegRef.current.on('log', ({ message }) => {
+    ffmpegRef.current.on('log', ({ message }: any) => {
       if (messageRef.current) {
         messageRef.current.innerHTML = message;
       }
