@@ -1,13 +1,13 @@
 {
   "build": {
     "builder": "nixpacks",
-    "buildCommand": "npm install && npx prisma generate && npm run build"
+    "buildCommand": "echo '==> [RAILWAY-BUILD] Installing dependencies...' && npm install --verbose && echo '==> [RAILWAY-BUILD] Generating Prisma client...' && npx prisma generate && echo '==> [RAILWAY-BUILD] Building application...' && npm run build && echo '==> [RAILWAY-BUILD] Build completed successfully!'"
   },
   "deploy": {
     "startCommand": "npm run start:safe",
     "healthcheckPath": "/api/ping",
-    "healthcheckTimeout": 60,
+    "healthcheckTimeout": 120,
     "restartPolicyType": "on_failure",
-    "restartPolicyMaxRetries": 3
+    "restartPolicyMaxRetries": 5
   }
 }
