@@ -122,32 +122,69 @@ export async function POST(req: NextRequest) {
     const ffmpegFonts = toFFmpegPath(fontsDir);
     
     // Find ffmpeg using multiple strategies with detailed logging
-    let ffmpegCmd = 'ffmpeg';
+    let ffmpegCmd = '';
     let ffmpegFound = false;
     
     console.log('🔍 Starting ffmpeg detection...');
     
     try {
-      // Strategy 1: Check if ffmpeg is in PATH
+      // Strategy 1: Direct nix store search (most reliable for Railway/Nixpacks)
+      console.log('Strategy 1: Searching nix store directly...');
       try {
-        const { stdout } = await execPromise('which ffmpeg 2>&1');
+        const { stdout } = await execPromise('find /nix/store -path "*/bin/ffmpeg" -type f -executable 2>/dev/null | head -1');
         const foundPath = stdout.trim();
-        console.log(`Strategy 1 (which): ${foundPath}`);
-        if (foundPath && !foundPath.includes('not found') && !foundPath.includes('no ffmpeg')) {
+        if (foundPath && foundPath.length > 0) {
           ffmpegCmd = foundPath;
           ffmpegFound = true;
-          console.log(`✅ Found via which: ${ffmpegCmd}`);
+          console.log(`✅ Found in nix store: ${ffmpegCmd}`);
         }
       } catch (e) {
         console.log(`Strategy 1 failed: ${e}`);
       }
       
-      // Strategy 2: Test common installation paths
+      // Strategy 2: Check nix profile default
       if (!ffmpegFound) {
-        console.log('Strategy 2: Testing common paths...');
+        console.log('Strategy 2: Checking nix profile default...');
+        const nixPaths = [
+          '/nix/var/nix/profiles/default/bin/ffmpeg',
+          '/root/.nix-profile/bin/ffmpeg'
+        ];
+        
+        for (const nixPath of nixPaths) {
+          try {
+            const { stdout } = await execPromise(`test -x ${nixPath} && echo "${nixPath}"`);
+            if (stdout.trim()) {
+              ffmpegCmd = nixPath;
+              ffmpegFound = true;
+              console.log(`✅ Found at nix profile: ${ffmpegCmd}`);
+              break;
+            }
+          } catch {}
+        }
+      }
+      
+      // Strategy 3: Check PATH
+      if (!ffmpegFound) {
+        console.log('Strategy 3: Checking PATH...');
+        try {
+          const { stdout } = await execPromise('which ffmpeg 2>&1');
+          const foundPath = stdout.trim();
+          if (foundPath && !foundPath.includes('not found') && !foundPath.includes('no ffmpeg')) {
+            ffmpegCmd = foundPath;
+            ffmpegFound = true;
+            console.log(`✅ Found via PATH: ${ffmpegCmd}`);
+          }
+        } catch (e) {
+          console.log(`Strategy 3 failed: ${e}`);
+        }
+      }
+      
+      // Strategy 4: Common system paths
+      if (!ffmpegFound) {
+        console.log('Strategy 4: Testing common system paths...');
         const commonPaths = [
-          '/usr/bin/ffmpeg',
           '/usr/local/bin/ffmpeg',
+          '/usr/bin/ffmpeg',
           '/bin/ffmpeg',
         ];
         
@@ -156,77 +193,52 @@ export async function POST(req: NextRequest) {
             await execPromise(`test -x ${testPath}`);
             ffmpegCmd = testPath;
             ffmpegFound = true;
-            console.log(`✅ Found at common path: ${ffmpegCmd}`);
+            console.log(`✅ Found at: ${ffmpegCmd}`);
             break;
           } catch {}
         }
       }
       
-      // Strategy 3: Search in nix store
-      if (!ffmpegFound) {
-        console.log('Strategy 3: Searching nix store...');
-        try {
-          const { stdout } = await execPromise('find /nix/store -name ffmpeg -type f -executable 2>/dev/null | head -1');
-          const foundPath = stdout.trim();
-          if (foundPath && foundPath.length > 0) {
-            ffmpegCmd = foundPath;
-            ffmpegFound = true;
-            console.log(`✅ Found in nix store: ${ffmpegCmd}`);
-          }
-        } catch (e) {
-          console.log(`Strategy 3 failed: ${e}`);
-        }
-      }
-      
-      // Strategy 4: Try to install ffmpeg if Railway environment
-      if (!ffmpegFound && process.env.RAILWAY_ENVIRONMENT) {
-        console.log('Strategy 4: Attempting to use nix-env to ensure ffmpeg...');
-        try {
-          await execPromise('nix-env -iA nixpkgs.ffmpeg 2>&1');
-          const { stdout } = await execPromise('which ffmpeg');
-          ffmpegCmd = stdout.trim();
-          ffmpegFound = true;
-          console.log(`✅ Installed and found: ${ffmpegCmd}`);
-        } catch (e) {
-          console.log(`Strategy 4 failed: ${e}`);
-        }
-      }
-      
       // Final verification
-      if (!ffmpegFound) {
+      if (!ffmpegFound || !ffmpegCmd) {
         throw new Error('ffmpeg executable not found in any location');
       }
       
       // Verify ffmpeg actually works
-      const { stdout: versionOutput, stderr: versionError } = await execPromise(`${ffmpegCmd} -version 2>&1`);
+      const { stdout: versionOutput } = await execPromise(`${ffmpegCmd} -version 2>&1`);
       console.log(`✅ ffmpeg verified working at: ${ffmpegCmd}`);
-      console.log(`Version info: ${versionOutput.split('\n')[0]}`);
+      console.log(`Version: ${versionOutput.split('\n')[0]}`);
       
     } catch (error) {
       console.error(`❌ FFMPEG DETECTION FAILED`);
-      console.error(`Error details: ${error}`);
+      console.error(`Error: ${error}`);
       
-      // Provide detailed error information
       const errorDetails = {
         message: 'ffmpeg not found or not executable',
         searchedPaths: [
+          'Nix store /nix/store/*/bin/ffmpeg',
+          'Nix profile /nix/var/nix/profiles/default/bin/ffmpeg',
           'PATH lookup via which',
-          '/usr/bin/ffmpeg',
           '/usr/local/bin/ffmpeg',
-          '/bin/ffmpeg',
-          '/nix/store search'
+          '/usr/bin/ffmpeg',
+          '/bin/ffmpeg'
         ],
         systemInfo: {
           platform: process.platform,
           arch: process.arch,
           railwayEnv: !!process.env.RAILWAY_ENVIRONMENT,
-          nodeVersion: process.version
+          nodeVersion: process.version,
+          cwd: process.cwd()
         },
-        troubleshooting: 'Ensure ffmpeg is specified in nixpacks.toml under nixpkgs array'
+        troubleshooting: [
+          'Check if ffmpeg-full is in nixpacks.toml',
+          'Verify nixpacks build logs show ffmpeg installation',
+          'Railway may need service restart after config change'
+        ]
       };
       
-      console.error('Full diagnostic:', JSON.stringify(errorDetails, null, 2));
-      throw new Error(`ffmpeg not found. Diagnostic info: ${JSON.stringify(errorDetails)}`);
+      console.error('Diagnostic:', JSON.stringify(errorDetails, null, 2));
+      throw new Error(`ffmpeg not found. Details: ${JSON.stringify(errorDetails)}`);
     }
     
     console.log(`🎬 Using ffmpeg: ${ffmpegCmd}`);

@@ -3,9 +3,15 @@ nixpkgs = ['ffmpeg-full', 'nodejs_20']
 
 [phases.install]
 cmds = [
-  'mkdir -p /app/public/temp',
-  'which ffmpeg || echo "ffmpeg not in PATH after setup"',
-  'ffmpeg -version || echo "ffmpeg not executable"',
+  'mkdir -p /app/public/temp /app/public/fonts',
+  'echo "Checking ffmpeg availability..."',
+  'which ffmpeg && ffmpeg -version | head -1 || echo "WARNING: ffmpeg not found after setup"',
+  'echo "PATH is: $PATH"',
+  'echo "Creating ffmpeg symlinks..."',
+  'mkdir -p /usr/local/bin',
+  'ln -sf $(find /nix/store -name ffmpeg -type f -executable 2>/dev/null | head -1) /usr/local/bin/ffmpeg 2>/dev/null || true',
+  'ln -sf /nix/var/nix/profiles/default/bin/ffmpeg /usr/local/bin/ffmpeg 2>/dev/null || true',
+  'which ffmpeg || echo "Still no ffmpeg in PATH"',
   'npm install'
 ]
 
