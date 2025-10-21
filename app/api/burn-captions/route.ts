@@ -116,18 +116,26 @@ export async function POST(req: NextRequest) {
 
     // Prepare paths
     const fontsDir = path.join(process.cwd(), 'public', 'fonts');
+    
+    // Check if fonts directory exists
+    if (!fs.existsSync(fontsDir)) {
+      console.log(`⚠️ Fonts directory not found, creating: ${fontsDir}`);
+      fs.mkdirSync(fontsDir, { recursive: true });
+    }
+    console.log(`🔠 Fonts directory: ${fontsDir}`);
+    console.log(`🔠 Fonts available: ${fs.existsSync(fontsDir) ? fs.readdirSync(fontsDir).join(', ') : 'none'}`);
+    
     const normalizePath = (p: string) => p.replace(/\\/g, '/');
     
     const ffInput = normalizePath(inputPath);
     const ffOutput = normalizePath(outputPath);
     const ffASS = normalizePath(assPath);
-    const ffFonts = normalizePath(fontsDir);
 
     console.log(`📂 Paths:
   Input: ${ffInput}
   Output: ${ffOutput}
   ASS: ${ffASS}
-  Fonts: ${ffFonts}`);
+  Fonts: ${fontsDir}`);
 
     // Build and execute FFmpeg command
     // Test if ASS file is valid first
@@ -137,18 +145,18 @@ export async function POST(req: NextRequest) {
     console.log(`   Has [Events]: ${assContent.includes('[Events]')}`);
     console.log(`   Dialogue count: ${assContent.split('Dialogue:').length - 1}`);
     
-    // Use simpler FFmpeg command without complex escaping
+    // Use subtitles filter instead of ass - more reliable and doesn't need fonts
     const cmd = [
       ffmpegCmd,
       '-y',
-      '-i', ffInput,
-      '-vf', `ass=${ffASS}:fontsdir=${ffFonts}`,
+      '-i', `"${ffInput}"`,
+      '-vf', `"subtitles='${ffASS}':force_style='Fontname=Arial'"`,
       '-c:v', 'libx264',
       '-preset', 'ultrafast',
       '-crf', '23',
       '-c:a', 'copy',
-      '-movflags', '+faststart',
-      ffOutput
+      `"${ffOutput}"`,
+      '2>&1'
     ].join(' ');
     
     console.log(`🚀 Command:\n${cmd}`);
