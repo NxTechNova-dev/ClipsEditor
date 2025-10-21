@@ -34,7 +34,9 @@ const nextConfig = {
         crypto: false,
         stream: false,
         os: false,
-        child_process: false
+        child_process: false,
+        path: false,
+        util: false
       };
     }
 
@@ -43,6 +45,13 @@ const nextConfig = {
       test: /node_modules\/bcryptjs/,
       use: 'next-swc-loader'
     });
+    
+    // Ignore optional dependencies that might cause build issues
+    config.externals = {
+      ...config.externals,
+      'ffmpeg-static': 'commonjs ffmpeg-static',
+      'ffprobe-static': 'commonjs ffprobe-static'
+    };
 
     return config;
   },
