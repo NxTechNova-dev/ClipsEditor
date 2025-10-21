@@ -246,14 +246,41 @@ export async function POST(req: NextRequest) {
     
 
     console.log(`🚀 Running FFmpeg:\n${ffmpegCommand}`);
+    console.log(`📂 Input file size: ${fs.statSync(inputPath).size} bytes`);
+    console.log(`📂 Temp directory contents before FFmpeg:`);
+    console.log(fs.readdirSync(tempDir));
 
     const { stdout, stderr } = await execPromise(ffmpegCommand);
-    console.log('✅ FFmpeg finished.');
-    if (stderr) console.warn('FFmpeg stderr:', stderr);
-    if (stdout) console.log('FFmpeg stdout:', stdout);
+    
+    console.log('✅ FFmpeg command completed.');
+    console.log(`📂 Temp directory contents after FFmpeg:`);
+    console.log(fs.readdirSync(tempDir));
+    
+    if (stderr) {
+      console.log('FFmpeg stderr output:');
+      console.log(stderr);
+    }
+    if (stdout) {
+      console.log('FFmpeg stdout output:');
+      console.log(stdout);
+    }
 
+    // Check if output file exists and has content
     if (!fs.existsSync(outputPath)) {
+      console.error(`❌ Output file not found at: ${outputPath}`);
+      console.error(`📂 Files in temp directory:`, fs.readdirSync(tempDir));
+      console.error(`🔍 FFmpeg stderr:`, stderr);
+      console.error(`🔍 FFmpeg stdout:`, stdout);
       throw new Error('FFmpeg processing failed — output file not found.');
+    }
+    
+    const outputStats = fs.statSync(outputPath);
+    console.log(`📂 Output file size: ${outputStats.size} bytes`);
+    
+    if (outputStats.size === 0) {
+      console.error(`❌ Output file is empty: ${outputPath}`);
+      console.error(`🔍 FFmpeg stderr:`, stderr);
+      throw new Error('FFmpeg processing failed — output file is empty.');
     }
 
     const outputVideo = fs.readFileSync(outputPath);
