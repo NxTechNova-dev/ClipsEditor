@@ -9,7 +9,7 @@ import { generateASS } from '@/utils/subtitleUtils';
 const execPromise = util.promisify(exec);
 
 // Ensure temp directory exists
-const tempDir = path.join(process.cwd(), '/public/temp');
+const tempDir = path.join(process.cwd(), 'public', 'temp');
 if (!fs.existsSync(tempDir)) {
   fs.mkdirSync(tempDir, { recursive: true });
 }
