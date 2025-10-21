@@ -56,6 +56,11 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
 
   const loadFFmpeg = async () => {
     if (ffmpegRef.current && ffmpegRef.current.loaded) return;
+    
+    // Dynamic import to prevent SSR issues
+    const { FFmpeg } = await import('@ffmpeg/ffmpeg');
+    const { toBlobURL } = await import('@ffmpeg/util');
+    
     const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
     ffmpegRef.current = new FFmpeg();
 
@@ -84,6 +89,9 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
   const generateFrames = async (videoUrl: string, duration: number) => {
     if (!ffmpegRef.current) return [];
     const ffmpeg = ffmpegRef.current;
+    
+    // Dynamic import for fetchFile
+    const { fetchFile } = await import('@ffmpeg/util');
 
     try {
       await ffmpeg.writeFile('input.mp4', await fetchFile(videoUrl));
