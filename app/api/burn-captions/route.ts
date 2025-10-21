@@ -171,15 +171,22 @@ export async function POST(req: NextRequest) {
       const result = await execPromise(cmd, { 
         maxBuffer: 50 * 1024 * 1024, 
         timeout: 300000,
-        cwd: process.cwd()
+        cwd: process.cwd(),
+        shell: '/bin/bash'
       });
       output = result.stdout + result.stderr;
+      console.log(`✅ FFmpeg completed successfully`);
     } catch (execError: any) {
       execFailed = true;
-      output = (execError.stdout || '') + (execError.stderr || '');
+      output = (execError.stdout || '') + (execError.stderr || '') + (execError.message || '');
       console.error(`❌ FFmpeg error (code ${execError.code}): ${execError.message}`);
       console.error(`📝 stdout: ${execError.stdout || 'empty'}`);
       console.error(`📝 stderr: ${execError.stderr || 'empty'}`);
+      
+      // FFmpeg errors are often in stderr even on success, check if output exists
+      if (execError.code === 1 || execError.code === 255) {
+        console.log(`⚠️ FFmpeg returned error code but may have succeeded, checking output...`);
+      }
     }
 
     console.log(`📝 FFmpeg output (${output.length} chars):\n${output || '(empty)'}`);

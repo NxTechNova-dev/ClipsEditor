@@ -258,19 +258,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             
             // Determine whether this word is the active one
             if (idx === index) {
-              // Background highlighting is disabled for now
-              /*
-              if (preset.highlightBgColor && preset.highlightBgColor !== 'transparent') {
-                // Use the background highlight style
-                // The extra spacing is handled by the style definition (ScaleX, ScaleY)
-                lineText += `{\\rStyle(BgHighlight)}${w.word}{\\rStyle(Default)}`;
-              } else {
-              */
-                // Just color highlighting, no background
-                lineText += `{\\rStyle(WordHighlight)}${w.word}{\\rStyle(Default)}`;
-              /*
-              }
-              */
+              // Just color highlighting, no background
+              lineText += `{\\r${preset.highlightBgColor ? 'BgHighlight' : 'WordHighlight'}}${w.word}{\\rDefault}`;
             } else {
               // Regular word
               lineText += w.word;
