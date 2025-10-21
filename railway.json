@@ -1,7 +1,6 @@
 {
   "build": {
-    "builder": "nixpacks",
-    "buildCommand": "echo '==> [RAILWAY-BUILD] Installing dependencies...' && npm install --verbose && echo '==> [RAILWAY-BUILD] Generating Prisma client...' && npx prisma generate && echo '==> [RAILWAY-BUILD] Building application...' && npm run build && echo '==> [RAILWAY-BUILD] Build completed successfully!'"
+    "builder": "nixpacks"
   },
   "deploy": {
     "startCommand": "npm run start:safe",
