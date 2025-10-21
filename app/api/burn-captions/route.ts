@@ -130,35 +130,111 @@ export async function POST(req: NextRequest) {
   Fonts: ${ffFonts}`);
 
     // Build and execute FFmpeg command
-    const cmd = `${ffmpegCmd} -y -i "${ffInput}" -vf "ass='${ffASS}':fontsdir='${ffFonts}'" -c:v libx264 -preset fast -crf 23 -c:a copy "${ffOutput}" 2>&1`;
+    // Test if ASS file is valid first
+    console.log(`📋 ASS file validation:`);
+    const assLines = assContent.split('\n');
+    console.log(`   Lines: ${assLines.length}`);
+    console.log(`   Has [Events]: ${assContent.includes('[Events]')}`);
+    console.log(`   Dialogue count: ${assContent.split('Dialogue:').length - 1}`);
+    
+    // Use simpler FFmpeg command without complex escaping
+    const cmd = [
+      ffmpegCmd,
+      '-y',
+      '-i', ffInput,
+      '-vf', `ass=${ffASS}:fontsdir=${ffFonts}`,
+      '-c:v', 'libx264',
+      '-preset', 'ultrafast',
+      '-crf', '23',
+      '-c:a', 'copy',
+      '-movflags', '+faststart',
+      ffOutput
+    ].join(' ');
+    
     console.log(`🚀 Command:\n${cmd}`);
+    console.log(`📂 Working directory: ${process.cwd()}`);
+    console.log(`📂 Output directory exists: ${fs.existsSync(path.dirname(outputPath))}`);
+    console.log(`📂 Output directory writable: ${(() => {
+      try {
+        const test = path.join(path.dirname(outputPath), '.test-write');
+        fs.writeFileSync(test, 'test');
+        fs.unlinkSync(test);
+        return 'YES';
+      } catch { return 'NO'; }
+    })()}`);
 
     console.log(`📁 Before: ${fs.readdirSync(tempDir).filter(f => f.includes(`${timestamp}`)).join(', ')}`);
 
     let output = '';
+    let execFailed = false;
     try {
-      const result = await execPromise(cmd, { maxBuffer: 50 * 1024 * 1024, timeout: 300000 });
+      const result = await execPromise(cmd, { 
+        maxBuffer: 50 * 1024 * 1024, 
+        timeout: 300000,
+        cwd: process.cwd()
+      });
       output = result.stdout + result.stderr;
     } catch (execError: any) {
+      execFailed = true;
       output = (execError.stdout || '') + (execError.stderr || '');
       console.error(`❌ FFmpeg error (code ${execError.code}): ${execError.message}`);
+      console.error(`📝 stdout: ${execError.stdout || 'empty'}`);
+      console.error(`📝 stderr: ${execError.stderr || 'empty'}`);
     }
 
-    console.log(`📝 FFmpeg output:\n${output.slice(-1000)}`);
+    console.log(`📝 FFmpeg output (${output.length} chars):\n${output || '(empty)'}`);
     console.log(`📁 After: ${fs.readdirSync(tempDir).filter(f => f.includes(`${timestamp}`)).join(', ')}`);
+    
+    // If FFmpeg failed, try simpler approach without ASS filter
+    if (execFailed || !fs.existsSync(outputPath)) {
+      console.log(`⚠️ First attempt failed, trying alternative method...`);
+      
+      // Try copying video first to see if basic operation works
+      const testCmd = `${ffmpegCmd} -y -i ${ffInput} -c copy ${ffOutput} 2>&1`;
+      console.log(`🧪 Test command: ${testCmd}`);
+      
+      try {
+        const testResult = await execPromise(testCmd, { maxBuffer: 50 * 1024 * 1024, timeout: 60000 });
+        console.log(`✅ Basic copy works: ${testResult.stdout + testResult.stderr}`);
+        
+        if (fs.existsSync(outputPath)) {
+          fs.unlinkSync(outputPath);
+        }
+      } catch (testError: any) {
+        console.error(`❌ Even basic copy failed:`, testError.message);
+      }
+      
+      // Try with subtitles filter using absolute paths
+      const altCmd = `${ffmpegCmd} -y -i "${ffInput}" -vf "subtitles='${ffASS}'" -c:a copy "${ffOutput}" 2>&1`;
+      console.log(`🔄 Alternative command:\n${altCmd}`);
+      
+      try {
+        const altResult = await execPromise(altCmd, { maxBuffer: 50 * 1024 * 1024, timeout: 300000 });
+        output = altResult.stdout + altResult.stderr;
+        console.log(`📝 Alternative output:\n${output}`);
+      } catch (altError: any) {
+        output = (altError.stdout || '') + (altError.stderr || '');
+        console.error(`❌ Alternative also failed:`, altError.message);
+        console.error(`📝 Output: ${output}`);
+      }
+    }
 
     // Validate output
     if (!fs.existsSync(outputPath)) {
       const error = {
         message: 'Output file not created',
         input: inputPath,
+        inputExists: fs.existsSync(inputPath),
+        inputSize: fs.existsSync(inputPath) ? fs.statSync(inputPath).size : 0,
         output: outputPath,
         tempDir: fs.readdirSync(tempDir),
-        ffmpegOutput: output.slice(-2000),
-        cwd: process.cwd()
+        ffmpegOutput: output.slice(-3000),
+        assContent: assContent.substring(0, 1000),
+        cwd: process.cwd(),
+        command: cmd.substring(0, 500)
       };
       console.error(`❌ FAILURE:`, JSON.stringify(error, null, 2));
-      throw new Error('FFmpeg failed to create output file');
+      throw new Error(`FFmpeg failed: ${output.substring(0, 500) || 'No output captured'}`);
     }
 
     const outputSize = fs.statSync(outputPath).size;
