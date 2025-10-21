@@ -97,35 +97,55 @@ export async function POST(req: NextRequest) {
     const ffmpegASS = toFFmpegPath(assPath);
     const ffmpegFonts = toFFmpegPath(fontsDir);
     
-    // Use environment variable or find ffmpeg
-    let ffmpegCmd = process.env.FFMPEG_PATH || 'ffmpeg';
+    // Find ffmpeg using multiple strategies
+    let ffmpegCmd = 'ffmpeg';
     
-    // Verify ffmpeg is accessible
     try {
-      const { stdout } = await execPromise(`${ffmpegCmd} -version`);
-      console.log(`✅ ffmpeg is accessible: ${ffmpegCmd}`);
-    } catch (error) {
-      console.log(`⚠️ ffmpeg at ${ffmpegCmd} not accessible, searching...`);
-      
-      // Search for ffmpeg in common locations
-      const searchPaths = [
-        'command -v ffmpeg',
-        'which ffmpeg',
-        'find /nix -name ffmpeg -type f 2>/dev/null | head -1',
-        'find /usr -name ffmpeg -type f 2>/dev/null | head -1'
+      // Strategy 1: Try common paths directly
+      const commonPaths = [
+        '/usr/bin/ffmpeg',
+        '/usr/local/bin/ffmpeg',
       ];
       
-      for (const searchCmd of searchPaths) {
+      for (const testPath of commonPaths) {
         try {
-          const { stdout } = await execPromise(searchCmd);
+          await execPromise(`test -x ${testPath}`);
+          ffmpegCmd = testPath;
+          console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
+          break;
+        } catch {}
+      }
+      
+      // Strategy 2: Use which/command if direct paths failed
+      if (ffmpegCmd === 'ffmpeg') {
+        try {
+          const { stdout } = await execPromise('which ffmpeg 2>/dev/null || command -v ffmpeg 2>/dev/null');
           const foundPath = stdout.trim();
-          if (foundPath && foundPath.length > 0 && !foundPath.includes('not found')) {
+          if (foundPath && foundPath.length > 0) {
             ffmpegCmd = foundPath;
-            console.log(`✅ Found ffmpeg at: ${ffmpegCmd}`);
-            break;
+            console.log(`✅ Found ffmpeg via which: ${ffmpegCmd}`);
           }
         } catch {}
       }
+      
+      // Strategy 3: Search filesystem as last resort
+      if (ffmpegCmd === 'ffmpeg') {
+        try {
+          const { stdout } = await execPromise('find /nix /usr -name ffmpeg -type f -executable 2>/dev/null | head -1');
+          const foundPath = stdout.trim();
+          if (foundPath && foundPath.length > 0) {
+            ffmpegCmd = foundPath;
+            console.log(`✅ Found ffmpeg via find: ${ffmpegCmd}`);
+          }
+        } catch {}
+      }
+      
+      // Verify ffmpeg works
+      await execPromise(`${ffmpegCmd} -version`);
+      console.log(`✅ ffmpeg verified working: ${ffmpegCmd}`);
+    } catch (error) {
+      console.error(`❌ Failed to find working ffmpeg: ${error}`);
+      throw new Error('ffmpeg not found or not executable. Please ensure ffmpeg is installed.');
     }
     
     console.log(`🎬 Using ffmpeg: ${ffmpegCmd}`);
