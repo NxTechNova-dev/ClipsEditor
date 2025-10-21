@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
     }
     
     const ffmpegInput = inputPath.replace(/\\/g, '/');
-    const ffmpegOutput = outputPath.replace(/\\/g, '/');
+    const ffmpegOutputPath = outputPath.replace(/\\/g, '/');
     const ffmpegASS = toFFmpegPath(assPath);
     const ffmpegFonts = toFFmpegPath(fontsDir);
     
@@ -242,35 +242,62 @@ export async function POST(req: NextRequest) {
     }
     
     console.log(`🎬 Using ffmpeg: ${ffmpegCmd}`);
-    const ffmpegCommand = `${ffmpegCmd} -i "${ffmpegInput}" -vf "ass=${ffmpegASS}:fontsdir=${ffmpegFonts}" -c:a copy "${ffmpegOutput}"`;
+    
+    // Ensure output directory is writable
+    const outputDir = path.dirname(outputPath);
+    console.log(`📁 Output directory: ${outputDir}`);
+    console.log(`📁 Output path: ${outputPath}`);
+    
+    // Test write permissions
+    try {
+      const testFile = path.join(outputDir, '.write-test');
+      fs.writeFileSync(testFile, 'test');
+      fs.unlinkSync(testFile);
+      console.log('✅ Output directory is writable');
+    } catch (err) {
+      console.error('❌ Output directory is not writable:', err);
+      throw new Error(`Output directory ${outputDir} is not writable`);
+    }
+    
+    const ffmpegCommand = `${ffmpegCmd} -y -i "${ffmpegInput}" -vf "ass=${ffmpegASS}:fontsdir=${ffmpegFonts}" -c:a copy "${ffmpegOutputPath}" 2>&1`;
     
 
     console.log(`🚀 Running FFmpeg:\n${ffmpegCommand}`);
     console.log(`📂 Input file size: ${fs.statSync(inputPath).size} bytes`);
+    console.log(`📂 ASS file size: ${fs.statSync(assPath).size} bytes`);
     console.log(`📂 Temp directory contents before FFmpeg:`);
-    console.log(fs.readdirSync(tempDir));
-
-    const { stdout, stderr } = await execPromise(ffmpegCommand);
+    const filesBefore = fs.readdirSync(tempDir);
+    console.log(filesBefore);
+    
+    let commandOutput = '';
+    let commandError = '';
+    try {
+      const result = await execPromise(ffmpegCommand, {
+        maxBuffer: 10 * 1024 * 1024 // 10MB buffer for ffmpeg output
+      });
+      commandOutput = result.stdout || '';
+      commandError = result.stderr || '';
+    } catch (execError: any) {
+      console.error('❌ FFmpeg execution error:', execError.message);
+      console.error('FFmpeg output:', execError.stdout || '');
+      console.error('FFmpeg error output:', execError.stderr || '');
+      commandOutput = execError.stdout || '';
+      commandError = execError.stderr || execError.message;
+    }
     
     console.log('✅ FFmpeg command completed.');
+    console.log('FFmpeg full output:');
+    console.log(commandOutput + commandError);
     console.log(`📂 Temp directory contents after FFmpeg:`);
-    console.log(fs.readdirSync(tempDir));
-    
-    if (stderr) {
-      console.log('FFmpeg stderr output:');
-      console.log(stderr);
-    }
-    if (stdout) {
-      console.log('FFmpeg stdout output:');
-      console.log(stdout);
-    }
+    const filesAfter = fs.readdirSync(tempDir);
+    console.log(filesAfter);
 
     // Check if output file exists and has content
     if (!fs.existsSync(outputPath)) {
       console.error(`❌ Output file not found at: ${outputPath}`);
       console.error(`📂 Files in temp directory:`, fs.readdirSync(tempDir));
-      console.error(`🔍 FFmpeg stderr:`, stderr);
-      console.error(`🔍 FFmpeg stdout:`, stdout);
+      console.error(`🔍 FFmpeg output:`, commandOutput);
+      console.error(`🔍 FFmpeg error:`, commandError);
       throw new Error('FFmpeg processing failed — output file not found.');
     }
     
@@ -279,7 +306,7 @@ export async function POST(req: NextRequest) {
     
     if (outputStats.size === 0) {
       console.error(`❌ Output file is empty: ${outputPath}`);
-      console.error(`🔍 FFmpeg stderr:`, stderr);
+      console.error(`🔍 FFmpeg output:`, commandOutput + commandError);
       throw new Error('FFmpeg processing failed — output file is empty.');
     }
 
