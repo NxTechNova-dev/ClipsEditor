@@ -4,6 +4,7 @@ nixpkgs = ['ffmpeg-full', 'nodejs_20']
 [phases.install]
 cmds = [
   'mkdir -p /app/public/temp /app/public/fonts',
+  'touch /app/ffmpeg',
   'echo "Checking ffmpeg availability..."',
   'which ffmpeg && ffmpeg -version | head -1 || echo "WARNING: ffmpeg not found after setup"',
   'echo "PATH is: $PATH"',
