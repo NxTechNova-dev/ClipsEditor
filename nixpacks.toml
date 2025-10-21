@@ -2,4 +2,8 @@
 nixpkgs = ['ffmpeg', 'nodejs_20']
 
 [phases.install]
-cmds = ['mkdir -p /usr/local/bin', 'ln -sf $(which ffmpeg) /usr/local/bin/ffmpeg || true']
+cmds = [
+  'mkdir -p /usr/local/bin /app',
+  'ln -sf $(which ffmpeg) /usr/local/bin/ffmpeg || true',
+  'touch /app/ffmpeg || true'
+]
