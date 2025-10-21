@@ -3,7 +3,15 @@ nixpkgs = ['ffmpeg', 'nodejs_20']
 
 [phases.install]
 cmds = [
-  'mkdir -p /usr/local/bin /app',
-  'ln -sf $(which ffmpeg) /usr/local/bin/ffmpeg || true',
-  'touch /app/ffmpeg || true'
+  'mkdir -p /app/public/temp',
+  'npm install'
 ]
+
+[phases.build]
+cmds = [
+  'npx prisma generate',
+  'npm run build'
+]
+
+[start]
+cmd = 'npm start'

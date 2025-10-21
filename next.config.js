@@ -45,15 +45,6 @@ const nextConfig = {
       test: /node_modules\/bcryptjs/,
       use: 'next-swc-loader'
     });
-    
-    // Ignore @ffmpeg packages during build to prevent ffmpeg binary lookup
-    config.externals = config.externals || [];
-    if (Array.isArray(config.externals)) {
-      config.externals.push({
-        '@ffmpeg/ffmpeg': 'commonjs @ffmpeg/ffmpeg',
-        '@ffmpeg/util': 'commonjs @ffmpeg/util'
-      });
-    }
 
     return config;
   },

@@ -1,19 +1,6 @@
+'use client';
+
 import React, { useState, useEffect, useRef } from 'react';
-
-let FFmpeg: any = null;
-let fetchFile: any = null;
-let toBlobURL: any = null;
-
-// Dynamically import @ffmpeg only on client side
-if (typeof window !== 'undefined') {
-  import('@ffmpeg/ffmpeg').then(module => {
-    FFmpeg = module.FFmpeg;
-  });
-  import('@ffmpeg/util').then(module => {
-    fetchFile = module.fetchFile;
-    toBlobURL = module.toBlobURL;
-  });
-}
 
 interface Subtitle {
   startTime: number;
