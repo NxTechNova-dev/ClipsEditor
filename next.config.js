@@ -46,12 +46,14 @@ const nextConfig = {
       use: 'next-swc-loader'
     });
     
-    // Ignore optional dependencies that might cause build issues
-    config.externals = {
-      ...config.externals,
-      'ffmpeg-static': 'commonjs ffmpeg-static',
-      'ffprobe-static': 'commonjs ffprobe-static'
-    };
+    // Ignore @ffmpeg packages during build to prevent ffmpeg binary lookup
+    config.externals = config.externals || [];
+    if (Array.isArray(config.externals)) {
+      config.externals.push({
+        '@ffmpeg/ffmpeg': 'commonjs @ffmpeg/ffmpeg',
+        '@ffmpeg/util': 'commonjs @ffmpeg/util'
+      });
+    }
 
     return config;
   },
