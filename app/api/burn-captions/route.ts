@@ -23,7 +23,13 @@ try {
   console.error(`❌ Failed to initialize temp directory: ${tempDir}`, error);
 }
 
-async function findFFmpeg(): Promise<string> {
+interface FFmpegInfo {
+  path: string;
+  hasLibass: boolean;
+  version: string;
+}
+
+async function findFFmpeg(): Promise<FFmpegInfo> {
   console.log('🔍 Starting ffmpeg detection...');
   const strategies = [
     { name: 'Nix store', cmd: 'find /nix/store -path "*/bin/ffmpeg" -type f -executable 2>/dev/null | head -1' },
@@ -39,9 +45,8 @@ async function findFFmpeg(): Promise<string> {
         const { stdout } = await execPromise(strategy.cmd);
         const foundPath = stdout.trim();
         if (foundPath && !foundPath.includes('not found')) {
-          const { stdout: ver } = await execPromise(`${foundPath} -version 2>&1`);
-          console.log(`✅ Found: ${foundPath} - ${ver.split('\n')[0]}`);
-          return foundPath;
+          const info = await checkFFmpegCapabilities(foundPath);
+          if (info) return info;
         }
       } catch (e) { console.log(`   ❌ Failed`); }
     }
@@ -49,14 +54,93 @@ async function findFFmpeg(): Promise<string> {
       for (const testPath of strategy.paths) {
         try {
           await execPromise(`test -x ${testPath}`);
-          const { stdout: ver } = await execPromise(`${testPath} -version 2>&1`);
-          console.log(`✅ Found: ${testPath} - ${ver.split('\n')[0]}`);
-          return testPath;
+          const info = await checkFFmpegCapabilities(testPath);
+          if (info) return info;
         } catch {}
       }
     }
   }
-  throw new Error('FFmpeg not found');
+  throw new Error('FFmpeg not found with required capabilities');
+}
+
+async function checkFFmpegCapabilities(ffmpegPath: string): Promise<FFmpegInfo | null> {
+  try {
+    // Get version
+    const { stdout: versionOutput } = await execPromise(`${ffmpegPath} -version 2>&1`);
+    const versionLine = versionOutput.split('\n')[0];
+    console.log(`   Version: ${versionLine}`);
+
+    // Check for libass support
+    const { stdout: buildConf } = await execPromise(`${ffmpegPath} -buildconf 2>&1 || ${ffmpegPath} -filters 2>&1`);
+    const hasLibass = buildConf.includes('--enable-libass') || buildConf.includes('libass');
+    
+    console.log(`   libass support: ${hasLibass ? '✅' : '❌'}`);
+    
+    if (!hasLibass) {
+      console.log(`   ⚠️ FFmpeg found but lacks libass support, continuing search...`);
+      return null;
+    }
+
+    console.log(`✅ Found suitable FFmpeg: ${ffmpegPath}`);
+    return {
+      path: ffmpegPath,
+      hasLibass,
+      version: versionLine
+    };
+  } catch (error) {
+    console.log(`   ❌ Failed to check capabilities: ${error}`);
+    return null;
+  }
+}
+
+function validateASSFile(filePath: string): { valid: boolean; dialogueCount: number; error?: string } {
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    
+    // Check for required sections
+    if (!content.includes('[Script Info]')) {
+      return { valid: false, dialogueCount: 0, error: 'Missing [Script Info] section' };
+    }
+    if (!content.includes('[V4+ Styles]')) {
+      return { valid: false, dialogueCount: 0, error: 'Missing [V4+ Styles] section' };
+    }
+    if (!content.includes('[Events]')) {
+      return { valid: false, dialogueCount: 0, error: 'Missing [Events] section' };
+    }
+    
+    // Count dialogue lines
+    const dialogueLines = content.split('\n').filter(line => line.trim().startsWith('Dialogue:'));
+    const dialogueCount = dialogueLines.length;
+    
+    if (dialogueCount === 0) {
+      return { valid: false, dialogueCount: 0, error: 'No dialogue lines found' };
+    }
+    
+    // Validate dialogue format
+    const sampleLine = dialogueLines[0];
+    const parts = sampleLine.split(',');
+    if (parts.length < 10) {
+      return { valid: false, dialogueCount: 0, error: 'Invalid dialogue format' };
+    }
+    
+    console.log(`✅ ASS validation passed: ${dialogueCount} dialogue lines`);
+    return { valid: true, dialogueCount };
+  } catch (error) {
+    return { valid: false, dialogueCount: 0, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
+}
+
+function escapeFFmpegPath(filePath: string): string {
+  // For the subtitles filter on Unix-like systems (Railway/Linux)
+  // we don't need to escape colons in absolute paths like /app/...
+  // But we do need to escape backslashes if any exist
+  let escaped = filePath.replace(/\\/g, '/');
+  
+  // For the subtitles filter, special characters in the path need escaping
+  // Only escape if the path contains problematic characters
+  // On Linux/Railway, standard paths like /app/public/temp/file.ass work fine
+  // Just ensure forward slashes
+  return escaped;
 }
 
 export async function POST(req: NextRequest) {
@@ -105,45 +189,106 @@ export async function POST(req: NextRequest) {
     fs.writeFileSync(assPath, assContent);
     console.log(`✅ Subtitles saved: ${fs.statSync(assPath).size} bytes`);
 
-    // Find FFmpeg
-    const ffmpegCmd = await findFFmpeg();
+    // Validate ASS file before processing
+    const assValidation = validateASSFile(assPath);
+    if (!assValidation.valid) {
+      throw new Error(`Invalid ASS file: ${assValidation.error}`);
+    }
+    console.log(`📋 ASS file validated: ${assValidation.dialogueCount} dialogue lines`);
 
-    // Prepare paths
-    const normalizePath = (p: string) => p.replace(/\\/g, '/');
-    const ffInput = normalizePath(inputPath);
-    const ffOutput = normalizePath(outputPath);
-    const ffASS = normalizePath(assPath);
+    // Find FFmpeg with libass support
+    const ffmpegInfo = await findFFmpeg();
+    console.log(`🎬 Using FFmpeg: ${ffmpegInfo.path}`);
+    console.log(`   Version: ${ffmpegInfo.version}`);
+    console.log(`   libass: ${ffmpegInfo.hasLibass ? '✅' : '❌'}`);
 
-    console.log(`📋 ASS validation: ${assContent.split('Dialogue:').length - 1} dialogue lines`);
+    // Prepare file paths for FFmpeg
+    // For the subtitles filter, we need proper path escaping
+    const escapedAssPath = escapeFFmpegPath(assPath);
+    
+    // Build FFmpeg command with proper syntax
+    // Using subtitles filter with explicit filename parameter
+    const cmd = [
+      ffmpegInfo.path,
+      '-nostdin',           // Prevent waiting for stdin (critical for Railway)
+      '-y',                 // Overwrite output file
+      '-i', `"${inputPath}"`,  // Input video
+      '-vf', `"subtitles='${escapedAssPath}'"`, // Video filter with ASS subtitles
+      '-c:v', 'libx264',    // Video codec (re-encode to ensure compatibility)
+      '-preset', 'veryfast', // Fast encoding preset
+      '-crf', '23',         // Constant rate factor (quality)
+      '-c:a', 'copy',       // Copy audio stream as-is
+      '-movflags', '+faststart', // Optimize for streaming
+      `"${outputPath}"`     // Output file
+    ].join(' ');
 
-    // Use -nostdin to prevent FFmpeg from waiting for input (KEY FIX)
-    const cmd = `${ffmpegCmd} -nostdin -y -i "${ffInput}" -vf "subtitles=${ffASS}" -c:a copy "${ffOutput}"`;
-    console.log(`🚀 Command:\n${cmd}`);
-    console.log(`📁 Before: ${fs.readdirSync(tempDir).filter(f => f.includes(`${timestamp}`)).join(', ')}`);
+    console.log(`🚀 FFmpeg Command:`);
+    console.log(`   ${cmd}`);
+    console.log(`📁 Input files prepared:`);
+    console.log(`   Video: ${fs.statSync(inputPath).size} bytes`);
+    console.log(`   ASS: ${fs.statSync(assPath).size} bytes`);
 
+    // Execute FFmpeg with comprehensive error capture
     let stdout = '';
     let stderr = '';
+    let ffmpegExitCode = 0;
+    
     try {
-      const result = await execPromise(cmd, { maxBuffer: 50 * 1024 * 1024, timeout: 300000 });
+      const result = await execPromise(cmd, { 
+        maxBuffer: 50 * 1024 * 1024, 
+        timeout: 300000,
+        shell: '/bin/bash'
+      });
       stdout = result.stdout || '';
       stderr = result.stderr || '';
-      console.log(`✅ FFmpeg completed`);
+      console.log(`✅ FFmpeg process completed`);
     } catch (execError: any) {
       stdout = execError.stdout || '';
       stderr = execError.stderr || '';
-      console.error(`❌ FFmpeg error (code ${execError.code})`);
+      ffmpegExitCode = execError.code || 1;
+      console.error(`❌ FFmpeg process failed with exit code: ${ffmpegExitCode}`);
     }
 
-    console.log(`📝 Output: ${(stdout + stderr).substring(0, 1000)}`);
-    console.log(`📁 After: ${fs.readdirSync(tempDir).filter(f => f.includes(`${timestamp}`)).join(', ')}`);
+    // Log FFmpeg output for debugging
+    const ffmpegOutput = (stderr || stdout).trim();
+    if (ffmpegOutput) {
+      console.log(`📝 FFmpeg output (${ffmpegOutput.length} chars):`);
+      // Log last 1000 chars which usually contain the important info
+      const relevantOutput = ffmpegOutput.substring(Math.max(0, ffmpegOutput.length - 1000));
+      console.log(relevantOutput);
+    } else {
+      console.warn(`⚠️ FFmpeg produced no output - this is unusual`);
+    }
 
+    // Check if output file was created
     if (!fs.existsSync(outputPath)) {
-      throw new Error(`FFmpeg failed: ${(stdout + stderr).substring(0, 500) || 'No output'}`);
+      const errorMsg = ffmpegOutput ? 
+        `FFmpeg failed to create output file. Error: ${ffmpegOutput.substring(Math.max(0, ffmpegOutput.length - 500))}` :
+        'FFmpeg failed to create output file. No error output received - this may indicate a filter compatibility issue.';
+      
+      console.error(`❌ Output file not created: ${outputPath}`);
+      console.error(`   Exit code: ${ffmpegExitCode}`);
+      console.error(`   Files in temp dir: ${fs.readdirSync(tempDir).filter(f => f.includes(`${timestamp}`)).join(', ')}`);
+      
+      throw new Error(errorMsg);
     }
 
+    // Validate output file size
     const outputSize = fs.statSync(outputPath).size;
-    if (outputSize === 0) throw new Error('Output file is empty');
-    console.log(`✅ Output created: ${outputSize} bytes`);
+    if (outputSize === 0) {
+      throw new Error('Output file created but is empty (0 bytes)');
+    }
+    
+    // Verify output is larger than a minimal video file
+    if (outputSize < 1000) {
+      throw new Error(`Output file too small (${outputSize} bytes) - likely corrupt`);
+    }
+    
+    console.log(`✅ Output file created successfully:`);
+    console.log(`   Path: ${outputPath}`);
+    console.log(`   Size: ${outputSize} bytes (${(outputSize / 1024 / 1024).toFixed(2)} MB)`);
+    console.log(`   Input size: ${fs.statSync(inputPath).size} bytes`);
+    console.log(`   Size ratio: ${((outputSize / fs.statSync(inputPath).size) * 100).toFixed(1)}%`);
 
     const videoData = fs.readFileSync(outputPath);
     return new NextResponse(videoData, {
@@ -154,14 +299,52 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error) {
-    console.error(`❌ Error:`, error);
+    console.error(`❌ Error processing video with captions:`, error);
+    
+    // Provide detailed error information
+    let errorMessage = 'Processing failed';
+    let errorDetails = '';
+    
+    if (error instanceof Error) {
+      errorMessage = error.message;
+      
+      // Categorize errors for better user feedback
+      if (errorMessage.includes('FFmpeg not found')) {
+        errorDetails = 'FFmpeg is not properly installed on the server. Please contact support.';
+      } else if (errorMessage.includes('Invalid ASS file')) {
+        errorDetails = 'The subtitle file generated is invalid. Please try a different caption style.';
+      } else if (errorMessage.includes('failed to create output')) {
+        errorDetails = 'Video processing failed. This may be due to incompatible video format or server configuration issues.';
+      } else if (errorMessage.includes('libass')) {
+        errorDetails = 'The server\'s FFmpeg installation lacks required subtitle support. Please contact support.';
+      } else {
+        errorDetails = errorMessage;
+      }
+    }
+    
     return NextResponse.json({ 
-      error: 'Processing failed', 
-      details: error instanceof Error ? error.message : 'Unknown error' 
+      error: errorMessage, 
+      details: errorDetails,
+      timestamp: new Date().toISOString()
     }, { status: 500 });
   } finally {
+    // Clean up temporary files
+    console.log(`🧹 Cleaning up temporary files...`);
+    let cleanedCount = 0;
+    
     [inputPath, outputPath, assPath].forEach(file => {
-      try { if (fs.existsSync(file)) fs.unlinkSync(file); } catch {}
+      try { 
+        if (fs.existsSync(file)) {
+          const size = fs.statSync(file).size;
+          fs.unlinkSync(file);
+          cleanedCount++;
+          console.log(`   ✅ Deleted: ${path.basename(file)} (${size} bytes)`);
+        }
+      } catch (err) {
+        console.warn(`   ⚠️ Failed to delete ${path.basename(file)}:`, err);
+      }
     });
+    
+    console.log(`🧹 Cleanup complete: ${cleanedCount} file(s) removed`);
   }
 }
