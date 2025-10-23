@@ -1,4 +1,5 @@
 [phases.setup]
+nixPkgsArchive = "nixpkgs-unstable"
 nixpkgs = ['ffmpeg-full', 'nodejs_20', 'openssl']
 
 [phases.install]
@@ -8,23 +9,28 @@ cmds = [
   'echo "==> [RAILWAY] NPM version: $(npm --version)"',
   'echo "==> [RAILWAY] Creating required directories..."',
   'mkdir -p /app/public/temp /app/public/fonts',
-  'echo "==> [RAILWAY] Checking ffmpeg availability..."',
-  'which ffmpeg && ffmpeg -version | head -5 || echo "WARNING: ffmpeg not found after setup"',
+  'echo "==> [RAILWAY] Locating FFmpeg..."',
+  'FFMPEG_PATH=$(find /nix/store -name "ffmpeg" -type f -executable 2>/dev/null | grep -E "ffmpeg-full|ffmpeg-[0-9]" | head -1)',
+  'echo "Found FFmpeg at: $FFMPEG_PATH"',
+  'ls -lh $FFMPEG_PATH || echo "FFmpeg not found"',
+  'echo "==> [RAILWAY] Testing FFmpeg..."',
+  '$FFMPEG_PATH -version 2>&1 | head -10',
   'echo "==> [RAILWAY] Checking ffmpeg filters..."',
-  'which ffmpeg && ffmpeg -filters 2>&1 | grep -E "(subtitles|ass|libass)" || echo "WARNING: No subtitle filters found"',
-  'echo "==> [RAILWAY] Checking ffmpeg build configuration..."',
-  'which ffmpeg && ffmpeg -buildconf 2>&1 | grep -i libass || echo "INFO: libass not in buildconf"',
-  'echo "==> [RAILWAY] PATH is: $PATH"',
+  '$FFMPEG_PATH -filters 2>&1 | grep -E "(subtitles|ass)" || echo "WARNING: No subtitle filters found"',
+  'echo "==> [RAILWAY] Checking ffmpeg configuration..."',
+  '$FFMPEG_PATH -buildconf 2>&1 | grep -i "libass\|subtitle" || echo "INFO: libass not explicitly listed"',
+  'echo "==> [RAILWAY] Available libraries:"',
+  '$FFMPEG_PATH -buildconf 2>&1 | grep -E "enable-lib" | head -20',
   'echo "==> [RAILWAY] Creating ffmpeg symlinks..."',
   'mkdir -p /usr/local/bin',
-  'ln -sf $(find /nix/store -name ffmpeg -type f -executable 2>/dev/null | head -1) /usr/local/bin/ffmpeg 2>/dev/null || true',
-  'ln -sf /nix/var/nix/profiles/default/bin/ffmpeg /usr/local/bin/ffmpeg 2>/dev/null || true',
-  'which ffmpeg || echo "WARNING: ffmpeg still not in PATH"',
+  'ln -sf $FFMPEG_PATH /usr/local/bin/ffmpeg',
+  'ln -sf $FFMPEG_PATH /app/ffmpeg',
+  'echo "==> [RAILWAY] Verifying symlinks..."',
+  'ls -lh /usr/local/bin/ffmpeg /app/ffmpeg',
+  'ffmpeg -version 2>&1 | head -3',
   'echo "==> [RAILWAY] Installing npm dependencies..."',
   'npm install --verbose 2>&1 | tee /tmp/npm-install.log',
   'echo "==> [RAILWAY] NPM install completed with exit code: $?"',
-  'echo "==> [RAILWAY] Checking installed packages..."',
-  'npm list --depth=0 2>&1 | head -20',
   'echo "==> [RAILWAY] Install phase completed at $(date)"'
 ]
 
