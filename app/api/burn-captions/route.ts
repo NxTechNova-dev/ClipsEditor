@@ -269,8 +269,16 @@ export async function POST(req: NextRequest) {
     const escapedAssPath = escapeFFmpegPath(assPath);
     
     // Build FFmpeg command with proper syntax
-    // Using subtitles filter with explicit filename parameter
-    const cmd = [
+    // Try subtitles filter first, with fallback options
+    let cmd: string;
+    let filterType = 'subtitles';
+    
+    // Check if we should try a simpler approach if libass wasn't confirmed
+    if (!ffmpegInfo.hasLibass) {
+      console.log(`⚠️ libass not confirmed - will try subtitles filter anyway`);
+    }
+    
+    cmd = [
       ffmpegInfo.path,
       '-nostdin',           // Prevent waiting for stdin (critical for Railway)
       '-y',                 // Overwrite output file
@@ -295,11 +303,22 @@ export async function POST(req: NextRequest) {
     let stderr = '';
     let ffmpegExitCode = 0;
     
+    // First, let's test if FFmpeg can even run a simple command
+    console.log(`🧪 Testing FFmpeg basic functionality...`);
+    try {
+      const testResult = await execPromise(`${ffmpegInfo.path} -version`, { timeout: 5000 });
+      console.log(`   Test output: ${(testResult.stdout || testResult.stderr || '').substring(0, 200)}`);
+    } catch (testErr: any) {
+      console.log(`   Test failed: ${testErr.message}`);
+    }
+    
+    console.log(`🎬 Executing FFmpeg command...`);
     try {
       const result = await execPromise(cmd, { 
         maxBuffer: 50 * 1024 * 1024, 
         timeout: 300000,
-        shell: '/bin/bash'
+        shell: '/bin/bash',
+        env: { ...process.env, FFREPORT: 'file=/tmp/ffmpeg-report.log:level=32' }
       });
       stdout = result.stdout || '';
       stderr = result.stderr || '';
@@ -309,6 +328,7 @@ export async function POST(req: NextRequest) {
       stderr = execError.stderr || '';
       ffmpegExitCode = execError.code || 1;
       console.error(`❌ FFmpeg process failed with exit code: ${ffmpegExitCode}`);
+      console.error(`   Error message: ${execError.message || 'none'}`);
     }
 
     // Log FFmpeg output for debugging
@@ -319,14 +339,44 @@ export async function POST(req: NextRequest) {
       const relevantOutput = ffmpegOutput.substring(Math.max(0, ffmpegOutput.length - 1000));
       console.log(relevantOutput);
     } else {
-      console.warn(`⚠️ FFmpeg produced no output - this is unusual`);
+      console.warn(`⚠️ FFmpeg produced no output - this usually means the binary is not working`);
+      console.warn(`   Trying to read FFmpeg report file...`);
+      try {
+        const reportContent = fs.readFileSync('/tmp/ffmpeg-report.log', 'utf8');
+        console.log(`📝 FFmpeg report: ${reportContent.substring(0, 1000)}`);
+      } catch (e) {
+        console.warn(`   Could not read report file: ${e}`);
+      }
     }
 
     // Check if output file was created
     if (!fs.existsSync(outputPath)) {
+      // If subtitles filter failed and we have the files, try alternative approaches
+      console.error(`❌ First attempt failed - output file not created`);
+      console.log(`🔄 Trying alternative FFmpeg command without filters...`);
+      
+      // Try simple copy without subtitles as a diagnostic
+      const diagnosticCmd = `${ffmpegInfo.path} -nostdin -y -i "${inputPath}" -c copy "${outputPath.replace('.mp4', '-nofilter.mp4')}"`;
+      console.log(`   Diagnostic command: ${diagnosticCmd}`);
+      
+      try {
+        const diagResult = await execPromise(diagnosticCmd, { timeout: 60000, shell: '/bin/bash' });
+        console.log(`   ✅ Simple copy worked - FFmpeg binary is functional`);
+        console.log(`   ❌ Issue is specifically with subtitle filter support`);
+        
+        // Clean up diagnostic file
+        const diagFile = outputPath.replace('.mp4', '-nofilter.mp4');
+        if (fs.existsSync(diagFile)) {
+          fs.unlinkSync(diagFile);
+        }
+      } catch (diagErr: any) {
+        console.log(`   ❌ Simple copy also failed: ${diagErr.message}`);
+        console.log(`   This indicates FFmpeg binary itself is not working`);
+      }
+      
       const errorMsg = ffmpegOutput ? 
-        `FFmpeg failed to create output file. Error: ${ffmpegOutput.substring(Math.max(0, ffmpegOutput.length - 500))}` :
-        'FFmpeg failed to create output file. No error output received - this may indicate a filter compatibility issue.';
+        `FFmpeg failed to create output file. The subtitle filter is not available in this FFmpeg build. Error: ${ffmpegOutput.substring(Math.max(0, ffmpegOutput.length - 500))}` :
+        'FFmpeg failed to create output file. No error output received. This FFmpeg build appears to lack subtitle filter support (libass). Please ensure ffmpeg-full package is installed in nixpacks.toml';
       
       console.error(`❌ Output file not created: ${outputPath}`);
       console.error(`   Exit code: ${ffmpegExitCode}`);
