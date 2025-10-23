@@ -38,6 +38,8 @@ async function findFFmpeg(): Promise<FFmpegInfo> {
     { name: 'System paths', paths: ['/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg', '/bin/ffmpeg'] }
   ];
 
+  let fallbackFFmpeg: string | null = null;
+
   for (const strategy of strategies) {
     console.log(`🔍 ${strategy.name}...`);
     if (strategy.cmd) {
@@ -45,6 +47,9 @@ async function findFFmpeg(): Promise<FFmpegInfo> {
         const { stdout } = await execPromise(strategy.cmd);
         const foundPath = stdout.trim();
         if (foundPath && !foundPath.includes('not found')) {
+          // Save as fallback in case libass check fails everywhere
+          if (!fallbackFFmpeg) fallbackFFmpeg = foundPath;
+          
           const info = await checkFFmpegCapabilities(foundPath);
           if (info) return info;
         }
@@ -54,29 +59,86 @@ async function findFFmpeg(): Promise<FFmpegInfo> {
       for (const testPath of strategy.paths) {
         try {
           await execPromise(`test -x ${testPath}`);
+          
+          // Save as fallback in case libass check fails everywhere
+          if (!fallbackFFmpeg) fallbackFFmpeg = testPath;
+          
           const info = await checkFFmpegCapabilities(testPath);
           if (info) return info;
         } catch {}
       }
     }
   }
-  throw new Error('FFmpeg not found with required capabilities');
+  
+  // If we found FFmpeg but couldn't confirm libass, use it anyway and let FFmpeg report the error
+  if (fallbackFFmpeg) {
+    console.log(`⚠️ Using FFmpeg without confirmed libass support: ${fallbackFFmpeg}`);
+    console.log(`   This may fail during processing, but we'll try anyway...`);
+    
+    try {
+      const { stdout: versionOutput } = await execPromise(`${fallbackFFmpeg} -version 2>&1`).catch(() => ({ stdout: '' }));
+      const versionLine = versionOutput.split('\n')[0] || 'unknown';
+      
+      return {
+        path: fallbackFFmpeg,
+        hasLibass: false, // We couldn't confirm it
+        version: versionLine
+      };
+    } catch {
+      // Even version check failed, but still return it
+      return {
+        path: fallbackFFmpeg,
+        hasLibass: false,
+        version: 'unknown'
+      };
+    }
+  }
+  
+  throw new Error('FFmpeg not found in any location');
 }
 
 async function checkFFmpegCapabilities(ffmpegPath: string): Promise<FFmpegInfo | null> {
   try {
     // Get version
-    const { stdout: versionOutput } = await execPromise(`${ffmpegPath} -version 2>&1`);
-    const versionLine = versionOutput.split('\n')[0];
+    const { stdout: versionOutput, stderr: versionStderr } = await execPromise(`${ffmpegPath} -version 2>&1`);
+    const versionLine = (versionOutput || versionStderr || '').split('\n')[0] || 'unknown';
     console.log(`   Version: ${versionLine}`);
 
-    // Check for libass support
-    const { stdout: buildConf } = await execPromise(`${ffmpegPath} -buildconf 2>&1 || ${ffmpegPath} -filters 2>&1`);
-    const hasLibass = buildConf.includes('--enable-libass') || buildConf.includes('libass');
+    // Check for libass support - try multiple methods
+    let hasLibass = false;
     
-    console.log(`   libass support: ${hasLibass ? '✅' : '❌'}`);
+    // Method 1: Check filters for 'ass' or 'subtitles' filter
+    try {
+      const { stdout: filtersOutput, stderr: filtersStderr } = await execPromise(`${ffmpegPath} -filters 2>&1`);
+      const filtersList = filtersOutput || filtersStderr || '';
+      
+      // Look for subtitles or ass filter
+      if (filtersList.includes('subtitles') || filtersList.includes(' ass ') || filtersList.includes('libass')) {
+        hasLibass = true;
+        console.log(`   libass support: ✅ (found via filters)`);
+      }
+    } catch (e) {
+      console.log(`   Could not check filters: ${e}`);
+    }
     
+    // Method 2: If not found via filters, check build configuration
     if (!hasLibass) {
+      try {
+        const { stdout: buildOutput, stderr: buildStderr } = await execPromise(`${ffmpegPath} -buildconf 2>&1`);
+        const buildConf = buildOutput || buildStderr || '';
+        
+        if (buildConf.includes('--enable-libass') || buildConf.includes('libass')) {
+          hasLibass = true;
+          console.log(`   libass support: ✅ (found via buildconf)`);
+        }
+      } catch (e) {
+        console.log(`   Could not check buildconf: ${e}`);
+      }
+    }
+    
+    // If still not found, log what we got
+    if (!hasLibass) {
+      console.log(`   libass support: ❌`);
       console.log(`   ⚠️ FFmpeg found but lacks libass support, continuing search...`);
       return null;
     }
