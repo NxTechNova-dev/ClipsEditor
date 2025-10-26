@@ -39,8 +39,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // Skip middleware for non-admin API routes
+  // Skip middleware for non-admin API routes (including webhooks)
   if (path.startsWith('/api') && !path.startsWith('/api/admin')) {
+    console.log(`[Middleware] Allowing API route: ${path}`);
     return NextResponse.next()
   }
   
