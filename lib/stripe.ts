@@ -8,6 +8,9 @@ const prismaAny = prisma as any;
 let stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
 let stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
+console.log('[Stripe] Initial env webhook secret exists:', !!stripeWebhookSecret);
+console.log('[Stripe] Initial env webhook secret preview:', stripeWebhookSecret ? stripeWebhookSecret.substring(0, 15) + '...' : 'NOT SET');
+
 // Create Stripe instance only if we have a valid API key
 function createStripeInstance(apiKey: string): Stripe | null {
   if (!apiKey || apiKey.trim() === '') {
@@ -33,6 +36,10 @@ export let webhookSecret = stripeWebhookSecret;
 
 // Function to initialize Stripe with database settings
 export async function initializeStripe() {
+  const envWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  console.log('[Stripe Init] Starting initialization...');
+  console.log('[Stripe Init] Env webhook secret available:', !!envWebhookSecret);
+  
   try {
     // Get the latest app settings
     const settings = await prismaAny.appSettings.findFirst({
@@ -58,24 +65,39 @@ export async function initializeStripe() {
 
       if (settings.stripeWebhookSecret) {
         webhookSecret = settings.stripeWebhookSecret;
-        console.log('[Stripe Init] ✓ Webhook secret initialized from database');
-        console.log('[Stripe Init] Webhook secret starts with:', webhookSecret.substring(0, 10) + '...');
+        console.log('[Stripe Init] ✓ Webhook secret loaded from database');
+        console.log('[Stripe Init] DB webhook secret preview:', webhookSecret.substring(0, 15) + '...');
+      } else if (envWebhookSecret) {
+        webhookSecret = envWebhookSecret;
+        console.log('[Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)');
+        console.log('[Stripe Init] Env webhook secret preview:', webhookSecret.substring(0, 15) + '...');
       } else {
-        console.warn('[Stripe Init] ⚠️ No webhook secret found in database');
+        console.error('[Stripe Init] ❌ No webhook secret in database or environment!');
       }
     } else {
       console.warn('[Stripe Init] ⚠️ No AppSettings found in database');
+      if (envWebhookSecret) {
+        webhookSecret = envWebhookSecret;
+        console.log('[Stripe Init] Using webhook secret from environment variables');
+        console.log('[Stripe Init] Env webhook secret preview:', webhookSecret.substring(0, 15) + '...');
+      } else {
+        console.error('[Stripe Init] ❌ No webhook secret available!');
+      }
     }
     
     // Final check
+    console.log('[Stripe Init] Final webhook secret status:', !!webhookSecret);
     if (!webhookSecret || webhookSecret === '') {
       console.error('[Stripe Init] ❌ CRITICAL: Webhook secret is empty!');
-      console.error('[Stripe Init] Check: 1) AppSettings in database, 2) STRIPE_WEBHOOK_SECRET env var');
+      console.error('[Stripe Init] Check: 1) Railway env vars, 2) AppSettings in database');
     }
   } catch (error) {
     console.error('[Stripe Init] Failed to initialize Stripe with database settings:', error);
-    console.log('[Stripe Init] Using environment variables as fallback for Stripe configuration');
-    console.log('[Stripe Init] Env webhook secret exists:', !!process.env.STRIPE_WEBHOOK_SECRET);
+    console.log('[Stripe Init] Using environment variables as fallback');
+    if (envWebhookSecret) {
+      webhookSecret = envWebhookSecret;
+      console.log('[Stripe Init] Fallback webhook secret preview:', webhookSecret.substring(0, 15) + '...');
+    }
   }
 }
 
