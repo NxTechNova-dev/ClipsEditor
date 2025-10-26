@@ -13,6 +13,8 @@ export async function GET() {
       );
     }
     
+    console.log(`[Subscription API] Fetching subscription for user: ${session.user.id}`);
+    
     // Get user with subscription data
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
@@ -26,20 +28,38 @@ export async function GET() {
     });
 
     if (!user) {
+      console.error(`[Subscription API] User not found: ${session.user.id}`);
       return NextResponse.json(
         { error: 'User not found' }, 
         { status: 404 }
       );
     }
 
-    // If user has no subscription, return empty subscription data
+    console.log(`[Subscription API] User found - isSubscribed: ${user.isSubscribed}, has subscription record: ${!!user.subscription}`);
+
+    // If user has no subscription record, return data based on isSubscribed flag
     if (!user.subscription) {
+      console.log(`[Subscription API] No subscription record found for user ${session.user.id}`);
+      
+      // Return based on isSubscribed flag - this might be set by webhook before subscription record is created
       return NextResponse.json({
-        hasSubscription: false,
+        hasSubscription: !!user.isSubscribed,
         isSubscribed: !!user.isSubscribed,
-        subscription: null
+        subscription: user.isSubscribed ? {
+          status: 'active',
+          plan: 'Unknown',
+          stripeSubscriptionId: user.stripeSubscriptionId,
+          stripeCustomerId: user.stripeCustomerId,
+          stripePriceId: user.stripePriceId,
+          stripeCurrentPeriodEnd: user.stripeCurrentPeriodEnd?.toISOString(),
+          endDate: user.stripeCurrentPeriodEnd?.toISOString(),
+          minutesAllowed: 0,
+          minutesUsed: 0,
+        } : null
       });
     }
+
+    console.log(`[Subscription API] Subscription found - status: ${user.subscription.status}, plan: ${user.subscription.plan}`);
 
     // Format dates for easier consumption by the frontend
     const formattedSubscription = {
@@ -56,7 +76,7 @@ export async function GET() {
       subscription: formattedSubscription
     });
   } catch (error: any) {
-    console.error('Error fetching user subscription:', error);
+    console.error('[Subscription API] Error fetching user subscription:', error);
     return NextResponse.json(
       { error: 'Failed to fetch subscription information', details: error.message },
       { status: 500 }

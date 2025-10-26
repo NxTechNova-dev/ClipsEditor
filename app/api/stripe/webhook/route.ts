@@ -276,16 +276,43 @@ export async function POST(req: Request) {
                     planName
                   );
                   
-                  console.log('Direct database operation successful:', {
-                    userId: result.user.id,
-                    subscriptionId: result.subscription.id,
-                    isNew: result.isNew
+                  console.log('==== DIRECT DATABASE OPERATION SUCCESSFUL ====');
+                  console.log('User ID:', result.user.id);
+                  console.log('User isSubscribed:', result.user.isSubscribed);
+                  console.log('User stripeSubscriptionId:', result.user.stripeSubscriptionId);
+                  console.log('Subscription ID:', result.subscription.id);
+                  console.log('Subscription status:', result.subscription.status);
+                  console.log('Subscription plan:', result.subscription.plan);
+                  console.log('Is new subscription:', result.isNew);
+                  console.log('Minutes allowed:', result.subscription.minutesAllowed);
+                  console.log('==== DATABASE UPDATE COMPLETE ====');
+                  
+                  // Verify the data was actually saved by querying it back
+                  const verifyUser = await db.user.findUnique({
+                    where: { id: session.metadata.userId },
+                    select: { isSubscribed: true, stripeSubscriptionId: true }
                   });
+                  
+                  const verifySub = await db.subscription.findFirst({
+                    where: { userId: session.metadata.userId },
+                    select: { id: true, status: true, planId: true }
+                  });
+                  
+                  console.log('==== VERIFICATION QUERY ====');
+                  console.log('Verified user isSubscribed:', verifyUser?.isSubscribed);
+                  console.log('Verified user stripeSubscriptionId:', verifyUser?.stripeSubscriptionId);
+                  console.log('Verified subscription exists:', !!verifySub);
+                  console.log('Verified subscription status:', verifySub?.status);
+                  console.log('==== VERIFICATION COMPLETE ====');
                   
                   // If we got here, everything worked
                   return new NextResponse(null, { status: 200 });
                 } catch (directError) {
-                  console.error('Direct database operation failed, falling back to helper function:', directError);
+                  console.error('==== DIRECT DATABASE OPERATION FAILED ====');
+                  console.error('Error type:', directError instanceof Error ? directError.name : typeof directError);
+                  console.error('Error message:', directError instanceof Error ? directError.message : String(directError));
+                  console.error('Error stack:', directError instanceof Error ? directError.stack : 'No stack trace');
+                  console.error('==== FALLING BACK TO HELPER FUNCTION ====');
                   
                   // Fall back to the original helper function
                   try {

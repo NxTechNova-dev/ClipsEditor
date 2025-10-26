@@ -30,8 +30,7 @@ export async function updateSubscriptionRecordsDirect(
   try {
     return await prisma.$transaction(async (tx) => {
       // 0. Check if user exists first
-      const user = await tx.user.findUnique({
-        where: { id: userId },
+      const user = await tx.user.findUnique({  where: { id: userId },
         include: { subscription: true }
       });
 
@@ -41,9 +40,12 @@ export async function updateSubscriptionRecordsDirect(
       }
 
       console.log(`User found: ${user.id}, Email: ${user.email}`);
+      console.log(`User current isSubscribed status: ${user.isSubscribed}`);
+      console.log(`User has existing subscription record: ${!!user.subscription}`);
 
       // 1. Get SubscriptionPlan details to use the human-readable name
       let subscriptionPlanName = planName || 'Unknown Plan';
+      let actualMinutesAllowed = minutesAllowed;
       
       try {
         const plan = await tx.subscriptionPlan.findUnique({
@@ -52,7 +54,11 @@ export async function updateSubscriptionRecordsDirect(
         
         if (plan) {
           subscriptionPlanName = plan.name;
-          console.log(`Found plan: ${plan.id}, Name: ${plan.name}`);
+          // Use plan's minutesAllowed if not explicitly provided or if default value
+          if (!minutesAllowed || minutesAllowed === 100) {
+            actualMinutesAllowed = plan.minutesAllowed;
+          }
+          console.log(`Found plan: ${plan.id}, Name: ${plan.name}, Minutes: ${actualMinutesAllowed}`);
         } else {
           console.warn(`Subscription plan not found with ID: ${planId}, using provided name: ${subscriptionPlanName}`);
         }
@@ -61,19 +67,21 @@ export async function updateSubscriptionRecordsDirect(
         // Continue with the process using the provided name
       }
 
-      // 2. Update the user record
-      await tx.user.update({
+      // 2. Update the user record - ALWAYS set isSubscribed to true for active/trialing status
+      const shouldBeSubscribed = ['active', 'trialing'].includes(status);
+      
+      const updatedUser = await tx.user.update({
         where: { id: userId },
         data: {
           stripeCustomerId: customerId,
           stripeSubscriptionId: subscriptionId,
           stripePriceId: priceId,
           stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
-          isSubscribed: true, // Always set this to true for active subscriptions
+          isSubscribed: shouldBeSubscribed,
         }
       });
 
-      console.log(`Updated user: ${userId}`);
+      console.log(`Updated user: ${userId}, isSubscribed set to: ${shouldBeSubscribed}`);
 
       // 3. Find existing subscription for this user
       const existingSubscription = user.subscription || await tx.subscription.findFirst({
@@ -93,14 +101,14 @@ export async function updateSubscriptionRecordsDirect(
             stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
             endDate: new Date(periodEnd * 1000),
             planId: planId,
-            plan: subscriptionPlanName, // Use the human-readable plan name
+            plan: subscriptionPlanName,
             status: status,
-            minutesAllowed: minutesAllowed, // Update minutes allowed
+            minutesAllowed: actualMinutesAllowed,
           }
         });
         
-        console.log(`Subscription updated: ${updated.id} with plan: ${updated.plan}`);
-        return { user, subscription: updated, isNew: false };
+        console.log(`Subscription updated: ${updated.id} with plan: ${updated.plan}, status: ${updated.status}`);
+        return { user: updatedUser, subscription: updated, isNew: false };
       } else {
         console.log(`Creating new subscription for user: ${userId}`);
         
@@ -108,23 +116,26 @@ export async function updateSubscriptionRecordsDirect(
         const created = await tx.subscription.create({
           data: {
             userId: userId,
-            plan: subscriptionPlanName, // Use the human-readable plan name
+            plan: subscriptionPlanName,
             status: status,
             stripeSubscriptionId: subscriptionId,
             stripeCustomerId: customerId,
             stripePriceId: priceId,
             stripeCurrentPeriodEnd: new Date(periodEnd * 1000),
             endDate: new Date(periodEnd * 1000),
-            planId: planId, // Make sure we also save the planId for the relation
-            minutesAllowed: minutesAllowed,
+            planId: planId,
+            minutesAllowed: actualMinutesAllowed,
             minutesUsed: 0,
             startDate: new Date(),
           }
         });
         
-        console.log(`New subscription created: ${created.id} with plan: ${created.plan}`);
-        return { user, subscription: created, isNew: true };
+        console.log(`New subscription created: ${created.id} with plan: ${created.plan}, status: ${created.status}`);
+        return { user: updatedUser, subscription: created, isNew: true };
       }
+    }, {
+      maxWait: 10000, // 10 seconds
+      timeout: 30000, // 30 seconds
     });
   } catch (error) {
     console.error('Transaction failed:', error);
