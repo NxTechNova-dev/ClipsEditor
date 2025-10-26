@@ -15,14 +15,16 @@ let stripe: Stripe;
 
 export async function POST(req: Request) {
   const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  console.log(`==== STRIPE WEBHOOK HANDLER STARTED [${requestId}] ====`);
+  console.log(`\n\n==== STRIPE WEBHOOK HANDLER STARTED [${requestId}] ====`);
   console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
   console.log(`[${requestId}] Request URL: ${req.url}`);
   console.log(`[${requestId}] Request method: ${req.method}`);
   
   try {
     // Initialize Stripe with latest settings from database
+    console.log(`[${requestId}] Initializing Stripe from database...`);
     await initializeStripe();
+    console.log(`[${requestId}] Stripe initialization complete`);
     
     // Ensure Stripe is available
     try {
@@ -53,6 +55,12 @@ export async function POST(req: Request) {
     console.log(`[${requestId}] ✓ Stripe signature found:`, signature.substring(0, 20) + '...');
     console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
     console.log(`[${requestId}] Webhook secret length:`, webhookSecret?.length || 0);
+    
+    if (!webhookSecret || webhookSecret === '') {
+      console.error(`[${requestId}] ❌ CRITICAL: Webhook secret is empty or undefined!`);
+      console.error(`[${requestId}] Cannot verify webhook signature without secret`);
+      return new NextResponse('Webhook secret not configured', { status: 500 });
+    }
 
     let event: Stripe.Event;
 

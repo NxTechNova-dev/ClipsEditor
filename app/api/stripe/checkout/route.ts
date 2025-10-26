@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
-import { stripe, initializeStripe } from '@/lib/stripe';
+import { initializeStripe, ensureStripe } from '@/lib/stripe';
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
 
     // Initialize Stripe with latest settings from database
     await initializeStripe();
+    const stripe = ensureStripe();
 
     console.log('==== STRIPE CHECKOUT STARTING ====');
     console.log('Authenticated user:', session.user.id);

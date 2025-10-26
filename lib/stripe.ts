@@ -40,6 +40,10 @@ export async function initializeStripe() {
     });
 
     if (settings) {
+      console.log('[Stripe Init] AppSettings found');
+      console.log('[Stripe Init] Has stripeSecretKey:', !!settings.stripeSecretKey);
+      console.log('[Stripe Init] Has stripeWebhookSecret:', !!settings.stripeWebhookSecret);
+      
       // Use database settings if available
       if (settings.stripeSecretKey) {
         stripeSecretKey = settings.stripeSecretKey;
@@ -48,18 +52,30 @@ export async function initializeStripe() {
         stripe = createStripeInstance(stripeSecretKey);
         
         if (stripe) {
-          console.log('Stripe client initialized with database settings');
+          console.log('[Stripe Init] ✓ Stripe client initialized with database settings');
         }
       }
 
       if (settings.stripeWebhookSecret) {
         webhookSecret = settings.stripeWebhookSecret;
-        console.log('Stripe webhook secret initialized with database settings');
+        console.log('[Stripe Init] ✓ Webhook secret initialized from database');
+        console.log('[Stripe Init] Webhook secret starts with:', webhookSecret.substring(0, 10) + '...');
+      } else {
+        console.warn('[Stripe Init] ⚠️ No webhook secret found in database');
       }
+    } else {
+      console.warn('[Stripe Init] ⚠️ No AppSettings found in database');
+    }
+    
+    // Final check
+    if (!webhookSecret || webhookSecret === '') {
+      console.error('[Stripe Init] ❌ CRITICAL: Webhook secret is empty!');
+      console.error('[Stripe Init] Check: 1) AppSettings in database, 2) STRIPE_WEBHOOK_SECRET env var');
     }
   } catch (error) {
-    console.error('Failed to initialize Stripe with database settings:', error);
-    console.log('Using environment variables as fallback for Stripe configuration');
+    console.error('[Stripe Init] Failed to initialize Stripe with database settings:', error);
+    console.log('[Stripe Init] Using environment variables as fallback for Stripe configuration');
+    console.log('[Stripe Init] Env webhook secret exists:', !!process.env.STRIPE_WEBHOOK_SECRET);
   }
 }
 
