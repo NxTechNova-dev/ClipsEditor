@@ -14,7 +14,12 @@ export const runtime = 'nodejs';
 let stripe: Stripe;
 
 export async function POST(req: Request) {
-  console.log('==== STRIPE WEBHOOK HANDLER STARTED ====');
+  const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  console.log(`==== STRIPE WEBHOOK HANDLER STARTED [${requestId}] ====`);
+  console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
+  console.log(`[${requestId}] Request URL: ${req.url}`);
+  console.log(`[${requestId}] Request method: ${req.method}`);
+  
   try {
     // Initialize Stripe with latest settings from database
     await initializeStripe();
@@ -28,38 +33,43 @@ export async function POST(req: Request) {
     }
     
     const body = await req.text();
-    console.log('Webhook body length:', body.length);
+    console.log(`[${requestId}] Webhook body length:`, body.length);
+    console.log(`[${requestId}] Body preview:`, body.substring(0, 100) + '...');
     
     // Get the signature directly from request headers
     const signature = req.headers.get('stripe-signature');
     
-    console.log('-------- WEBHOOK REQUEST RECEIVED --------');
+    console.log(`[${requestId}] -------- WEBHOOK REQUEST RECEIVED --------`);
+    console.log(`[${requestId}] All headers:`);
+    req.headers.forEach((value, key) => {
+      console.log(`[${requestId}]   ${key}: ${value.substring(0, 50)}...`);
+    });
     
     if (!signature) {
-      console.error('No Stripe signature found in headers');
-      // Log all headers for debugging
-      req.headers.forEach((value, key) => {
-        console.log(`Header ${key}: ${value}`);
-      });
+      console.error(`[${requestId}] ❌ No Stripe signature found in headers`);
       return new NextResponse('No Stripe signature found', { status: 400 });
     }
 
-    console.log('Stripe signature found:', signature.substring(0, 20) + '...');
-    console.log('Webhook secret available:', !!webhookSecret);
+    console.log(`[${requestId}] ✓ Stripe signature found:`, signature.substring(0, 20) + '...');
+    console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
+    console.log(`[${requestId}] Webhook secret length:`, webhookSecret?.length || 0);
 
     let event: Stripe.Event;
 
     try {
       // Verify the event with Stripe
       event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-      console.log('Webhook signature verified successfully');
+      console.log(`[${requestId}] ✓ Webhook signature verified successfully`);
     } catch (error: any) {
-      console.error('Webhook signature verification failed:', error.message);
+      console.error(`[${requestId}] ❌ Webhook signature verification failed:`, error.message);
+      console.error(`[${requestId}] Error type:`, error.type);
+      console.error(`[${requestId}] Error stack:`, error.stack);
       return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
     }
 
-    console.log(`Webhook received: ${event.type}`);
-    console.log('Event ID:', event.id);
+    console.log(`[${requestId}] ✓ Webhook received: ${event.type}`);
+    console.log(`[${requestId}] Event ID:`, event.id);
+    console.log(`[${requestId}] Event created:`, new Date(event.created * 1000).toISOString());
 
     try {
       switch (event.type) {
