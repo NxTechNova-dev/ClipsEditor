@@ -109,17 +109,20 @@ export async function GET() {
         });
       }
 
-      // Check if user has exceeded their minutes allowance
+      // Check if user has exceeded their credit allowance
+      const totalCredits = (user.subscription?.creditsAllowed || 0) + (user.subscription?.additionalCredits || 0);
+      const usedCredits = user.subscription?.creditsUsed || 0;
+      
       if (
         user.subscription && 
-        user.subscription.minutesUsed >= user.subscription.minutesAllowed
+        usedCredits >= totalCredits
       ) {
         return NextResponse.json({
           allowed: false, 
-          message: `You've reached your ${user.subscription.minutesAllowed} minutes limit. Please upgrade your plan for more.`,
+          message: `You've reached your ${totalCredits} credits limit. Please upgrade your plan for more.`,
           code: 'usage_limit_reached',
-          usedMinutes: user.subscription.minutesUsed,
-          allowedMinutes: user.subscription.minutesAllowed,
+          usedCredits: usedCredits,
+          allowedCredits: totalCredits,
           redirectTo: '/dashboard/pricing'
         });
       }
@@ -129,8 +132,8 @@ export async function GET() {
         allowed: true,
         message: 'You can upload videos',
         subscription: {
-          minutesUsed: user.subscription?.minutesUsed || 0,
-          minutesAllowed: user.subscription?.minutesAllowed || 0,
+          creditsUsed: usedCredits,
+          creditsAllowed: totalCredits,
           plan: user.subscription?.plan || 'Unknown'
         }
       });

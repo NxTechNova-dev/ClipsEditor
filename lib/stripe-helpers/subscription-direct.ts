@@ -20,12 +20,13 @@ export async function updateSubscriptionRecordsDirect(
   periodEnd: number,
   planId: string,
   status: string,
-  minutesAllowed: number = 100,
+  creditsAllowed: number = 0,
   planName?: string
 ) {
   console.log('==== DIRECT DATABASE UPDATE STARTING ====');
   console.log(`User ID: ${userId}, Subscription: ${subscriptionId}, Plan: ${planId}`);
   console.log(`Status: ${status}, Period End: ${new Date(periodEnd * 1000).toISOString()}`);
+  console.log(`Credits Allowed: ${creditsAllowed}`);
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -43,10 +44,10 @@ export async function updateSubscriptionRecordsDirect(
       console.log(`User current isSubscribed status: ${user.isSubscribed}`);
       console.log(`User has existing subscription record: ${!!user.subscription}`);
 
-      // 1. Get SubscriptionPlan details to use the human-readable name
+      // 1. Get SubscriptionPlan details to use the human-readable name and credits
       let subscriptionPlanName = planName || 'Unknown Plan';
-      let actualMinutesAllowed = minutesAllowed;
-      let actualCreditsAllowed = 0;
+      let actualCreditsAllowed = creditsAllowed;
+      let actualMinutesAllowed = 0; // Legacy field for backward compatibility
       
       try {
         const plan = await tx.subscriptionPlan.findUnique({
@@ -55,19 +56,19 @@ export async function updateSubscriptionRecordsDirect(
         
         if (plan) {
           subscriptionPlanName = plan.name;
-          // Use plan's minutesAllowed if not explicitly provided or if default value
-          if (!minutesAllowed || minutesAllowed === 100) {
-            actualMinutesAllowed = plan.minutesAllowed;
+          // Use plan's creditsAllowed if not explicitly provided
+          if (!creditsAllowed || creditsAllowed === 0) {
+            actualCreditsAllowed = plan.creditsAllowed || 0;
           }
-          // Always use plan's creditsAllowed
-          actualCreditsAllowed = plan.creditsAllowed || 0;
-          console.log(`Found plan: ${plan.id}, Name: ${plan.name}, Minutes: ${actualMinutesAllowed}, Credits: ${actualCreditsAllowed}`);
+          // Set legacy minutes for backward compatibility
+          actualMinutesAllowed = plan.minutesAllowed || 0;
+          console.log(`Found plan: ${plan.id}, Name: ${plan.name}, Credits: ${actualCreditsAllowed}, Minutes (legacy): ${actualMinutesAllowed}`);
         } else {
-          console.warn(`Subscription plan not found with ID: ${planId}, using provided name: ${subscriptionPlanName}`);
+          console.warn(`Subscription plan not found with ID: ${planId}, using provided values`);
         }
       } catch (planError) {
         console.warn(`Error fetching subscription plan: ${planError}`);
-        // Continue with the process using the provided name
+        // Continue with the process using the provided values
       }
 
       // 2. Update the user record - ALWAYS set isSubscribed to true for active/trialing status

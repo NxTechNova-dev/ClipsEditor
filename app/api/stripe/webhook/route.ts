@@ -219,28 +219,28 @@ export async function POST(req: Request) {
                   return new NextResponse(null, { status: 200 });
                 }
                 
-                // Get minutes allowed from plan metadata or from the subscription plan
-                let minutesAllowed = 100; // Default
+                // Get credits allowed from plan metadata or from the subscription plan
+                let creditsAllowed = 0; // Default
                 let planId = session.metadata.planId || 'default';
                 let planName = session.metadata.planName || undefined;
                 
-                if (session.metadata.minutesAllowed) {
-                  minutesAllowed = parseInt(session.metadata.minutesAllowed);
-                  console.log('Using minutes allowed from metadata:', minutesAllowed);
+                if (session.metadata.creditsAllowed) {
+                  creditsAllowed = parseInt(session.metadata.creditsAllowed);
+                  console.log('Using credits allowed from metadata:', creditsAllowed);
                 } else if (session.metadata.planId) {
                   try {
                     const plan = await db.subscriptionPlan.findUnique({
                       where: { id: session.metadata.planId }
                     });
                     if (plan) {
-                      minutesAllowed = plan.minutesAllowed;
-                      console.log('Using minutes allowed from plan:', minutesAllowed);
+                      creditsAllowed = plan.creditsAllowed;
+                      console.log('Using credits allowed from plan:', creditsAllowed);
                       if (!planName) {
                         planName = plan.name.toLowerCase().replace(/\s+/g, '_');
                         console.log('Using plan name from database:', planName);
                       }
                     } else {
-                      console.log('Plan not found, using default minutes:', minutesAllowed);
+                      console.log('Plan not found, using default credits:', creditsAllowed);
                     }
                   } catch (planError) {
                     console.error('Error getting plan details:', planError);
@@ -257,7 +257,7 @@ export async function POST(req: Request) {
                   planId,
                   planName,
                   status: subscription.status,
-                  minutesAllowed
+                  creditsAllowed
                 });
                 
                 // Try the new direct database operations first
@@ -272,7 +272,7 @@ export async function POST(req: Request) {
                     periodEnd,
                     planId,
                     subscription.status,
-                    minutesAllowed,
+                    creditsAllowed,
                     planName
                   );
                   
@@ -284,7 +284,7 @@ export async function POST(req: Request) {
                   console.log('Subscription status:', result.subscription.status);
                   console.log('Subscription plan:', result.subscription.plan);
                   console.log('Is new subscription:', result.isNew);
-                  console.log('Minutes allowed:', result.subscription.minutesAllowed);
+                  console.log('Credits allowed:', result.subscription.creditsAllowed);
                   console.log('==== DATABASE UPDATE COMPLETE ====');
                   
                   // Verify the data was actually saved by querying it back
@@ -324,7 +324,7 @@ export async function POST(req: Request) {
                       periodEnd,
                       planId,
                       subscription.status,
-                      minutesAllowed
+                      creditsAllowed
                     );
                     
                     if (success) {
@@ -381,7 +381,7 @@ export async function POST(req: Request) {
                               ${subscription.status}, 
                               ${new Date()}, 
                               ${new Date(periodEnd * 1000)}, 
-                              ${minutesAllowed}, 
+                              ${creditsAllowed}, 
                               0, 
                               ${subscription.id}, 
                               ${customer_id}, 

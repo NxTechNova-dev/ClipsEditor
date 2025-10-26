@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
     }
 
-    console.log('Found plan:', plan.name, 'with', plan.minutesAllowed, 'minutes allowed');
+    console.log('Found plan:', plan.name, 'with', plan.creditsAllowed, 'credits allowed');
 
     // Add a better plan name for the subscription record
     const planName = plan.name.toLowerCase().replace(/\s+/g, '_');
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
         userEmail: session.user.email || '',
         planId: plan.id,
         planName: planName,
-        minutesAllowed: plan.minutesAllowed.toString(),
+        creditsAllowed: plan.creditsAllowed.toString(),
         billingCycle: billingCycle,
         source: 'checkout-api'
       },

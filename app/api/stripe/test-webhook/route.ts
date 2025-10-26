@@ -1,84 +1,151 @@
+// app/api/stripe/test-webhook/route.ts
 import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscription-direct';
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
 
+/**
+ * Test endpoint to manually trigger subscription creation
+ * This helps debug webhook issues by simulating the webhook flow
+ */
 export async function POST(req: Request) {
-  let body: string;
   try {
-    body = await req.text();
-    console.log('========== TEST WEBHOOK RECEIVED ==========');
-    console.log('Request body length:', body.length);
-    
-    const data = JSON.parse(body);
-    console.log('Event type:', data.type);
-    console.log('Event ID:', data.id);
-    
-    // If this is a checkout session completed event
-    if (data.type === 'checkout.session.completed') {
-      const session = data.data.object;
-      console.log('Session details:', {
-        id: session.id,
-        metadata: session.metadata,
-        mode: session.mode,
-        subscription: session.subscription,
-        customer: session.customer
-      });
-      
-      // If metadata and user ID are present, try to update subscription
-      if (session.metadata && session.metadata.userId && session.subscription) {
-        const subscriptionId = typeof session.subscription === 'string' 
-          ? session.subscription 
-          : session.subscription.id;
-          
-        console.log('Attempting database update with:', {
-          userId: session.metadata.userId,
-          subscriptionId,
-          customerId: session.customer,
-          planId: session.metadata.planId
-        });
-        
-        try {
-          // Using a 30-day default period for testing
-          const periodEnd = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
-          
-          // Set default values for missing fields
-          const priceId = 'price_test_default';
-          const planId = session.metadata.planId || 'default';
-          const status = 'active';
-          const minutesAllowed = session.metadata.minutesAllowed 
-            ? parseInt(session.metadata.minutesAllowed) 
-            : 100;
-          
-          const result = await updateSubscriptionRecordsDirect(
-            session.metadata.userId,
-            subscriptionId,
-            session.customer,
-            priceId,
-            periodEnd,
-            planId,
-            status,
-            minutesAllowed
-          );
-          
-          console.log('Database update successful:', {
-            userId: result.user.id,
-            subscriptionId: result.subscription.id,
-            isNew: result.isNew
-          });
-        } catch (error) {
-          console.error('Database update failed:', error);
-        }
-      } else {
-        console.log('Missing required data for subscription update');
-      }
+    // Only allow authenticated admins to access this endpoint
+    const session = await auth();
+    if (!session?.user || session.user.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    const { userId, planId } = await req.json();
     
-    return NextResponse.json({ received: true });
-  } catch (error) {
-    console.error('Error processing webhook:', error);
-    return NextResponse.json({ error: 'Error processing webhook' }, { status: 500 });
+    if (!userId || !planId) {
+      return NextResponse.json({ error: 'userId and planId are required' }, { status: 400 });
+    }
+
+    console.log('==== TEST WEBHOOK ENDPOINT ====');
+    console.log('Testing subscription creation for user:', userId);
+    console.log('Plan ID:', planId);
+
+    // Get user details
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      include: { subscription: true }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    // Get plan details
+    const plan = await db.subscriptionPlan.findUnique({
+      where: { id: planId }
+    });
+
+    if (!plan) {
+      return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
+    }
+
+    console.log('User email:', user.email);
+    console.log('Plan name:', plan.name);
+    console.log('Plan credits:', plan.creditsAllowed);
+
+    // Create test subscription data
+    const testSubscriptionId = `test_sub_${Date.now()}`;
+    const testCustomerId = user.stripeCustomerId || `test_cus_${Date.now()}`;
+    const testPriceId = `test_price_${Date.now()}`;
+    const periodEnd = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60; // 30 days from now
+
+    console.log('Creating subscription with test data...');
+    console.log('Subscription ID:', testSubscriptionId);
+    console.log('Customer ID:', testCustomerId);
+    console.log('Price ID:', testPriceId);
+    console.log('Period End:', new Date(periodEnd * 1000).toISOString());
+
+    // Call the same function the webhook uses
+    const result = await updateSubscriptionRecordsDirect(
+      userId,
+      testSubscriptionId,
+      testCustomerId,
+      testPriceId,
+      periodEnd,
+      planId,
+      'active',
+      plan.creditsAllowed,
+      plan.name.toLowerCase().replace(/\s+/g, '_')
+    );
+
+    console.log('==== TEST WEBHOOK SUCCESS ====');
+    console.log('User isSubscribed:', result.user.isSubscribed);
+    console.log('Subscription created:', result.isNew);
+    console.log('Subscription ID:', result.subscription.id);
+    console.log('Credits allowed:', result.subscription.creditsAllowed);
+    console.log('Credits used:', result.subscription.creditsUsed);
+
+    // Verify the data by querying it back
+    const verifyUser = await db.user.findUnique({
+      where: { id: userId },
+      select: {
+        isSubscribed: true,
+        stripeSubscriptionId: true,
+        stripeCustomerId: true
+      }
+    });
+
+    const verifySub = await db.subscription.findFirst({
+      where: { userId },
+      select: {
+        id: true,
+        status: true,
+        planId: true,
+        creditsAllowed: true,
+        creditsUsed: true,
+        plan: true
+      }
+    });
+
+    console.log('==== VERIFICATION ====');
+    console.log('User isSubscribed:', verifyUser?.isSubscribed);
+    console.log('Subscription exists:', !!verifySub);
+    console.log('Subscription status:', verifySub?.status);
+    console.log('Subscription credits:', verifySub?.creditsAllowed);
+
+    return NextResponse.json({
+      success: true,
+      message: 'Test subscription created successfully',
+      data: {
+        user: {
+          id: result.user.id,
+          email: user.email,
+          isSubscribed: result.user.isSubscribed
+        },
+        subscription: {
+          id: result.subscription.id,
+          plan: result.subscription.plan,
+          status: result.subscription.status,
+          creditsAllowed: result.subscription.creditsAllowed,
+          creditsUsed: result.subscription.creditsUsed,
+          isNew: result.isNew
+        },
+        verification: {
+          userIsSubscribed: verifyUser?.isSubscribed,
+          subscriptionExists: !!verifySub,
+          subscriptionStatus: verifySub?.status
+        }
+      }
+    });
+  } catch (error: any) {
+    console.error('Test webhook error:', error);
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Test webhook failed', 
+        details: error.message,
+        stack: error.stack
+      },
+      { status: 500 }
+    );
   }
-} 
+}
