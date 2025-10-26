@@ -30,6 +30,14 @@ const createPrismaMock = () => {
             };
           }
           
+          // When accessing navbarFeature specifically, provide mock data
+          if (prop === 'navbarFeature' && methodProp === 'findMany') {
+            return () => {
+              console.warn('Prisma browser mock: Returning default navbar features');
+              return Promise.resolve([]);
+            };
+          }
+          
           // Implement basic methods that return safe defaults
           if (['findUnique', 'findFirst', 'findMany', 'count'].includes(methodProp)) {
             return () => Promise.resolve(null);
