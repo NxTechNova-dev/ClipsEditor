@@ -114,8 +114,82 @@ function SubscriptionContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [userSubscription, setUserSubscription] = useState<UserSubscriptionData | null>(null);
   const [isManagingSubscription, setIsManagingSubscription] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const searchParams = useSearchParams();
+
+  // Fetch subscription data
+  const fetchUserSubscription = async () => {
+    try {
+      setIsLoading(true);
+      console.log("Fetching user subscription data...");
+      
+      const response = await fetch('/api/user/subscription');
+      
+      if (!response.ok) {
+        console.error('Failed to fetch user subscription:', response.status);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to load subscription data"
+        });
+        return;
+      }
+      
+      const data = await response.json();
+      console.log("Subscription data received:", data.hasSubscription ? "User has subscription" : "No subscription");
+      setUserSubscription(data);
+    } catch (error) {
+      console.error('Error fetching user subscription:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load subscription data"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Manual sync function
+  const handleSyncSubscription = async () => {
+    try {
+      setIsSyncing(true);
+      toast({
+        title: "Syncing subscription...",
+        description: "Checking Stripe for your subscription",
+      });
+
+      const response = await fetch('/api/stripe/sync-subscription', {
+        method: 'POST',
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        toast({
+          title: "Success!",
+          description: "Your subscription has been synced",
+        });
+        // Refresh subscription data
+        await fetchUserSubscription();
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Sync Failed",
+          description: data.message || "Could not find subscription in Stripe",
+        });
+      }
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to sync subscription",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   // Check if user is returning from Stripe portal
   useEffect(() => {
@@ -132,38 +206,6 @@ function SubscriptionContent() {
 
   // Fetch user's subscription information
   useEffect(() => {
-    const fetchUserSubscription = async () => {
-      try {
-        setIsLoading(true);
-        console.log("Fetching user subscription data...");
-        
-        const response = await fetch('/api/user/subscription');
-        
-        if (!response.ok) {
-          console.error('Failed to fetch user subscription:', response.status);
-          toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Failed to load subscription data"
-          });
-          return;
-        }
-        
-        const data = await response.json();
-        console.log("Subscription data received:", data.hasSubscription ? "User has subscription" : "No subscription");
-        setUserSubscription(data);
-      } catch (error) {
-        console.error('Error fetching user subscription:', error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to load subscription data"
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
     fetchUserSubscription();
   }, [searchParams]); // Re-fetch when returning from Stripe portal
 
@@ -329,6 +371,26 @@ function SubscriptionContent() {
               <div className="flex items-center space-x-2">
                 <Video className="h-5 w-5 text-[#343434]" />
                 <p>Limited to one free video</p>
+              </div>
+              <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <p className="text-sm text-yellow-800 mb-2">
+                  <strong>Already paid?</strong> If you just purchased a subscription but it's not showing up, click the button below to sync with Stripe.
+                </p>
+                <Button 
+                  onClick={handleSyncSubscription}
+                  disabled={isSyncing}
+                  variant="outline"
+                  className="w-full border-yellow-600 text-yellow-700 hover:bg-yellow-50"
+                >
+                  {isSyncing ? (
+                    <>
+                      <Loader className="mr-2 h-4 w-4 animate-spin" />
+                      Syncing...
+                    </>
+                  ) : (
+                    'Sync Subscription from Stripe'
+                  )}
+                </Button>
               </div>
             </CardContent>
             <CardFooter>
