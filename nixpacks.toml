@@ -13,8 +13,7 @@ cmds = [
   'ffmpeg -filters 2>&1 | grep -E "(subtitles|ass)" || echo "WARNING: No subtitle filters"',
   'echo "==> [RAILWAY] Creating required directories..."',
   'mkdir -p /app/public/temp /app/public/fonts',
-  'mkdir -p /app/ffmpeg || true',
-  'ln -sf $(which ffmpeg) /app/ffmpeg/ffmpeg',
+  'ln -sf $(which ffmpeg) /app/ffmpeg || echo "FFmpeg symlink skipped"',
   'echo "==> [RAILWAY] Installing npm dependencies..."',
   'npm install --verbose 2>&1 | tee /tmp/npm-install.log',
   'echo "==> [RAILWAY] Install phase completed at $(date)"'
