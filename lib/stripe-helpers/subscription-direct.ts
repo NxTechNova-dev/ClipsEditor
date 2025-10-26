@@ -46,6 +46,7 @@ export async function updateSubscriptionRecordsDirect(
       // 1. Get SubscriptionPlan details to use the human-readable name
       let subscriptionPlanName = planName || 'Unknown Plan';
       let actualMinutesAllowed = minutesAllowed;
+      let actualCreditsAllowed = 0;
       
       try {
         const plan = await tx.subscriptionPlan.findUnique({
@@ -58,7 +59,9 @@ export async function updateSubscriptionRecordsDirect(
           if (!minutesAllowed || minutesAllowed === 100) {
             actualMinutesAllowed = plan.minutesAllowed;
           }
-          console.log(`Found plan: ${plan.id}, Name: ${plan.name}, Minutes: ${actualMinutesAllowed}`);
+          // Always use plan's creditsAllowed
+          actualCreditsAllowed = plan.creditsAllowed || 0;
+          console.log(`Found plan: ${plan.id}, Name: ${plan.name}, Minutes: ${actualMinutesAllowed}, Credits: ${actualCreditsAllowed}`);
         } else {
           console.warn(`Subscription plan not found with ID: ${planId}, using provided name: ${subscriptionPlanName}`);
         }
@@ -104,6 +107,8 @@ export async function updateSubscriptionRecordsDirect(
             plan: subscriptionPlanName,
             status: status,
             minutesAllowed: actualMinutesAllowed,
+            creditsAllowed: actualCreditsAllowed,
+            creditsUsed: 0, // Reset credits on subscription renewal/update
           }
         });
         
@@ -126,6 +131,9 @@ export async function updateSubscriptionRecordsDirect(
             planId: planId,
             minutesAllowed: actualMinutesAllowed,
             minutesUsed: 0,
+            creditsAllowed: actualCreditsAllowed,
+            creditsUsed: 0,
+            additionalCredits: 0,
             startDate: new Date(),
           }
         });
