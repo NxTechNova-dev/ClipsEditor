@@ -8,6 +8,9 @@ const prismaAny = prisma as any;
 let stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
 let stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
+console.log('[Stripe] Initial env secret key exists:', !!stripeSecretKey);
+console.log('[Stripe] Initial env secret key preview:', stripeSecretKey ? stripeSecretKey.substring(0, 8) + '...' : 'NOT SET');
+
 console.log('[Stripe] Initial env webhook secret exists:', !!stripeWebhookSecret);
 console.log('[Stripe] Initial env webhook secret preview:', stripeWebhookSecret ? stripeWebhookSecret.substring(0, 15) + '...' : 'NOT SET');
 
@@ -36,8 +39,10 @@ export let webhookSecret = stripeWebhookSecret;
 
 // Function to initialize Stripe with database settings
 export async function initializeStripe() {
+  const envSecretKey = process.env.STRIPE_SECRET_KEY;
   const envWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   console.log('[Stripe Init] Starting initialization...');
+  console.log('[Stripe Init] Env secret key available:', !!envSecretKey);
   console.log('[Stripe Init] Env webhook secret available:', !!envWebhookSecret);
   
   try {
@@ -61,6 +66,14 @@ export async function initializeStripe() {
         if (stripe) {
           console.log('[Stripe Init] ✓ Stripe client initialized with database settings');
         }
+      } else if (envSecretKey) {
+        stripeSecretKey = envSecretKey;
+        if (!stripe) {
+          stripe = createStripeInstance(stripeSecretKey);
+        }
+        if (stripe) {
+          console.log('[Stripe Init] ⚠️ Stripe client initialized with environment secret key (DB empty)');
+        }
       }
 
       if (settings.stripeWebhookSecret) {
@@ -76,6 +89,17 @@ export async function initializeStripe() {
       }
     } else {
       console.warn('[Stripe Init] ⚠️ No AppSettings found in database');
+      if (envSecretKey) {
+        stripeSecretKey = envSecretKey;
+        if (!stripe) {
+          stripe = createStripeInstance(stripeSecretKey);
+        }
+        if (stripe) {
+          console.log('[Stripe Init] Stripe client initialized with environment secret key');
+        }
+      } else {
+        console.error('[Stripe Init] ❌ No Stripe secret key available from database or environment!');
+      }
       if (envWebhookSecret) {
         webhookSecret = envWebhookSecret;
         console.log('[Stripe Init] Using webhook secret from environment variables');

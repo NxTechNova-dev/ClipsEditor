@@ -1,0 +1,1001 @@
+2025-10-27T13:27:06.418288537Z [err]      '      "canceled_at": null,\n' +
+2025-10-27T13:27:06.418294450Z [err]      '      "cancellation_details": {\n' +
+2025-10-27T13:27:06.418302237Z [err]      '        "comment": null,\n' +
+2025-10-27T13:27:06.418307415Z [err]      '        "feedback": null,\n' +
+2025-10-27T13:27:06.418313055Z [err]      '        "reason": null\n' +
+2025-10-27T13:27:06.418319497Z [err]      '      },\n' +
+2025-10-27T13:27:06.418324984Z [err]      '      "collection_method": "charge_automatically",\n' +
+2025-10-27T13:27:06.418335399Z [err]      '      "created": 1761571617,\n' +
+2025-10-27T13:27:06.424315062Z [err]      '      "currency": "usd",\n' +
+2025-10-27T13:27:06.424323968Z [err]      '      "current_period_end": 1764250017,\n' +
+2025-10-27T13:27:06.424337679Z [err]      '        "object": "list",\n' +
+2025-10-27T13:27:06.424346661Z [err]      '        "data": [\n' +
+2025-10-27T13:27:06.424355858Z [err]      '          {\n' +
+2025-10-27T13:27:06.424365117Z [err]      '            "id": "si_TJTOmIsKXDOIQI",\n' +
+2025-10-27T13:27:06.424371142Z [err]      '          "type": "self"\n' +
+2025-10-27T13:27:06.424378754Z [err]      '            "object": "subscription_item",\n' +
+2025-10-27T13:27:06.424387615Z [err]      '        }\n' +
+2025-10-27T13:27:06.424393324Z [err]      '            "billing_thresholds": null,\n' +
+2025-10-27T13:27:06.424399838Z [err]      '      },\n' +
+2025-10-27T13:27:06.424404461Z [err]      '            "created": 1761571617,\n' +
+2025-10-27T13:27:06.424411491Z [err]      '      "items": {\n' +
+2025-10-27T13:27:06.424437812Z [err]      '      "default_source": null,\n' +
+2025-10-27T13:27:06.424447154Z [err]      '      "default_tax_rates": [],\n' +
+2025-10-27T13:27:06.424452938Z [err]      '      "current_period_start": 1761571617,\n' +
+2025-10-27T13:27:06.424463577Z [err]      '      "description": null,\n' +
+2025-10-27T13:27:06.424463701Z [err]      '      "customer": "cus_TJTO9Wijnni1T1",\n' +
+2025-10-27T13:27:06.424474568Z [err]      '      "days_until_due": null,\n' +
+2025-10-27T13:27:06.424478857Z [err]      '      "discount": null,\n' +
+2025-10-27T13:27:06.424486130Z [err]      '      "default_payment_method": null,\n' +
+2025-10-27T13:27:06.424491055Z [err]      '      "discounts": [],\n' +
+2025-10-27T13:27:06.424510642Z [err]      '      "ended_at": null,\n' +
+2025-10-27T13:27:06.424519079Z [err]      '      "invoice_settings": {\n' +
+2025-10-27T13:27:06.424525882Z [err]      '        "account_tax_ids": null,\n' +
+2025-10-27T13:27:06.424533771Z [err]      '        "issuer": {\n' +
+2025-10-27T13:27:06.429624738Z [err]      '            "current_period_end": 1764250017,\n' +
+2025-10-27T13:27:06.429631427Z [err]      '            "current_period_start": 1761571617,\n' +
+2025-10-27T13:27:06.429641698Z [err]      '            "discounts": [],\n' +
+2025-10-27T13:27:06.429647907Z [err]      '            "metadata": {},\n' +
+2025-10-27T13:27:06.429654462Z [err]      '            "plan": {\n' +
+2025-10-27T13:27:06.429660468Z [err]      '              "id": "price_1SMqRTLpr19IWOlROT4lBRjB",\n' +
+2025-10-27T13:27:06.429667540Z [err]      '              "object": "plan",\n' +
+2025-10-27T13:27:06.429674654Z [err]      '              "active": false,\n' +
+2025-10-27T13:27:06.429680888Z [err]      '              "aggregate_usage": null,\n' +
+2025-10-27T13:27:06.429687083Z [err]      '              "amount": 1000,\n' +
+2025-10-27T13:27:06.429705829Z [err]      '              "amount_decimal": "1000",\n' +
+2025-10-27T13:27:06.429715504Z [err]      '              "billing_scheme": "per_unit",\n' +
+2025-10-27T13:27:06.429722700Z [err]      '              "created": 1761571595,\n' +
+2025-10-27T13:27:06.429728802Z [err]      '              "currency": "usd",\n' +
+2025-10-27T13:27:06.429735178Z [err]      '              "interval": "month",\n' +
+2025-10-27T13:27:06.429741948Z [err]      '              "interval_count": 1,\n' +
+2025-10-27T13:27:06.429748148Z [err]      '              "livemode": false,\n' +
+2025-10-27T13:27:06.429753714Z [err]      '              "metadata": {},\n' +
+2025-10-27T13:27:06.429760625Z [err]      '              "meter": null,\n' +
+2025-10-27T13:27:06.429770829Z [err]      '              "nickname": null,\n' +
+2025-10-27T13:27:06.429778297Z [err]      '              "product": "prod_TJHOkG1Mc2Kfju",\n' +
+2025-10-27T13:27:06.429784720Z [err]      '              "tiers_mode": null,\n' +
+2025-10-27T13:27:06.429791474Z [err]      '              "transform_usage": null,\n' +
+2025-10-27T13:27:07.096882674Z [err]      '              "usage_type": "licensed"\n' +
+2025-10-27T13:27:07.096891016Z [err]      '              "active": false,\n' +
+2025-10-27T13:27:07.096897494Z [err]      '              "billing_scheme": "per_unit",\n' +
+2025-10-27T13:27:07.096898712Z [err]      '            },\n' +
+2025-10-27T13:27:07.096903481Z [err]      '              "created": 1761571595,\n' +
+2025-10-27T13:27:07.096910324Z [err]      '              "currency": "usd",\n' +
+2025-10-27T13:27:07.096911611Z [err]      '            "price": {\n' +
+2025-10-27T13:27:07.096920059Z [err]      '              "custom_unit_amount": null,\n' +
+2025-10-27T13:27:07.096923447Z [err]      '              "id": "price_1SMqRTLpr19IWOlROT4lBRjB",\n' +
+2025-10-27T13:27:07.096927179Z [err]      '              "livemode": false,\n' +
+2025-10-27T13:27:07.096934184Z [err]      '              "lookup_key": null,\n' +
+2025-10-27T13:27:07.096935148Z [err]      '              "object": "price",\n' +
+2025-10-27T13:27:07.096940176Z [err]      '              "metadata": {},\n' +
+2025-10-27T13:27:07.096946259Z [err]      '              "nickname": null,\n' +
+2025-10-27T13:27:07.096947659Z [err]      '                "interval": "month",\n' +
+2025-10-27T13:27:07.096956369Z [err]      '              "product": "prod_TJHOkG1Mc2Kfju",\n' +
+2025-10-27T13:27:07.096959106Z [err]      '                "interval_count": 1,\n' +
+2025-10-27T13:27:07.096963874Z [err]      '              "recurring": {\n' +
+2025-10-27T13:27:07.096966548Z [err]      '                "meter": null,\n' +
+2025-10-27T13:27:07.096969997Z [err]      '                "aggregate_usage": null,\n' +
+2025-10-27T13:27:07.096973999Z [err]      '                "trial_period_days": null,\n' +
+2025-10-27T13:27:07.096981150Z [err]      '                "usage_type": "licensed"\n' +
+2025-10-27T13:27:07.097096566Z [err]      '              "trial_period_days": null,\n' +
+2025-10-27T13:27:07.241643324Z [err]      '              },\n' +
+2025-10-27T13:27:07.241651033Z [err]      '              "tax_behavior": "unspecified",\n' +
+2025-10-27T13:27:07.241657505Z [err]      '              "tiers_mode": null,\n' +
+2025-10-27T13:27:07.241663766Z [err]      '              "transform_quantity": null,\n' +
+2025-10-27T13:27:07.241674374Z [err]      '              "type": "recurring",\n' +
+2025-10-27T13:27:07.241680724Z [err]      '              "unit_amount": 1000,\n' +
+2025-10-27T13:27:07.241688328Z [err]      '              "unit_amount_decimal": "1000"\n' +
+2025-10-27T13:27:07.241695928Z [err]      '            },\n' +
+2025-10-27T13:27:07.241703580Z [err]      '            "quantity": 1,\n' +
+2025-10-27T13:27:07.241711345Z [err]      '            "subscription": "sub_1SMqRpLpr19IWOlRUpyDf0I0",\n' +
+2025-10-27T13:27:07.241718779Z [err]      '            "tax_rates": []\n' +
+2025-10-27T13:27:07.241727646Z [err]      '          }\n' +
+2025-10-27T13:27:07.241734333Z [err]      '        ],\n' +
+2025-10-27T13:27:07.241744160Z [err]      '        "has_more": false,\n' +
+2025-10-27T13:27:07.241751848Z [err]      '        "total_count": 1,\n' +
+2025-10-27T13:27:07.241759593Z [err]      '        "url": "/v1/subscription_items?subscription=sub_1SMqRpLpr19IWOlRUpyDf0I0"\n' +
+2025-10-27T13:27:07.241767147Z [err]      '      },\n' +
+2025-10-27T13:27:07.241774906Z [err]      '      "latest_invoice": "in_1SMqRpLpr19IWOlRWQRdTcRV",\n' +
+2025-10-27T13:27:07.242248679Z [err]      '      "livemode": false,\n' +
+2025-10-27T13:27:07.242256852Z [err]      '      "metadata": {},\n' +
+2025-10-27T13:27:07.242264462Z [err]      '      "next_pending_invoice_item_invoice": null,\n' +
+2025-10-27T13:27:07.242272267Z [err]      '      "on_behalf_of": null,\n' +
+2025-10-27T13:27:07.242280846Z [err]      '      "pause_collection": null,\n' +
+2025-10-27T13:27:07.242289804Z [err]      '      "payment_settings": {\n' +
+2025-10-27T13:27:07.245911448Z [err]      '        "payment_method_options": {\n' +
+2025-10-27T13:27:07.245917709Z [err]      '          "acss_debit": null,\n' +
+2025-10-27T13:27:07.245923788Z [err]      '          "bancontact": null,\n' +
+2025-10-27T13:27:07.245930045Z [err]      '          "card": {\n' +
+2025-10-27T13:27:07.245936123Z [err]      '            "network": null,\n' +
+2025-10-27T13:27:07.245944019Z [err]      '            "request_three_d_secure": "automatic"\n' +
+2025-10-27T13:27:07.245950599Z [err]      '          },\n' +
+2025-10-27T13:27:07.245957442Z [err]      '          "customer_balance": null,\n' +
+2025-10-27T13:27:07.245963745Z [err]      '          "konbini": null,\n' +
+2025-10-27T13:27:07.245970209Z [err]      '          "sepa_debit": null,\n' +
+2025-10-27T13:27:07.245976907Z [err]      '          "us_bank_account": null\n' +
+2025-10-27T13:27:07.245985085Z [err]      '        },\n' +
+2025-10-27T13:27:07.245991847Z [err]      '        "payment_method_types": [\n' +
+2025-10-27T13:27:07.246000520Z [err]      '          "card"\n' +
+2025-10-27T13:27:07.246007231Z [err]      '        ],\n' +
+2025-10-27T13:27:07.246014679Z [err]      '        "save_default_payment_method": "off"\n' +
+2025-10-27T13:27:07.246025793Z [err]      '      },\n' +
+2025-10-27T13:27:07.246031737Z [err]      '      "pending_invoice_item_interval": null,\n' +
+2025-10-27T13:27:07.246037743Z [err]      '      "pending_setup_intent": null,\n' +
+2025-10-27T13:27:07.246043978Z [err]      '      "pending_update": null,\n' +
+2025-10-27T13:27:07.246051063Z [err]      '      "plan": {\n' +
+2025-10-27T13:27:07.246057255Z [err]      '        "id": "price_1SMqRTLpr19IWOlROT4lBRjB",\n' +
+2025-10-27T13:27:07.246063429Z [err]      '        "object": "plan",\n' +
+2025-10-27T13:27:07.246070143Z [err]      '        "active": false,\n' +
+2025-10-27T13:27:07.246077033Z [err]      '        "aggregate_usage": null,\n' +
+2025-10-27T13:27:07.262716890Z [err]      '        "amount": 1000,\n' +
+2025-10-27T13:27:07.262722814Z [err]      '        "amount_decimal": "1000",\n' +
+2025-10-27T13:27:07.262729249Z [err]      '        "billing_scheme": "per_unit",\n' +
+2025-10-27T13:27:07.262736240Z [err]      '        "created": 1761571595,\n' +
+2025-10-27T13:27:07.262743072Z [err]      '        "currency": "usd",\n' +
+2025-10-27T13:27:07.262749748Z [err]      '        "interval": "month",\n' +
+2025-10-27T13:27:07.262756171Z [err]      '        "interval_count": 1,\n' +
+2025-10-27T13:27:07.262762783Z [err]      '        "livemode": false,\n' +
+2025-10-27T13:27:07.262769300Z [err]      '        "metadata": {},\n' +
+2025-10-27T13:27:07.262776879Z [err]      '        "meter": null,\n' +
+2025-10-27T13:27:07.262783206Z [err]      '        "nickname": null,\n' +
+2025-10-27T13:27:07.262791166Z [err]      '        "product": "prod_TJHOkG1Mc2Kfju",\n' +
+2025-10-27T13:27:07.262798651Z [err]      '        "tiers_mode": null,\n' +
+2025-10-27T13:27:07.262806972Z [err]      '        "transform_usage": null,\n' +
+2025-10-27T13:27:07.262813702Z [err]      '        "trial_period_days": null,\n' +
+2025-10-27T13:27:07.262836017Z [err]      '        "usage_type": "licensed"\n' +
+2025-10-27T13:27:07.262855364Z [err]      '      },\n' +
+2025-10-27T13:27:07.262861593Z [err]      '      "quantity": 1,\n' +
+2025-10-27T13:27:07.262868126Z [err]      '      "schedule": null,\n' +
+2025-10-27T13:27:07.262874482Z [err]      '      "start_date": 1761571617,\n' +
+2025-10-27T13:27:07.262880492Z [err]      '      "status": "incomplete",\n' +
+2025-10-27T13:27:07.262886149Z [err]      '      "test_clock": null,\n' +
+2025-10-27T13:27:07.262895247Z [err]      '      "transfer_data": null,\n' +
+2025-10-27T13:27:07.262901396Z [err]      '      "trial_end": null,\n' +
+2025-10-27T13:27:07.262907791Z [err]      '      "trial_settings": {\n' +
+2025-10-27T13:27:07.268563601Z [err]      '      "trial_start": null\n' +
+2025-10-27T13:27:07.268576035Z [err]      '    }\n' +
+2025-10-27T13:27:07.268583274Z [inf]  [webhook_1761571621965_jmz3tspt7] Timestamp: 2025-10-27T13:27:01.966Z
+2025-10-27T13:27:07.268589689Z [err]      '  },\n' +
+2025-10-27T13:27:07.268597548Z [err]      '  "livemode": false,\n' +
+2025-10-27T13:27:07.268603611Z [err]      '  "pending_webhooks": 3,\n' +
+2025-10-27T13:27:07.268610941Z [err]      '  "request": {\n' +
+2025-10-27T13:27:07.268614764Z [inf]  
+2025-10-27T13:27:07.268631226Z [inf]  ========================================
+2025-10-27T13:27:07.268642975Z [inf]  ==== STRIPE WEBHOOK RECEIVED [webhook_1761571621965_jmz3tspt7] ====
+2025-10-27T13:27:07.268649194Z [inf]  ========================================
+2025-10-27T13:27:07.268651948Z [err]      '    "id": null,\n' +
+2025-10-27T13:27:07.268663913Z [err]      '        "end_behavior": {\n' +
+2025-10-27T13:27:07.268665815Z [err]      '    "idempotency_key": "92fda32f-6b50-4b7a-9872-2ae9d9777733"\n' +
+2025-10-27T13:27:07.268672077Z [err]      '          "missing_payment_method": "create_invoice"\n' +
+2025-10-27T13:27:07.268677912Z [err]      '  },\n' +
+2025-10-27T13:27:07.268684326Z [err]      '        }\n' +
+2025-10-27T13:27:07.268687610Z [err]      '  "type": "customer.subscription.created"\n' +
+2025-10-27T13:27:07.268693910Z [err]      '      },\n' +
+2025-10-27T13:27:07.268695970Z [err]      '}'
+2025-10-27T13:27:07.268704135Z [err]  }
+2025-10-27T13:27:07.268712011Z [inf]  [Middleware] Processing request for path: /api/webhooks/stripe
+2025-10-27T13:27:07.268719023Z [inf]  [Middleware] Allowing API route: /api/webhooks/stripe
+2025-10-27T13:27:07.268726088Z [inf]  
+2025-10-27T13:27:07.269991575Z [inf]  [webhook_1761571621965_jmz3tspt7] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T13:27:07.270005286Z [inf]  [webhook_1761571621965_jmz3tspt7] Body length: 5941
+2025-10-27T13:27:07.274602832Z [inf]  [webhook_1761571621965_jmz3tspt7] Has signature: true
+2025-10-27T13:27:07.274607947Z [inf]  [webhook_1761571621965_jmz3tspt7] Signature preview: t=1761571621,v1=9a60e2ed1c8661da71d4b9c535129243ca...
+2025-10-27T13:27:07.274612951Z [inf]  [webhook_1761571621965_jmz3tspt7] Initializing Stripe...
+2025-10-27T13:27:07.274620113Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T13:27:07.276313237Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T13:27:07.276324991Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T13:27:07.276332290Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T13:27:07.276338522Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T13:27:07.276345032Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T13:27:07.276352364Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T13:27:07.276357892Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T13:27:07.276363435Z [inf]  [webhook_1761571621965_jmz3tspt7] Webhook secret available: true
+2025-10-27T13:27:07.276370294Z [inf]  [webhook_1761571621965_jmz3tspt7] Webhook secret preview: whsec_bt...
+2025-10-27T13:27:07.276376959Z [err]  [webhook_1761571621965_jmz3tspt7] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T13:27:07.276384177Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T13:27:07.276388787Z [err]  
+2025-10-27T13:27:07.276393572Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T13:27:07.276398172Z [err]  
+2025-10-27T13:27:07.276402323Z [err]  [webhook_1761571621965_jmz3tspt7] Error details: Error: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T13:27:07.280747172Z [err]    setup_intent: undefined,
+2025-10-27T13:27:07.280789660Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T13:27:07.280795601Z [err]  
+2025-10-27T13:27:07.280801168Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T13:27:07.280806561Z [err]  
+2025-10-27T13:27:07.280810911Z [err]      at i (.next/server/chunks/4362.js:1:119340)
+2025-10-27T13:27:07.280815155Z [err]      at Object.verifyHeader (.next/server/chunks/4362.js:1:117373)
+2025-10-27T13:27:07.280819874Z [err]      at Object.constructEvent (.next/server/chunks/4362.js:1:116352)
+2025-10-27T13:27:07.280825409Z [err]      at m (.next/server/app/api/webhooks/stripe/route.js:3:1105) {
+2025-10-27T13:27:07.280831879Z [err]    type: 'StripeSignatureVerificationError',
+2025-10-27T13:27:07.280836933Z [err]    raw: [Object],
+2025-10-27T13:27:07.280841535Z [err]    rawType: undefined,
+2025-10-27T13:27:07.280846260Z [err]    code: undefined,
+2025-10-27T13:27:07.280850714Z [err]    doc_url: undefined,
+2025-10-27T13:27:07.280856578Z [err]    param: undefined,
+2025-10-27T13:27:07.280860642Z [err]    detail: undefined,
+2025-10-27T13:27:07.280865637Z [err]    headers: undefined,
+2025-10-27T13:27:07.280869785Z [err]    requestId: undefined,
+2025-10-27T13:27:07.280874422Z [err]    statusCode: undefined,
+2025-10-27T13:27:07.280888912Z [err]    userMessage: undefined,
+2025-10-27T13:27:07.280893954Z [err]    charge: undefined,
+2025-10-27T13:27:07.280898543Z [err]    decline_code: undefined,
+2025-10-27T13:27:07.280902466Z [err]    payment_intent: undefined,
+2025-10-27T13:27:07.280906959Z [err]    payment_method: undefined,
+2025-10-27T13:27:07.280911852Z [err]    payment_method_type: undefined,
+2025-10-27T13:27:07.286346445Z [err]      '      "billing_mode": {\n' +
+2025-10-27T13:27:07.286353533Z [err]      '        "flexible": null,\n' +
+2025-10-27T13:27:07.286386028Z [err]      '      "automatic_tax": {\n' +
+2025-10-27T13:27:07.286396394Z [err]      '        "disabled_reason": null,\n' +
+2025-10-27T13:27:07.286410910Z [err]      '        "enabled": false,\n' +
+2025-10-27T13:27:07.286417651Z [err]      '        "liability": null\n' +
+2025-10-27T13:27:07.286427205Z [err]      '      },\n' +
+2025-10-27T13:27:07.286434286Z [err]      '      "billing_cycle_anchor": 1761571617,\n' +
+2025-10-27T13:27:07.286447606Z [err]      '      "billing_cycle_anchor_config": null,\n' +
+2025-10-27T13:27:07.286488852Z [err]    source: undefined,
+2025-10-27T13:27:07.286494179Z [err]    header: 't=1761571621,v1=9a60e2ed1c8661da71d4b9c535129243ca21c9b5cdaac1f872751ad7344f31ca,v0=5ce18f497518479f627c00e3b224ea45e3772a5f83ddf5e1bb9745461fa585b3',
+2025-10-27T13:27:07.286499819Z [err]    payload: '{\n' +
+2025-10-27T13:27:07.286505506Z [err]      '  "id": "evt_1SMqRtLpr19IWOlRpFcFz2SI",\n' +
+2025-10-27T13:27:07.286510868Z [err]      '  "object": "event",\n' +
+2025-10-27T13:27:07.286516870Z [err]      '  "api_version": "2024-04-10",\n' +
+2025-10-27T13:27:07.286522957Z [err]      '  "created": 1761571620,\n' +
+2025-10-27T13:27:07.286540198Z [err]      '  "data": {\n' +
+2025-10-27T13:27:07.286546695Z [err]      '    "object": {\n' +
+2025-10-27T13:27:07.286552472Z [err]      '      "id": "sub_1SMqRpLpr19IWOlRUpyDf0I0",\n' +
+2025-10-27T13:27:07.286558627Z [err]      '      "object": "subscription",\n' +
+2025-10-27T13:27:07.286564460Z [err]      '      "application": null,\n' +
+2025-10-27T13:27:07.286570285Z [err]      '      "application_fee_percent": null,\n' +
+2025-10-27T13:27:07.286906276Z [err]      '        "type": "classic"\n' +
+2025-10-27T13:27:07.286914899Z [err]      '      },\n' +
+2025-10-27T13:27:07.286920781Z [err]      '      "billing_thresholds": null,\n' +
+2025-10-27T13:27:07.293194011Z [err]      '      "cancel_at": null,\n' +
+2025-10-27T13:27:07.293200303Z [err]      '      "cancel_at_period_end": false,\n' +
+2025-10-27T13:27:07.293206045Z [err]      '      "canceled_at": null,\n' +
+2025-10-27T13:27:07.293211453Z [err]      '      "cancellation_details": {\n' +
+2025-10-27T13:27:07.293217329Z [err]      '        "comment": null,\n' +
+2025-10-27T13:27:07.293223257Z [err]      '        "feedback": null,\n' +
+2025-10-27T13:27:07.293229450Z [err]      '        "reason": null\n' +
+2025-10-27T13:27:07.293235867Z [err]      '      },\n' +
+2025-10-27T13:27:07.293247195Z [err]      '      "collection_method": "charge_automatically",\n' +
+2025-10-27T13:27:07.293254583Z [err]      '      "created": 1761571617,\n' +
+2025-10-27T13:27:07.293260945Z [err]      '      "currency": "usd",\n' +
+2025-10-27T13:27:07.293267586Z [err]      '      "current_period_end": 1764250017,\n' +
+2025-10-27T13:27:07.293273769Z [err]      '      "current_period_start": 1761571617,\n' +
+2025-10-27T13:27:07.293279303Z [err]      '      "customer": "cus_TJTO9Wijnni1T1",\n' +
+2025-10-27T13:27:07.293287296Z [err]      '      "days_until_due": null,\n' +
+2025-10-27T13:27:07.293293064Z [err]      '      "default_payment_method": "pm_1SMqRoLpr19IWOlRLTByCV5X",\n' +
+2025-10-27T13:27:07.293329619Z [err]      '      "default_source": null,\n' +
+2025-10-27T13:27:07.293336594Z [err]      '      "default_tax_rates": [],\n' +
+2025-10-27T13:27:07.293341917Z [err]      '      "description": null,\n' +
+2025-10-27T13:27:07.293378598Z [err]      '      "discount": null,\n' +
+2025-10-27T13:27:07.293385613Z [err]      '      "discounts": [],\n' +
+2025-10-27T13:27:07.293391728Z [err]      '      "ended_at": null,\n' +
+2025-10-27T13:27:07.293399851Z [err]      '      "invoice_settings": {\n' +
+2025-10-27T13:27:07.293405401Z [err]      '        "account_tax_ids": null,\n' +
+2025-10-27T13:27:07.293410888Z [err]      '        "issuer": {\n' +
+2025-10-27T13:27:07.298385084Z [err]      '          "type": "self"\n' +
+2025-10-27T13:27:07.298392754Z [err]      '        }\n' +
+2025-10-27T13:27:07.298399750Z [err]      '      },\n' +
+2025-10-27T13:27:07.298406228Z [err]      '      "items": {\n' +
+2025-10-27T13:27:07.298412291Z [err]      '        "object": "list",\n' +
+2025-10-27T13:27:07.298420265Z [err]      '        "data": [\n' +
+2025-10-27T13:27:07.298427269Z [err]      '          {\n' +
+2025-10-27T13:27:07.298434696Z [err]      '            "id": "si_TJTOmIsKXDOIQI",\n' +
+2025-10-27T13:27:07.298442379Z [err]      '            "object": "subscription_item",\n' +
+2025-10-27T13:27:07.298448471Z [err]      '            "billing_thresholds": null,\n' +
+2025-10-27T13:27:07.298455006Z [err]      '            "created": 1761571617,\n' +
+2025-10-27T13:27:07.298461616Z [err]      '            "current_period_end": 1764250017,\n' +
+2025-10-27T13:27:07.298468280Z [err]      '            "current_period_start": 1761571617,\n' +
+2025-10-27T13:27:07.298475739Z [err]      '            "discounts": [],\n' +
+2025-10-27T13:27:07.298481575Z [err]      '            "metadata": {},\n' +
+2025-10-27T13:27:07.298487569Z [err]      '            "plan": {\n' +
+2025-10-27T13:27:07.298493058Z [err]      '              "id": "price_1SMqRTLpr19IWOlROT4lBRjB",\n' +
+2025-10-27T13:27:07.298498484Z [err]      '              "object": "plan",\n' +
+2025-10-27T13:27:07.298503197Z [err]      '              "active": false,\n' +
+2025-10-27T13:27:07.298508956Z [err]      '              "aggregate_usage": null,\n' +
+2025-10-27T13:27:07.298513897Z [err]      '              "amount": 1000,\n' +
+2025-10-27T13:27:07.298519151Z [err]      '              "amount_decimal": "1000",\n' +
+2025-10-27T13:27:07.298524454Z [err]      '              "billing_scheme": "per_unit",\n' +
+2025-10-27T13:27:07.298529510Z [err]      '              "created": 1761571595,\n' +
+2025-10-27T13:27:07.304275442Z [err]      '              "currency": "usd",\n' +
+2025-10-27T13:27:07.304285243Z [err]      '              "interval": "month",\n' +
+2025-10-27T13:27:07.304291108Z [err]      '              "interval_count": 1,\n' +
+2025-10-27T13:27:07.304297300Z [err]      '              "livemode": false,\n' +
+2025-10-27T13:27:07.304303745Z [err]      '              "metadata": {},\n' +
+2025-10-27T13:27:07.304312599Z [err]      '              "meter": null,\n' +
+2025-10-27T13:27:07.304318487Z [err]      '              "nickname": null,\n' +
+2025-10-27T13:27:07.304326591Z [err]      '              "product": "prod_TJHOkG1Mc2Kfju",\n' +
+2025-10-27T13:27:07.304332950Z [err]      '              "tiers_mode": null,\n' +
+2025-10-27T13:27:07.304338681Z [err]      '              "transform_usage": null,\n' +
+2025-10-27T13:27:07.304346556Z [err]      '              "trial_period_days": null,\n' +
+2025-10-27T13:27:07.304351870Z [err]      '              "usage_type": "licensed"\n' +
+2025-10-27T13:27:07.304357378Z [err]      '            },\n' +
+2025-10-27T13:27:07.304362942Z [err]      '            "price": {\n' +
+2025-10-27T13:27:07.304372627Z [err]      '              "id": "price_1SMqRTLpr19IWOlROT4lBRjB",\n' +
+2025-10-27T13:27:07.304381719Z [err]      '              "object": "price",\n' +
+2025-10-27T13:27:07.304387755Z [err]      '              "active": false,\n' +
+2025-10-27T13:27:07.304393425Z [err]      '              "billing_scheme": "per_unit",\n' +
+2025-10-27T13:27:07.304400129Z [err]      '              "created": 1761571595,\n' +
+2025-10-27T13:27:07.304408572Z [err]      '              "currency": "usd",\n' +
+2025-10-27T13:27:07.304414215Z [err]      '              "custom_unit_amount": null,\n' +
+2025-10-27T13:27:07.304421718Z [err]      '              "livemode": false,\n' +
+2025-10-27T13:27:07.304428674Z [err]      '              "lookup_key": null,\n' +
+2025-10-27T13:27:07.311274320Z [err]      '              "metadata": {},\n' +
+2025-10-27T13:27:07.311282732Z [err]      '              "nickname": null,\n' +
+2025-10-27T13:27:07.311293333Z [err]      '              "product": "prod_TJHOkG1Mc2Kfju",\n' +
+2025-10-27T13:27:07.311301334Z [err]      '              "recurring": {\n' +
+2025-10-27T13:27:07.311308661Z [err]      '                "aggregate_usage": null,\n' +
+2025-10-27T13:27:07.311315371Z [err]      '                "interval": "month",\n' +
+2025-10-27T13:27:07.311322851Z [err]      '                "interval_count": 1,\n' +
+2025-10-27T13:27:07.311331260Z [err]      '                "meter": null,\n' +
+2025-10-27T13:27:07.311338249Z [err]      '                "trial_period_days": null,\n' +
+2025-10-27T13:27:07.311344842Z [err]      '                "usage_type": "licensed"\n' +
+2025-10-27T13:27:07.311351918Z [err]      '              },\n' +
+2025-10-27T13:27:07.311359316Z [err]      '              "tax_behavior": "unspecified",\n' +
+2025-10-27T13:27:07.311365438Z [err]      '              "tiers_mode": null,\n' +
+2025-10-27T13:27:07.311372490Z [err]      '              "transform_quantity": null,\n' +
+2025-10-27T13:27:07.311380111Z [err]      '              "type": "recurring",\n' +
+2025-10-27T13:27:07.311387160Z [err]      '              "unit_amount": 1000,\n' +
+2025-10-27T13:27:07.311394715Z [err]      '              "unit_amount_decimal": "1000"\n' +
+2025-10-27T13:27:07.311403870Z [err]      '            },\n' +
+2025-10-27T13:27:07.311405080Z [err]      '          }\n' +
+2025-10-27T13:27:07.311412753Z [err]      '            "quantity": 1,\n' +
+2025-10-27T13:27:07.311417813Z [err]      '        ],\n' +
+2025-10-27T13:27:07.311420513Z [err]      '            "subscription": "sub_1SMqRpLpr19IWOlRUpyDf0I0",\n' +
+2025-10-27T13:27:07.311428349Z [err]      '            "tax_rates": []\n' +
+2025-10-27T13:27:07.311448987Z [err]      '        "has_more": false,\n' +
+2025-10-27T13:27:07.315862210Z [err]      '        "total_count": 1,\n' +
+2025-10-27T13:27:07.315870190Z [err]      '        "url": "/v1/subscription_items?subscription=sub_1SMqRpLpr19IWOlRUpyDf0I0"\n' +
+2025-10-27T13:27:07.315877419Z [err]      '      },\n' +
+2025-10-27T13:27:07.315886172Z [err]      '      "latest_invoice": "in_1SMqRpLpr19IWOlRWQRdTcRV",\n' +
+2025-10-27T13:27:07.315893654Z [err]      '      "livemode": false,\n' +
+2025-10-27T13:27:07.315904115Z [err]      '      "metadata": {},\n' +
+2025-10-27T13:27:07.315910929Z [err]      '      "next_pending_invoice_item_invoice": null,\n' +
+2025-10-27T13:27:07.315919214Z [err]      '      "on_behalf_of": null,\n' +
+2025-10-27T13:27:07.315928867Z [err]      '      "pause_collection": null,\n' +
+2025-10-27T13:27:07.315937014Z [err]      '      "payment_settings": {\n' +
+2025-10-27T13:27:07.315946164Z [err]      '        "payment_method_options": {\n' +
+2025-10-27T13:27:07.315954715Z [err]      '          "acss_debit": null,\n' +
+2025-10-27T13:27:07.315962117Z [err]      '          "bancontact": null,\n' +
+2025-10-27T13:27:07.315969306Z [err]      '          "card": {\n' +
+2025-10-27T13:27:07.315977172Z [err]      '            "network": null,\n' +
+2025-10-27T13:27:07.315985633Z [err]      '            "request_three_d_secure": "automatic"\n' +
+2025-10-27T13:27:07.315993301Z [err]      '          },\n' +
+2025-10-27T13:27:07.316000550Z [err]      '          "customer_balance": null,\n' +
+2025-10-27T13:27:07.316009156Z [err]      '          "konbini": null,\n' +
+2025-10-27T13:27:07.316016942Z [err]      '          "sepa_debit": null,\n' +
+2025-10-27T13:27:07.316026950Z [err]      '          "us_bank_account": null\n' +
+2025-10-27T13:27:07.316036440Z [err]      '        },\n' +
+2025-10-27T13:27:07.316044066Z [err]      '        "payment_method_types": [\n' +
+2025-10-27T13:27:07.316052801Z [err]      '          "card"\n' +
+2025-10-27T13:27:07.324082867Z [err]      '        ],\n' +
+2025-10-27T13:27:07.324089580Z [err]      '        "save_default_payment_method": "off"\n' +
+2025-10-27T13:27:07.324096311Z [err]      '      },\n' +
+2025-10-27T13:27:07.324109694Z [err]      '      "pending_invoice_item_interval": null,\n' +
+2025-10-27T13:27:07.325526666Z [err]      '      "pending_setup_intent": null,\n' +
+2025-10-27T13:27:07.325537693Z [err]      '      "pending_update": null,\n' +
+2025-10-27T13:27:07.326160423Z [err]      '      "plan": {\n' +
+2025-10-27T13:27:07.326174502Z [err]      '        "id": "price_1SMqRTLpr19IWOlROT4lBRjB",\n' +
+2025-10-27T13:27:07.326182200Z [err]      '        "object": "plan",\n' +
+2025-10-27T13:27:07.326192262Z [err]      '        "active": false,\n' +
+2025-10-27T13:27:07.326208034Z [err]      '        "aggregate_usage": null,\n' +
+2025-10-27T13:27:07.326215657Z [err]      '        "amount": 1000,\n' +
+2025-10-27T13:27:07.326223984Z [err]      '        "amount_decimal": "1000",\n' +
+2025-10-27T13:27:07.326233052Z [err]      '        "billing_scheme": "per_unit",\n' +
+2025-10-27T13:27:07.326253153Z [err]      '        "created": 1761571595,\n' +
+2025-10-27T13:27:07.326260256Z [err]      '        "currency": "usd",\n' +
+2025-10-27T13:27:07.326267963Z [err]      '        "interval": "month",\n' +
+2025-10-27T13:27:07.326276272Z [err]      '        "interval_count": 1,\n' +
+2025-10-27T13:27:07.326289241Z [err]      '        "livemode": false,\n' +
+2025-10-27T13:27:07.326297193Z [err]      '        "metadata": {},\n' +
+2025-10-27T13:27:07.326305050Z [err]      '        "meter": null,\n' +
+2025-10-27T13:27:07.326313187Z [err]      '        "nickname": null,\n' +
+2025-10-27T13:27:07.326321821Z [err]      '        "product": "prod_TJHOkG1Mc2Kfju",\n' +
+2025-10-27T13:27:07.326331101Z [err]      '        "tiers_mode": null,\n' +
+2025-10-27T13:27:07.326466533Z [err]      '        "transform_usage": null,\n' +
+2025-10-27T13:27:07.334780056Z [err]      '        "trial_period_days": null,\n' +
+2025-10-27T13:27:07.334787490Z [err]      '        "usage_type": "licensed"\n' +
+2025-10-27T13:27:07.334795794Z [err]      '      },\n' +
+2025-10-27T13:27:07.334802929Z [err]      '      "quantity": 1,\n' +
+2025-10-27T13:27:07.334810068Z [err]      '      "schedule": null,\n' +
+2025-10-27T13:27:07.334817411Z [err]      '      "start_date": 1761571617,\n' +
+2025-10-27T13:27:07.334824224Z [err]      '      "status": "active",\n' +
+2025-10-27T13:27:07.334829829Z [err]      '      "test_clock": null,\n' +
+2025-10-27T13:27:07.334836028Z [err]      '      "transfer_data": null,\n' +
+2025-10-27T13:27:07.334843600Z [err]      '      "trial_end": null,\n' +
+2025-10-27T13:27:07.334849444Z [err]      '      "trial_settings": {\n' +
+2025-10-27T13:27:07.334858036Z [err]      '        "end_behavior": {\n' +
+2025-10-27T13:27:07.334863884Z [err]      '          "missing_payment_method": "create_invoice"\n' +
+2025-10-27T13:27:07.334868381Z [err]      '        }\n' +
+2025-10-27T13:27:07.334874318Z [err]      '      },\n' +
+2025-10-27T13:27:07.334879505Z [err]      '      "trial_start": null\n' +
+2025-10-27T13:27:07.334884546Z [err]      '    },\n' +
+2025-10-27T13:27:07.334892217Z [err]      '    "previous_attributes": {\n' +
+2025-10-27T13:27:07.334898248Z [err]      '      "default_payment_method": null,\n' +
+2025-10-27T13:27:07.334904338Z [err]      '      "status": "incomplete"\n' +
+2025-10-27T13:27:07.334910770Z [err]      '    }\n' +
+2025-10-27T13:27:07.334917687Z [err]      '  },\n' +
+2025-10-27T13:27:07.334924316Z [err]      '  "livemode": false,\n' +
+2025-10-27T13:27:07.334930566Z [err]      '  "pending_webhooks": 3,\n' +
+2025-10-27T13:27:07.334936693Z [err]      '  "request": {\n' +
+2025-10-27T13:27:07.334943518Z [err]      '    "id": null,\n' +
+2025-10-27T13:27:07.334949574Z [err]      '    "idempotency_key": "92fda32f-6b50-4b7a-9872-2ae9d9777733"\n' +
+2025-10-27T13:27:07.343061650Z [err]      '  },\n' +
+2025-10-27T13:27:07.343070416Z [err]      '  "type": "customer.subscription.updated"\n' +
+2025-10-27T13:27:07.343079993Z [err]      '}'
+2025-10-27T13:27:07.343088459Z [err]  }
+2025-10-27T13:27:13.462125126Z [inf]  [Middleware] Processing request for path: /dashboard/subscription/success
+2025-10-27T13:27:13.462132669Z [inf]  [Middleware] Path: /dashboard/subscription/success, Public: false, Admin: false
+2025-10-27T13:27:13.462140649Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:13.462149108Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:13.462158213Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:13.462165141Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:13.462172590Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:13.462181580Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:13.462188496Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:13.462196073Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:13.462203770Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:12.955Z
+2025-10-27T13:27:13.462211554Z [inf]  [Middleware] Access granted to /dashboard/subscription/success
+2025-10-27T13:27:14.444077913Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Regular.ttf
+2025-10-27T13:27:14.444083201Z [inf]  [Middleware] Path: /fonts/Poppins-Regular.ttf, Public: false, Admin: false
+2025-10-27T13:27:14.444087740Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.444096822Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.444103364Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:14.444109424Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:14.444117360Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:14.444125879Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:14.444133821Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:14.444141672Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.444147584Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:13.512Z
+2025-10-27T13:27:14.444154820Z [inf]  [Middleware] Access granted to /fonts/Poppins-Regular.ttf
+2025-10-27T13:27:14.444160593Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Bold.ttf
+2025-10-27T13:27:14.444165912Z [inf]  [Middleware] Path: /fonts/Poppins-Bold.ttf, Public: false, Admin: false
+2025-10-27T13:27:14.444170996Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.444177855Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.444183581Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:14.444190080Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:14.444198391Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:14.451836946Z [inf]  [Middleware] Access granted to /fonts/Poppins-Bold.ttf
+2025-10-27T13:27:14.451845906Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.451852077Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.451858129Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:14.452252824Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T13:27:14.452259500Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T13:27:14.452265525Z [inf]  Ensuring branding settings exist in database
+2025-10-27T13:27:14.452276083Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T13:27:14.452282963Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.452288456Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.452294142Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:14.452299451Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:14.452304829Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:14.452313963Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:14.452319586Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:13.785Z
+2025-10-27T13:27:17.396255990Z [inf]  [Middleware] Processing request for path: /dashboard/subscription
+2025-10-27T13:27:17.396262675Z [inf]  [Middleware] Path: /dashboard/subscription, Public: false, Admin: false
+2025-10-27T13:27:17.396268837Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:17.396274607Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:17.396280911Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:17.396287215Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:17.396294975Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:17.396301732Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:17.396308313Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:17.396314284Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:17.396324598Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:17.315Z
+2025-10-27T13:27:17.396331452Z [inf]  [Middleware] Access granted to /dashboard/subscription
+2025-10-27T13:27:18.249004813Z [inf]  
+2025-10-27T13:27:18.249017876Z [inf]  
+2025-10-27T13:27:18.249028244Z [inf]  ========================================
+2025-10-27T13:27:18.249038496Z [inf]  ==== STRIPE WEBHOOK RECEIVED [webhook_1761571637849_6aokve7js] ====
+2025-10-27T13:27:18.249070446Z [inf]  ========================================
+2025-10-27T13:27:18.249078933Z [inf]  [webhook_1761571637849_6aokve7js] Timestamp: 2025-10-27T13:27:17.850Z
+2025-10-27T13:27:18.249086001Z [inf]  [webhook_1761571637849_6aokve7js] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T13:27:18.249092651Z [inf]  [webhook_1761571637849_6aokve7js] Body length: 3813
+2025-10-27T13:27:18.249098147Z [inf]  [webhook_1761571637849_6aokve7js] Has signature: true
+2025-10-27T13:27:18.249103624Z [inf]  [webhook_1761571637849_6aokve7js] Signature preview: t=1761571637,v1=b2757471dd50f87bc5947b2ad5e8616b8c...
+2025-10-27T13:27:18.249108032Z [inf]  [webhook_1761571637849_6aokve7js] Initializing Stripe...
+2025-10-27T13:27:18.249300098Z [inf]  [Middleware] Processing request for path: /api/webhooks/stripe
+2025-10-27T13:27:18.249307578Z [inf]  [Middleware] Allowing API route: /api/webhooks/stripe
+2025-10-27T13:27:18.249347165Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T13:27:18.249417641Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T13:27:18.249424700Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T13:27:18.249430343Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T13:27:18.249435235Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T13:27:18.249441217Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T13:27:18.249446370Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T13:27:18.249451167Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T13:27:18.249455863Z [inf]  [webhook_1761571637849_6aokve7js] Webhook secret available: true
+2025-10-27T13:27:18.264549239Z [err]    type: 'StripeSignatureVerificationError',
+2025-10-27T13:27:18.264583544Z [err]      at m (.next/server/app/api/webhooks/stripe/route.js:3:1105) {
+2025-10-27T13:27:18.265611182Z [inf]  [webhook_1761571637849_6aokve7js] Webhook secret preview: whsec_bt...
+2025-10-27T13:27:18.265617235Z [err]  [webhook_1761571637849_6aokve7js] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T13:27:18.265623400Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T13:27:18.265632891Z [err]  
+2025-10-27T13:27:18.265640157Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T13:27:18.265646320Z [err]  
+2025-10-27T13:27:18.265652608Z [err]  [webhook_1761571637849_6aokve7js] Error details: Error: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T13:27:18.265659365Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T13:27:18.265666008Z [err]  
+2025-10-27T13:27:18.265673678Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T13:27:18.265681056Z [err]  
+2025-10-27T13:27:18.265705016Z [err]      at i (.next/server/chunks/4362.js:1:119340)
+2025-10-27T13:27:18.265711336Z [err]      at Object.verifyHeader (.next/server/chunks/4362.js:1:117373)
+2025-10-27T13:27:18.265717964Z [err]      at Object.constructEvent (.next/server/chunks/4362.js:1:116352)
+2025-10-27T13:27:18.270499705Z [err]    raw: [Object],
+2025-10-27T13:27:18.270504262Z [err]    rawType: undefined,
+2025-10-27T13:27:18.270509600Z [err]    code: undefined,
+2025-10-27T13:27:18.270515012Z [err]    doc_url: undefined,
+2025-10-27T13:27:18.270520895Z [err]    param: undefined,
+2025-10-27T13:27:18.270525286Z [err]    detail: undefined,
+2025-10-27T13:27:18.270531363Z [err]    headers: undefined,
+2025-10-27T13:27:18.270537085Z [err]    requestId: undefined,
+2025-10-27T13:27:18.270542929Z [err]    statusCode: undefined,
+2025-10-27T13:27:18.270547629Z [err]    userMessage: undefined,
+2025-10-27T13:27:18.270552790Z [err]    charge: undefined,
+2025-10-27T13:27:18.270557358Z [err]    decline_code: undefined,
+2025-10-27T13:27:18.270804508Z [err]    payment_intent: undefined,
+2025-10-27T13:27:18.270811866Z [err]    payment_method: undefined,
+2025-10-27T13:27:18.270820139Z [err]    payment_method_type: undefined,
+2025-10-27T13:27:18.270828599Z [err]    setup_intent: undefined,
+2025-10-27T13:27:18.270835710Z [err]    source: undefined,
+2025-10-27T13:27:18.270842126Z [err]    header: 't=1761571637,v1=b2757471dd50f87bc5947b2ad5e8616b8c601a0ec02a642764157532c55e30e1,v0=eb9c038980976ee367d16ca539be053b7ee608edbae3bb1ab15a85d0d546011e',
+2025-10-27T13:27:18.270849132Z [err]    payload: '{\n' +
+2025-10-27T13:27:18.270856093Z [err]      '  "id": "evt_3SMqRpLpr19IWOlR0RuYbz3U",\n' +
+2025-10-27T13:27:18.270862692Z [err]      '  "object": "event",\n' +
+2025-10-27T13:27:18.270872862Z [err]      '  "api_version": "2024-04-10",\n' +
+2025-10-27T13:27:18.270879381Z [err]      '  "created": 1761571619,\n' +
+2025-10-27T13:27:18.270885540Z [err]      '  "data": {\n' +
+2025-10-27T13:27:18.270893412Z [err]      '    "object": {\n' +
+2025-10-27T13:27:18.270900098Z [err]      '      "id": "ch_3SMqRpLpr19IWOlR0j3BQp6u",\n' +
+2025-10-27T13:27:18.270907611Z [err]      '      "object": "charge",\n' +
+2025-10-27T13:27:18.281568103Z [err]      '      "captured": true,\n' +
+2025-10-27T13:27:18.281576043Z [err]      '      "created": 1761571618,\n' +
+2025-10-27T13:27:18.281582668Z [err]      '      "currency": "usd",\n' +
+2025-10-27T13:27:18.281798965Z [err]      '      "amount": 1000,\n' +
+2025-10-27T13:27:18.281809834Z [err]      '      "amount_captured": 1000,\n' +
+2025-10-27T13:27:18.281815587Z [err]      '      "amount_refunded": 0,\n' +
+2025-10-27T13:27:18.281822097Z [err]      '      "application": null,\n' +
+2025-10-27T13:27:18.281829414Z [err]      '      "application_fee": null,\n' +
+2025-10-27T13:27:18.281843876Z [err]      '      "application_fee_amount": null,\n' +
+2025-10-27T13:27:18.281852043Z [err]      '      "balance_transaction": "txn_3SMqRpLpr19IWOlR0yGkatH8",\n' +
+2025-10-27T13:27:18.281858920Z [err]      '      "billing_details": {\n' +
+2025-10-27T13:27:18.281865520Z [err]      '        "address": {\n' +
+2025-10-27T13:27:18.281872443Z [err]      '          "city": null,\n' +
+2025-10-27T13:27:18.281884690Z [err]      '          "country": "PK",\n' +
+2025-10-27T13:27:18.281893412Z [err]      '          "line2": null,\n' +
+2025-10-27T13:27:18.281893812Z [err]      '          "line1": null,\n' +
+2025-10-27T13:27:18.281904187Z [err]      '          "postal_code": null,\n' +
+2025-10-27T13:27:18.281910789Z [err]      '          "state": null\n' +
+2025-10-27T13:27:18.281916694Z [err]      '        },\n' +
+2025-10-27T13:27:18.281922735Z [err]      '        "email": "thezetasoft@gmail.com",\n' +
+2025-10-27T13:27:18.281928563Z [err]      '        "name": "AZEEM USHAN",\n' +
+2025-10-27T13:27:18.281934264Z [err]      '        "phone": null,\n' +
+2025-10-27T13:27:18.281939884Z [err]      '        "tax_id": null\n' +
+2025-10-27T13:27:18.281945956Z [err]      '      },\n' +
+2025-10-27T13:27:18.281952157Z [err]      '      "calculated_statement_descriptor": "WWW.EDITUR.AI",\n' +
+2025-10-27T13:27:18.289605666Z [err]      '      "metadata": {},\n' +
+2025-10-27T13:27:18.289618503Z [err]      '      "on_behalf_of": null,\n' +
+2025-10-27T13:27:18.289626728Z [err]      '      "order": null,\n' +
+2025-10-27T13:27:18.289635489Z [err]      '      "outcome": {\n' +
+2025-10-27T13:27:18.289643106Z [err]      '        "advice_code": null,\n' +
+2025-10-27T13:27:18.289651162Z [err]      '        "network_advice_code": null,\n' +
+2025-10-27T13:27:18.289671862Z [err]      '        "network_decline_code": null,\n' +
+2025-10-27T13:27:18.289682070Z [err]      '        "network_status": "approved_by_network",\n' +
+2025-10-27T13:27:18.289689889Z [err]      '        "reason": null,\n' +
+2025-10-27T13:27:18.289699509Z [err]      '        "risk_level": "normal",\n' +
+2025-10-27T13:27:18.289706208Z [err]      '        "risk_score": 40,\n' +
+2025-10-27T13:27:18.289713079Z [err]      '        "seller_message": "Payment complete.",\n' +
+2025-10-27T13:27:18.289719400Z [err]      '        "type": "authorized"\n' +
+2025-10-27T13:27:18.289820884Z [err]      '      "customer": "cus_TJTO9Wijnni1T1",\n' +
+2025-10-27T13:27:18.289826992Z [err]      '      "description": "Subscription creation",\n' +
+2025-10-27T13:27:18.289833787Z [err]      '      "destination": null,\n' +
+2025-10-27T13:27:18.289840667Z [err]      '      "dispute": null,\n' +
+2025-10-27T13:27:18.289848867Z [err]      '      "disputed": false,\n' +
+2025-10-27T13:27:18.289854924Z [err]      '      "failure_balance_transaction": null,\n' +
+2025-10-27T13:27:18.289861103Z [err]      '      "failure_code": null,\n' +
+2025-10-27T13:27:18.289867472Z [err]      '      "failure_message": null,\n' +
+2025-10-27T13:27:18.289874963Z [err]      '      "fraud_details": {},\n' +
+2025-10-27T13:27:18.289881048Z [err]      '      "invoice": "in_1SMqRpLpr19IWOlRWQRdTcRV",\n' +
+2025-10-27T13:27:18.289889361Z [err]      '      "livemode": false,\n' +
+2025-10-27T13:27:18.295654021Z [err]      '      },\n' +
+2025-10-27T13:27:18.295660315Z [err]      '      "paid": true,\n' +
+2025-10-27T13:27:18.295666603Z [err]      '      "payment_intent": "pi_3SMqRpLpr19IWOlR0OeK2icN",\n' +
+2025-10-27T13:27:18.295673485Z [err]      '      "payment_method": "pm_1SMqRoLpr19IWOlRLTByCV5X",\n' +
+2025-10-27T13:27:18.295679368Z [err]      '      "payment_method_details": {\n' +
+2025-10-27T13:27:18.295685268Z [err]      '        "card": {\n' +
+2025-10-27T13:27:18.295693712Z [err]      '          "amount_authorized": 1000,\n' +
+2025-10-27T13:27:18.295699373Z [err]      '          "authorization_code": "672659",\n' +
+2025-10-27T13:27:18.295705661Z [err]      '          "brand": "visa",\n' +
+2025-10-27T13:27:18.295710860Z [err]      '          "checks": {\n' +
+2025-10-27T13:27:18.295716776Z [err]      '            "address_line1_check": null,\n' +
+2025-10-27T13:27:18.295722091Z [err]      '            "address_postal_code_check": null,\n' +
+2025-10-27T13:27:18.295728601Z [err]      '            "cvc_check": "pass"\n' +
+2025-10-27T13:27:18.295734027Z [err]      '          },\n' +
+2025-10-27T13:27:18.295740732Z [err]      '          "country": "US",\n' +
+2025-10-27T13:27:18.295746955Z [err]      '          "exp_month": 9,\n' +
+2025-10-27T13:27:18.295754671Z [err]      '          "exp_year": 2028,\n' +
+2025-10-27T13:27:18.295760266Z [err]      '          "extended_authorization": {\n' +
+2025-10-27T13:27:18.295765963Z [err]      '            "status": "disabled"\n' +
+2025-10-27T13:27:18.303015065Z [err]      '          },\n' +
+2025-10-27T13:27:18.303028192Z [err]      '          "fingerprint": "kG2c9xQqSG7SRClT",\n' +
+2025-10-27T13:27:18.303036554Z [err]      '          "funding": "credit",\n' +
+2025-10-27T13:27:18.303042473Z [err]      '          "incremental_authorization": {\n' +
+2025-10-27T13:27:18.303050540Z [err]      '            "status": "unavailable"\n' +
+2025-10-27T13:27:18.308107829Z [err]      '            "status": "unavailable"\n' +
+2025-10-27T13:27:18.308111987Z [err]      '          },\n' +
+2025-10-27T13:27:18.308120372Z [err]      '          },\n' +
+2025-10-27T13:27:18.308125684Z [err]      '          "installments": null,\n' +
+2025-10-27T13:27:18.308128917Z [err]      '          "regulated_status": "unregulated",\n' +
+2025-10-27T13:27:18.308132762Z [err]      '          "last4": "4242",\n' +
+2025-10-27T13:27:18.308139647Z [err]      '          "mandate": null,\n' +
+2025-10-27T13:27:18.308141602Z [err]      '          "three_d_secure": null,\n' +
+2025-10-27T13:27:18.308158125Z [err]      '          "multicapture": {\n' +
+2025-10-27T13:27:18.308164815Z [err]      '            "status": "unavailable"\n' +
+2025-10-27T13:27:18.308170623Z [err]      '          },\n' +
+2025-10-27T13:27:18.308176993Z [err]      '          "network": "visa",\n' +
+2025-10-27T13:27:18.308182655Z [err]      '          "network_token": {\n' +
+2025-10-27T13:27:18.308192548Z [err]      '            "used": false\n' +
+2025-10-27T13:27:18.308198431Z [err]      '          },\n' +
+2025-10-27T13:27:18.308204137Z [err]      '          "network_transaction_id": "107715099571208",\n' +
+2025-10-27T13:27:18.308210181Z [err]      '          "overcapture": {\n' +
+2025-10-27T13:27:18.308215645Z [err]      '            "maximum_amount_capturable": 1000,\n' +
+2025-10-27T13:27:18.309696364Z [err]      '          "wallet": null\n' +
+2025-10-27T13:27:18.309706828Z [err]      '        },\n' +
+2025-10-27T13:27:18.309716099Z [err]      '        "type": "card"\n' +
+2025-10-27T13:27:18.309740974Z [err]      '      },\n' +
+2025-10-27T13:27:18.309749672Z [err]      '      "radar_options": {},\n' +
+2025-10-27T13:27:18.309756837Z [err]      '      "receipt_email": null,\n' +
+2025-10-27T13:27:18.309764150Z [err]      '      "receipt_number": null,\n' +
+2025-10-27T13:27:18.309770188Z [err]      '      "receipt_url": "https://pay.stripe.com/receipts/invoices/CAcaFwoVYWNjdF8xUE1HQ1ZMcHIxOUlXT2xSKKTm_ccGMgZfQavswzM6LBY-f3EvMjmJ5YbfniFwhuZvoxWn6oz3PoN67st9x7kDN2K7UFcYlAPvMLcq?s=ap",\n' +
+2025-10-27T13:27:18.315877949Z [err]      '}'
+2025-10-27T13:27:18.315891962Z [err]  }
+2025-10-27T13:27:18.315893011Z [err]      '      "transfer_group": null\n' +
+2025-10-27T13:27:18.315902039Z [inf]  [Middleware] Processing request for path: /api/admin/navbar-features
+2025-10-27T13:27:18.315908705Z [inf]  [Middleware] Path: /api/admin/navbar-features, Public: false, Admin: false
+2025-10-27T13:27:18.315914500Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.315921545Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.315928905Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:18.316001948Z [err]      '    }\n' +
+2025-10-27T13:27:18.316011113Z [err]      '  },\n' +
+2025-10-27T13:27:18.316020413Z [err]      '  "livemode": false,\n' +
+2025-10-27T13:27:18.316023448Z [err]      '      "refunded": false,\n' +
+2025-10-27T13:27:18.316030185Z [err]      '  "pending_webhooks": 1,\n' +
+2025-10-27T13:27:18.316032481Z [err]      '      "review": null,\n' +
+2025-10-27T13:27:18.316042202Z [err]      '      "shipping": null,\n' +
+2025-10-27T13:27:18.316042500Z [err]      '  "request": {\n' +
+2025-10-27T13:27:18.316054204Z [err]      '      "source": null,\n' +
+2025-10-27T13:27:18.316054885Z [err]      '    "id": null,\n' +
+2025-10-27T13:27:18.316064323Z [err]      '      "source_transfer": null,\n' +
+2025-10-27T13:27:18.316064725Z [err]      '    "idempotency_key": "92fda32f-6b50-4b7a-9872-2ae9d9777733"\n' +
+2025-10-27T13:27:18.316073913Z [err]      '  },\n' +
+2025-10-27T13:27:18.316074565Z [err]      '      "statement_descriptor": null,\n' +
+2025-10-27T13:27:18.316083153Z [err]      '  "type": "charge.succeeded"\n' +
+2025-10-27T13:27:18.316084316Z [err]      '      "statement_descriptor_suffix": null,\n' +
+2025-10-27T13:27:18.316092684Z [err]      '      "status": "succeeded",\n' +
+2025-10-27T13:27:18.316099359Z [err]      '      "transfer_data": null,\n' +
+2025-10-27T13:27:18.328122562Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.328176878Z [inf]  [Middleware] Access granted to /api/admin/navbar-features
+2025-10-27T13:27:18.328185716Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T13:27:18.328190517Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T13:27:18.328199908Z [inf]  [Middleware] Processing request for path: /api/user/credits
+2025-10-27T13:27:18.328218838Z [inf]  [Middleware] Allowing API route: /api/user/credits
+2025-10-27T13:27:18.328221348Z [inf]  [Middleware] Processing request for path: /dashboard/home
+2025-10-27T13:27:18.328227338Z [inf]  [Middleware] Path: /dashboard/home, Public: false, Admin: false
+2025-10-27T13:27:18.328229679Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.328236419Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.328241986Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:18.328252134Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:18.328255136Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:18.328255184Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.328264503Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:18.328273370Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:17.888Z
+2025-10-27T13:27:18.328278302Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.328292036Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:18.330726574Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:18.330741576Z [inf]  [Middleware] Processing request for path: /dashboard/subscription
+2025-10-27T13:27:18.340808028Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:18.340879294Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:18.340892163Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.340892882Z [inf]  [Middleware] Path: /dashboard/subscription, Public: false, Admin: false
+2025-10-27T13:27:18.340901954Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.340902762Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.340910382Z [inf]  [Middleware] Processing request for path: /dashboard/help
+2025-10-27T13:27:18.340913447Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:18.340917520Z [inf]  [Middleware] Path: /dashboard/help, Public: false, Admin: false
+2025-10-27T13:27:18.340924668Z [inf]  GET credits API called for user: thezetasoft@gmail.com
+2025-10-27T13:27:18.340926526Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:18.340930954Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T13:27:18.340938175Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:18.340938318Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.340947009Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.340950479Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.340954920Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.340959862Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:18.346416760Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.346422833Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:18.346429515Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:18.346437992Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:18.346444598Z [inf]  [Middleware] Processing request for path: /api/webhooks/stripe
+2025-10-27T13:27:18.346451002Z [inf]  [Middleware] Allowing API route: /api/webhooks/stripe
+2025-10-27T13:27:18.346457880Z [inf]  
+2025-10-27T13:27:18.346463341Z [inf]  
+2025-10-27T13:27:18.346469783Z [inf]  ========================================
+2025-10-27T13:27:18.346481101Z [inf]  ==== STRIPE WEBHOOK RECEIVED [webhook_1761571638203_vplykukn4] ====
+2025-10-27T13:27:18.348178989Z [inf]  ========================================
+2025-10-27T13:27:18.348196182Z [inf]  [webhook_1761571638203_vplykukn4] Timestamp: 2025-10-27T13:27:18.204Z
+2025-10-27T13:27:18.348204007Z [inf]  [webhook_1761571638203_vplykukn4] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T13:27:18.348211446Z [inf]  [webhook_1761571638203_vplykukn4] Body length: 4104
+2025-10-27T13:27:18.348219355Z [inf]  [webhook_1761571638203_vplykukn4] Has signature: true
+2025-10-27T13:27:18.348226017Z [inf]  [webhook_1761571638203_vplykukn4] Signature preview: t=1761571637,v1=0ef9ad47cc36f12540b05737fb47e1ddb5...
+2025-10-27T13:27:18.348236076Z [inf]  [webhook_1761571638203_vplykukn4] Initializing Stripe...
+2025-10-27T13:27:18.348243213Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T13:27:18.348249705Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T13:27:18.348256573Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:18.356321628Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:18.356330135Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.356336683Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:18.191Z
+2025-10-27T13:27:18.356344674Z [inf]  [Middleware] Access granted to /dashboard/home
+2025-10-27T13:27:18.356352211Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:18.356360349Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:18.356369992Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.356379701Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:18.191Z
+2025-10-27T13:27:18.356386900Z [inf]  [Middleware] Access granted to /dashboard/subscription
+2025-10-27T13:27:18.356395999Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T13:27:18.356405989Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T13:27:18.356417288Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T13:27:18.356423536Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T13:27:18.356432517Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T13:27:18.356439141Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T13:27:18.356446705Z [inf]  [webhook_1761571638203_vplykukn4] Webhook secret available: true
+2025-10-27T13:27:18.356454673Z [inf]  [webhook_1761571638203_vplykukn4] Webhook secret preview: whsec_bt...
+2025-10-27T13:27:18.356461749Z [err]  [webhook_1761571638203_vplykukn4] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T13:27:18.356468209Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T13:27:18.363984838Z [err]  
+2025-10-27T13:27:18.363992112Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T13:27:18.363998879Z [err]  
+2025-10-27T13:27:18.364005436Z [err]  [webhook_1761571638203_vplykukn4] Error details: Error: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T13:27:18.364012661Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T13:27:18.364018818Z [err]  
+2025-10-27T13:27:18.364025813Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T13:27:18.364032289Z [err]  
+2025-10-27T13:27:18.364038769Z [err]      at i (.next/server/chunks/4362.js:1:119340)
+2025-10-27T13:27:18.365525233Z [err]      at Object.verifyHeader (.next/server/chunks/4362.js:1:117373)
+2025-10-27T13:27:18.365534397Z [err]      at Object.constructEvent (.next/server/chunks/4362.js:1:116352)
+2025-10-27T13:27:18.365540565Z [err]      at m (.next/server/app/api/webhooks/stripe/route.js:3:1105) {
+2025-10-27T13:27:18.365547357Z [err]    type: 'StripeSignatureVerificationError',
+2025-10-27T13:27:18.365553044Z [err]    raw: [Object],
+2025-10-27T13:27:18.365558301Z [err]    rawType: undefined,
+2025-10-27T13:27:18.365563511Z [err]    code: undefined,
+2025-10-27T13:27:18.365568852Z [err]    doc_url: undefined,
+2025-10-27T13:27:18.365574657Z [err]    param: undefined,
+2025-10-27T13:27:18.365579738Z [err]    detail: undefined,
+2025-10-27T13:27:18.365585213Z [err]    headers: undefined,
+2025-10-27T13:27:18.365590849Z [err]    requestId: undefined,
+2025-10-27T13:27:18.365595675Z [err]    statusCode: undefined,
+2025-10-27T13:27:18.371990721Z [err]    userMessage: undefined,
+2025-10-27T13:27:18.371996413Z [err]    charge: undefined,
+2025-10-27T13:27:18.372002314Z [err]    decline_code: undefined,
+2025-10-27T13:27:18.372008880Z [err]    payment_intent: undefined,
+2025-10-27T13:27:18.372016332Z [err]    payment_method: undefined,
+2025-10-27T13:27:18.372023889Z [err]    payment_method_type: undefined,
+2025-10-27T13:27:18.372031379Z [err]    setup_intent: undefined,
+2025-10-27T13:27:18.372039367Z [err]    source: undefined,
+2025-10-27T13:27:18.372050763Z [err]    header: 't=1761571637,v1=0ef9ad47cc36f12540b05737fb47e1ddb5daed15251525b4d5d3dedaf8244699,v0=28a0e1d02dabb765343d39fbe774d9a05150e12c25394e06de462f4554d1607a',
+2025-10-27T13:27:18.372056992Z [err]    payload: '{\n' +
+2025-10-27T13:27:18.372063263Z [err]      '  "id": "evt_1SMqRsLpr19IWOlRIujWROHh",\n' +
+2025-10-27T13:27:18.372069515Z [err]      '  "object": "event",\n' +
+2025-10-27T13:27:18.372076293Z [err]      '  "api_version": "2024-04-10",\n' +
+2025-10-27T13:27:18.372086590Z [err]      '  "created": 1761571620,\n' +
+2025-10-27T13:27:18.372092518Z [err]      '  "data": {\n' +
+2025-10-27T13:27:18.372100504Z [err]      '    "object": {\n' +
+2025-10-27T13:27:18.372108192Z [err]      '      "id": "cs_test_a16sJjoNRq21gi0MgnE45XwK5moThjy6j1L6bQymebC7XvgVQwwbXCYTJa",\n' +
+2025-10-27T13:27:18.372115274Z [err]      '      "object": "checkout.session",\n' +
+2025-10-27T13:27:18.372121723Z [err]      '      "adaptive_pricing": {\n' +
+2025-10-27T13:27:18.373490293Z [err]      '        "enabled": false\n' +
+2025-10-27T13:27:18.373496795Z [err]      '      },\n' +
+2025-10-27T13:27:18.373502756Z [err]      '      "after_expiration": null,\n' +
+2025-10-27T13:27:18.373510980Z [err]      '      "allow_promotion_codes": null,\n' +
+2025-10-27T13:27:18.373518802Z [err]      '      "amount_subtotal": 1000,\n' +
+2025-10-27T13:27:18.373524975Z [err]      '      "amount_total": 1000,\n' +
+2025-10-27T13:27:18.378615481Z [err]      '        "provider": null,\n' +
+2025-10-27T13:27:18.378626680Z [err]      '        "status": null\n' +
+2025-10-27T13:27:18.378633005Z [err]      '      },\n' +
+2025-10-27T13:27:18.378640014Z [err]      '      "billing_address_collection": null,\n' +
+2025-10-27T13:27:18.378646795Z [err]      '      "branding_settings": {\n' +
+2025-10-27T13:27:18.378653282Z [err]      '        "background_color": "#ffffff",\n' +
+2025-10-27T13:27:18.378659227Z [err]      '        "border_style": "rounded",\n' +
+2025-10-27T13:27:18.378664864Z [err]      '        "button_color": "#0074d4",\n' +
+2025-10-27T13:27:18.378671286Z [err]      '        "display_name": "Editur AI Media Applications Development \\u0026 Management",\n' +
+2025-10-27T13:27:18.378699541Z [err]      '      "automatic_tax": {\n' +
+2025-10-27T13:27:18.378708689Z [err]      '        "enabled": false,\n' +
+2025-10-27T13:27:18.378716362Z [err]      '        "liability": null,\n' +
+2025-10-27T13:27:18.379050429Z [err]      '      "client_reference_id": null,\n' +
+2025-10-27T13:27:18.379062646Z [err]      '      "client_secret": null,\n' +
+2025-10-27T13:27:18.379073060Z [err]      '      "collected_information": {\n' +
+2025-10-27T13:27:18.379077839Z [err]      '        "font_family": "default",\n' +
+2025-10-27T13:27:18.379084014Z [err]      '        "business_name": null,\n' +
+2025-10-27T13:27:18.379095678Z [err]      '        "icon": null,\n' +
+2025-10-27T13:27:18.379096575Z [err]      '        "individual_name": null,\n' +
+2025-10-27T13:27:18.379106437Z [err]      '        "logo": null\n' +
+2025-10-27T13:27:18.379109103Z [err]      '        "shipping_details": null\n' +
+2025-10-27T13:27:18.379116034Z [err]      '      },\n' +
+2025-10-27T13:27:18.379122448Z [err]      '      },\n' +
+2025-10-27T13:27:18.379125235Z [err]      '      "cancel_url": "https://www.editur.ai/dashboard/pricing",\n' +
+2025-10-27T13:27:18.384574771Z [err]      '      "consent": null,\n' +
+2025-10-27T13:27:18.384584473Z [err]      '      "consent_collection": null,\n' +
+2025-10-27T13:27:18.384590823Z [err]      '      "created": 1761571595,\n' +
+2025-10-27T13:27:18.384597297Z [err]      '      "currency": "usd",\n' +
+2025-10-27T13:27:18.384607103Z [err]      '      "currency_conversion": null,\n' +
+2025-10-27T13:27:18.384614070Z [err]      '      "custom_fields": [],\n' +
+2025-10-27T13:27:18.384621661Z [err]      '      "custom_text": {\n' +
+2025-10-27T13:27:18.384628107Z [err]      '        "after_submit": null,\n' +
+2025-10-27T13:27:18.384634883Z [err]      '        "shipping_address": null,\n' +
+2025-10-27T13:27:18.384642539Z [err]      '        "submit": null,\n' +
+2025-10-27T13:27:18.384650719Z [err]      '        "terms_of_service_acceptance": null\n' +
+2025-10-27T13:27:18.384658209Z [err]      '      },\n' +
+2025-10-27T13:27:18.384663976Z [err]      '      "customer": "cus_TJTO9Wijnni1T1",\n' +
+2025-10-27T13:27:18.384670001Z [err]      '      "customer_creation": "always",\n' +
+2025-10-27T13:27:18.384677053Z [err]      '      "customer_details": {\n' +
+2025-10-27T13:27:18.384683997Z [err]      '        "address": {\n' +
+2025-10-27T13:27:18.384691213Z [err]      '          "city": null,\n' +
+2025-10-27T13:27:18.384698383Z [err]      '          "country": "PK",\n' +
+2025-10-27T13:27:18.384706410Z [err]      '          "line1": null,\n' +
+2025-10-27T13:27:18.384714314Z [err]      '          "line2": null,\n' +
+2025-10-27T13:27:18.384722216Z [err]      '          "postal_code": null,\n' +
+2025-10-27T13:27:18.384730345Z [err]      '          "state": null\n' +
+2025-10-27T13:27:18.384736273Z [err]      '        },\n' +
+2025-10-27T13:27:18.384741772Z [err]      '        "business_name": null,\n' +
+2025-10-27T13:27:18.384748050Z [err]      '        "email": "thezetasoft@gmail.com",\n' +
+2025-10-27T13:27:18.392070672Z [err]      '        "tax_ids": []\n' +
+2025-10-27T13:27:18.392085778Z [err]      '      },\n' +
+2025-10-27T13:27:18.392097174Z [err]      '      "customer_email": "thezetasoft@gmail.com",\n' +
+2025-10-27T13:27:18.392106283Z [err]      '      "discounts": [],\n' +
+2025-10-27T13:27:18.392116229Z [err]      '      "expires_at": 1761657995,\n' +
+2025-10-27T13:27:18.392126261Z [err]      '      "invoice": "in_1SMqRpLpr19IWOlRWQRdTcRV",\n' +
+2025-10-27T13:27:18.392135303Z [err]      '      "invoice_creation": null,\n' +
+2025-10-27T13:27:18.392144775Z [err]      '      "livemode": false,\n' +
+2025-10-27T13:27:18.392155099Z [err]      '      "locale": null,\n' +
+2025-10-27T13:27:18.392167959Z [err]      '      "metadata": {\n' +
+2025-10-27T13:27:18.392177137Z [err]      '        "creditsAllowed": "1000",\n' +
+2025-10-27T13:27:18.392195408Z [err]      '        "userEmail": "thezetasoft@gmail.com",\n' +
+2025-10-27T13:27:18.392204033Z [err]      '        "source": "checkout-api",\n' +
+2025-10-27T13:27:18.392215753Z [err]      '        "individual_name": null,\n' +
+2025-10-27T13:27:18.392216320Z [err]      '        "userName": "zeta soft",\n' +
+2025-10-27T13:27:18.392228961Z [err]      '        "billingCycle": "monthly",\n' +
+2025-10-27T13:27:18.392229272Z [err]      '        "name": "AZEEM USHAN",\n' +
+2025-10-27T13:27:18.392240967Z [err]      '        "phone": null,\n' +
+2025-10-27T13:27:18.392241465Z [err]      '        "userId": "cmgo1r6i60001mr37ohvw7bk4",\n' +
+2025-10-27T13:27:18.392253546Z [err]      '        "planId": "cmgz7zqc90000oy37vlk2o4s3",\n' +
+2025-10-27T13:27:18.392255570Z [err]      '        "tax_exempt": "none",\n' +
+2025-10-27T13:27:18.392263096Z [err]      '        "planName": "basic"\n' +
+2025-10-27T13:27:18.392273801Z [err]      '      },\n' +
+2025-10-27T13:27:18.392284880Z [err]      '      "mode": "subscription",\n' +
+2025-10-27T13:27:18.392293535Z [err]      '      "origin_context": null,\n' +
+2025-10-27T13:27:18.398109849Z [err]      '      "payment_intent": null,\n' +
+2025-10-27T13:27:18.399937025Z [err]      '      "payment_link": null,\n' +
+2025-10-27T13:27:18.399950382Z [err]      '      "payment_method_collection": "always",\n' +
+2025-10-27T13:27:18.399961005Z [err]      '      "payment_method_configuration_details": null,\n' +
+2025-10-27T13:27:18.399969188Z [err]      '      "payment_method_options": {\n' +
+2025-10-27T13:27:18.399977711Z [err]      '        "card": {\n' +
+2025-10-27T13:27:18.399986877Z [err]      '          "request_three_d_secure": "automatic"\n' +
+2025-10-27T13:27:18.399995544Z [err]      '        }\n' +
+2025-10-27T13:27:18.400004472Z [err]      '      },\n' +
+2025-10-27T13:27:18.400013634Z [err]      '      "payment_method_types": [\n' +
+2025-10-27T13:27:18.400023075Z [err]      '        "card"\n' +
+2025-10-27T13:27:18.400031552Z [err]      '      ],\n' +
+2025-10-27T13:27:18.400040574Z [err]      '      "payment_status": "paid",\n' +
+2025-10-27T13:27:18.400049786Z [err]      '      "permissions": null,\n' +
+2025-10-27T13:27:18.400059531Z [err]      '      "phone_number_collection": {\n' +
+2025-10-27T13:27:18.400068930Z [err]      '        "enabled": false\n' +
+2025-10-27T13:27:18.400077401Z [err]      '      },\n' +
+2025-10-27T13:27:18.400086500Z [err]      '      "recovered_from": null,\n' +
+2025-10-27T13:27:18.400096041Z [err]      '      "saved_payment_method_options": {\n' +
+2025-10-27T13:27:18.400105023Z [err]      '        "allow_redisplay_filters": [\n' +
+2025-10-27T13:27:18.400113967Z [err]      '          "always"\n' +
+2025-10-27T13:27:18.400128550Z [err]      '        ],\n' +
+2025-10-27T13:27:18.400139316Z [err]      '        "payment_method_remove": "disabled",\n' +
+2025-10-27T13:27:18.400149230Z [err]      '        "payment_method_save": null\n' +
+2025-10-27T13:27:18.407336038Z [err]      '      },\n' +
+2025-10-27T13:27:18.407351677Z [err]      '      "setup_intent": null,\n' +
+2025-10-27T13:27:18.412754696Z [err]      '      "shipping_address_collection": null,\n' +
+2025-10-27T13:27:18.412762946Z [err]      '      "shipping_cost": null,\n' +
+2025-10-27T13:27:18.412770486Z [err]      '      "shipping_details": null,\n' +
+2025-10-27T13:27:18.412782189Z [err]      '      "shipping_options": [],\n' +
+2025-10-27T13:27:18.412791458Z [err]      '      "status": "complete",\n' +
+2025-10-27T13:27:18.412797146Z [err]      '      "submit_type": null,\n' +
+2025-10-27T13:27:18.412803905Z [err]      '      "subscription": "sub_1SMqRpLpr19IWOlRUpyDf0I0",\n' +
+2025-10-27T13:27:18.412811576Z [err]      '      "success_url": "https://www.editur.ai/dashboard/subscription/success?session_id={CHECKOUT_SESSION_ID}",\n' +
+2025-10-27T13:27:18.412819112Z [err]      '      "total_details": {\n' +
+2025-10-27T13:27:18.412826300Z [err]      '        "amount_discount": 0,\n' +
+2025-10-27T13:27:18.412833197Z [err]      '        "amount_shipping": 0,\n' +
+2025-10-27T13:27:18.412840808Z [err]      '        "amount_tax": 0\n' +
+2025-10-27T13:27:18.412847649Z [err]      '      },\n' +
+2025-10-27T13:27:18.412854830Z [err]      '      "ui_mode": "hosted",\n' +
+2025-10-27T13:27:18.412861522Z [err]      '      "url": null,\n' +
+2025-10-27T13:27:18.412868535Z [err]      '      "wallet_options": null\n' +
+2025-10-27T13:27:18.412875746Z [err]      '    }\n' +
+2025-10-27T13:27:18.412882615Z [err]      '  },\n' +
+2025-10-27T13:27:18.412891546Z [err]      '  "livemode": false,\n' +
+2025-10-27T13:27:18.412897929Z [err]      '  "pending_webhooks": 1,\n' +
+2025-10-27T13:27:18.412904634Z [err]      '  "request": {\n' +
+2025-10-27T13:27:18.412911099Z [err]      '    "id": null,\n' +
+2025-10-27T13:27:18.412917030Z [err]      '    "idempotency_key": null\n' +
+2025-10-27T13:27:18.412923937Z [err]      '  },\n' +
+2025-10-27T13:27:18.412930170Z [err]      '  "type": "checkout.session.completed"\n' +
+2025-10-27T13:27:18.418567870Z [err]      '}'
+2025-10-27T13:27:18.418573643Z [err]  }
+2025-10-27T13:27:18.418578759Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:18.418586280Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:18.418591768Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:18.418598111Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:18.194Z
+2025-10-27T13:27:18.418603495Z [inf]  [Middleware] Access granted to /dashboard/help
+2025-10-27T13:27:19.063003418Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T13:27:19.063009782Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T13:27:19.063014996Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:19.063020346Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:19.063027102Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:19.063037377Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:19.063048009Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T13:27:19.063055749Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:19.063061988Z [inf]  [Middleware] Processing request for path: /dashboard/pricing
+2025-10-27T13:27:19.063069522Z [inf]  [Middleware] Path: /dashboard/pricing, Public: false, Admin: false
+2025-10-27T13:27:19.063076809Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:19.063083516Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:19.063088869Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:19.063094620Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T13:27:19.063101157Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T13:27:19.063107413Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T13:27:19.063114531Z [inf]  [Middleware] User role: USER
+2025-10-27T13:27:19.063120218Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:19.063125650Z [inf]  [Middleware] Session expiry: 2025-11-26T13:27:18.673Z
+2025-10-27T13:27:19.063130901Z [inf]  [Middleware] Access granted to /dashboard/pricing
+2025-10-27T13:27:27.292239126Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T13:27:27.292245404Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T13:27:27.292253200Z [inf]  Ensuring branding settings exist in database
+2025-10-27T13:27:27.292266702Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T13:27:27.292274859Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.292281878Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.292287626Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:27.292293531Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T13:27:27.292299296Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T13:27:27.292308495Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.292314213Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.292318508Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:27.292323366Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.292328007Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.292332817Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:27.292337407Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.292342560Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T13:27:27.292347052Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.478421434Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T13:27:27.479985683Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T13:27:27.483917390Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.483922003Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.483926946Z [inf]  Session - assigned user role: USER
+2025-10-27T13:27:27.495685355Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:27:27.495691251Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T13:27:27.495699284Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133190171Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T13:28:28.133197284Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T13:28:28.133203601Z [inf]  Ensuring branding settings exist in database
+2025-10-27T13:28:28.133209139Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T13:28:28.133216462Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133224854Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133234716Z [inf]  Session - assigned user role: USER
+2025-10-27T13:28:28.133241711Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T13:28:28.133259154Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T13:28:28.133266289Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133275867Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133282930Z [inf]  Session - assigned user role: USER
+2025-10-27T13:28:28.133293644Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133300691Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133306486Z [inf]  Session - assigned user role: USER
+2025-10-27T13:28:28.133322304Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:28.133328313Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T13:28:28.133333992Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:29.233614858Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:29.233631202Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T13:28:29.233640665Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:29.233867407Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:29.233876828Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T13:28:29.233884993Z [inf]  Session - assigned user role: USER
+2025-10-27T13:28:29.234104081Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T13:28:29.234111881Z [inf]  [Middleware] Allowing API route: /api/user/subscription
