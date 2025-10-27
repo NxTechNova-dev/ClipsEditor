@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { db } from '@/lib/db';
 import { stripe as stripeClient, webhookSecret, initializeStripe, ensureStripe } from '@/lib/stripe';
@@ -11,9 +12,13 @@ let stripe: Stripe;
 
 export async function POST(req: Request) {
   const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  console.log(`\n\n==== STRIPE WEBHOOK AT /api/webhooks/stripe [${requestId}] ====`);
+  console.log(`\n\n========================================`);
+  console.log(`==== STRIPE WEBHOOK RECEIVED [${requestId}] ====`);
+  console.log(`========================================`);
   console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
   console.log(`[${requestId}] Request URL: ${req.url}`);
+  console.log(`[${requestId}] Method: ${req.method}`);
+  console.log(`[${requestId}] Headers:`, Object.fromEntries(req.headers.entries()));
   
   try {
     console.log(`[${requestId}] Initializing Stripe...`);
