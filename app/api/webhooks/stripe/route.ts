@@ -6,8 +6,10 @@ import { stripe as stripeClient, webhookSecret, initializeStripe, ensureStripe }
 import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscription-direct';
 import { Role } from '@/lib/constants';
 
+// Force dynamic rendering and disable static optimization
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 let stripe: Stripe;
 
@@ -47,6 +49,11 @@ export async function POST(req: Request) {
 
     console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
     console.log(`[${requestId}] Webhook secret preview:`, webhookSecret?.substring(0, 15) + '...');
+    
+    // Debug: Log first 200 chars of body to verify it's JSON
+    console.log(`[${requestId}] Body preview (first 200 chars):`, body.substring(0, 200));
+    console.log(`[${requestId}] Body type:`, typeof body);
+    console.log(`[${requestId}] Body encoding check - starts with {:`, body.trim().startsWith('{'));
     
     if (!webhookSecret) {
       console.error(`[${requestId}] CRITICAL: No webhook secret!`);
