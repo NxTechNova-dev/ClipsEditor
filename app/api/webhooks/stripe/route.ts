@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { headers } from 'next/headers';
 import Stripe from 'stripe';
-import { createHmac } from 'crypto';
 import { db } from '@/lib/db';
 import { webhookSecret, initializeStripe, ensureStripe } from '@/lib/stripe';
 import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscription-direct';
@@ -16,17 +17,17 @@ export async function POST(req: Request) {
   const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   
   try {
-    // Read raw body bytes immediately to preserve Stripe signature integrity
-    const rawBody = await req.arrayBuffer();
-    const bodyBuffer = Buffer.from(rawBody);
-    const signature = req.headers.get('stripe-signature');
+    // CRITICAL: Read body and headers FIRST before any async operations
+    const body = await req.text();
+    const headersList = await headers();
+    const signature = headersList.get('stripe-signature');
     
     console.log(`\n\n========================================`);
     console.log(`==== STRIPE WEBHOOK RECEIVED [${requestId}] ====`);
     console.log(`========================================`);
     console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
     console.log(`[${requestId}] Request URL: ${req.url}`);
-    console.log(`[${requestId}] Body length:`, bodyBuffer.byteLength);
+    console.log(`[${requestId}] Body length:`, body.length);
     console.log(`[${requestId}] Has signature:`, !!signature);
     console.log(`[${requestId}] Signature preview:`, signature?.substring(0, 50) + '...');
     
@@ -59,40 +60,11 @@ export async function POST(req: Request) {
 
     try {
       // Stripe requires the exact raw body bytes for signature verification
-      event = stripe.webhooks.constructEvent(bodyBuffer, signature, secret, 300);
+      event = stripe.webhooks.constructEvent(body, signature, secret, 300);
       console.log(`[${requestId}] ✓ Signature verified`);
       console.log(`[${requestId}] Event type:`, event.type);
     } catch (error: any) {
       console.error(`[${requestId}] ✗ Signature verification failed:`, error.message);
-      
-      const bodyString = bodyBuffer.toString('utf8');
-      console.error(`[${requestId}] Body start:`, bodyString.substring(0, 100));
-      console.error(`[${requestId}] Body end:`, bodyString.substring(bodyString.length - 100));
-      console.error(`[${requestId}] Body has \\r\\n:`, bodyString.includes('\r\n'));
-      console.error(`[${requestId}] Body has \\n:`, bodyString.includes('\n'));
-
-      try {
-        const segments = signature?.split(',') ?? [];
-        const timestampSegment = segments.find((part) => part.trim().startsWith('t='));
-        const v1Segment = segments.find((part) => part.trim().startsWith('v1='));
-
-        if (timestampSegment && v1Segment) {
-          const timestamp = timestampSegment.split('=')[1];
-          const providedV1 = v1Segment.split('=')[1];
-          const payloadToSign = `${timestamp}.${bodyString}`;
-          const computedV1 = createHmac('sha256', secret).update(payloadToSign).digest('hex');
-
-          console.error(`[${requestId}] Signature timestamp: ${timestamp}`);
-          console.error(`[${requestId}] Provided v1 signature: ${providedV1}`);
-          console.error(`[${requestId}] Locally computed v1: ${computedV1}`);
-          console.error(`[${requestId}] Signatures match:`, computedV1 === providedV1);
-        } else {
-          console.error(`[${requestId}] Unable to parse stripe-signature header for diagnostics.`);
-        }
-      } catch (diagnosticsError) {
-        console.error(`[${requestId}] Failed to compute diagnostic HMAC:`, diagnosticsError);
-      }
-      
       return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
     }
 

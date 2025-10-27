@@ -1,0 +1,1001 @@
+2025-10-27T14:27:54.051682600Z [inf]  ========================================
+2025-10-27T14:27:54.051693208Z [inf]  [webhook_1761575274048_2tvzf4sqn] Timestamp: 2025-10-27T14:27:54.049Z
+2025-10-27T14:27:54.051699218Z [inf]  [webhook_1761575274048_2tvzf4sqn] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T14:27:54.051705150Z [inf]  [webhook_1761575274048_2tvzf4sqn] Body length: 4104
+2025-10-27T14:27:54.051741771Z [inf]  [webhook_1761575274048_2tvzf4sqn] Has signature: true
+2025-10-27T14:27:54.051749260Z [inf]  [webhook_1761575274048_2tvzf4sqn] Signature preview: t=1761575273,v1=2389c94ac7dfb9735861135b7686737d72...
+2025-10-27T14:27:54.051754821Z [inf]  [webhook_1761575274048_2tvzf4sqn] Initializing Stripe...
+2025-10-27T14:27:54.051764183Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T14:27:54.051770145Z [inf]  [Stripe Init] Env secret key available: true
+2025-10-27T14:27:54.051780784Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T14:27:54.055092028Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T14:27:54.055102790Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T14:27:54.055109488Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T14:27:54.055116217Z [inf]  [Stripe Init] ⚠️ Stripe client initialized with environment secret key (DB empty)
+2025-10-27T14:27:54.055122888Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T14:27:54.055130088Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T14:27:54.055136796Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T14:27:54.058437990Z [inf]  [webhook_1761575274048_2tvzf4sqn] Webhook secret available: true
+2025-10-27T14:27:54.058444378Z [inf]  [webhook_1761575274048_2tvzf4sqn] Webhook secret preview: whsec_bt...
+2025-10-27T14:27:54.058448884Z [err]  [webhook_1761575274048_2tvzf4sqn] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T14:27:54.058453299Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T14:27:54.058457199Z [err]  
+2025-10-27T14:27:54.058461690Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T14:27:54.058465520Z [err]  
+2025-10-27T14:27:54.058470295Z [err]  [webhook_1761575274048_2tvzf4sqn] Body start: {
+2025-10-27T14:27:54.058474372Z [err]    "id": "evt_1SMqRsLpr19IWOlRIujWROHh",
+2025-10-27T14:27:54.058478472Z [err]    "object": "event",
+2025-10-27T14:27:54.058482335Z [err]    "api_version": "2024-04-10",
+2025-10-27T14:27:54.058487170Z [err]    "cre
+2025-10-27T14:27:54.058491313Z [err]  [webhook_1761575274048_2tvzf4sqn] Body end: equest": {
+2025-10-27T14:27:54.058495237Z [err]      "id": null,
+2025-10-27T14:27:54.058499058Z [err]      "idempotency_key": null
+2025-10-27T14:27:54.058502814Z [err]    },
+2025-10-27T14:27:54.058506603Z [err]    "type": "checkout.session.completed"
+2025-10-27T14:27:54.058510744Z [err]  }
+2025-10-27T14:27:54.058515881Z [err]  [webhook_1761575274048_2tvzf4sqn] Body has \r\n: false
+2025-10-27T14:27:54.058519792Z [err]  [webhook_1761575274048_2tvzf4sqn] Body has \n: true
+2025-10-27T14:27:54.058523640Z [err]  [webhook_1761575274048_2tvzf4sqn] Signature timestamp: 1761575273
+2025-10-27T14:27:54.058529119Z [err]  [webhook_1761575274048_2tvzf4sqn] Provided v1 signature: 2389c94ac7dfb9735861135b7686737d723267bdcecedf268b95560ccd5e2c61
+2025-10-27T14:27:54.061805124Z [err]  [webhook_1761575274048_2tvzf4sqn] Locally computed v1: 20c8dd7752246d3d32722a4054ba646bc5b65548e9f8686737fb4629247cd5eb
+2025-10-27T14:27:54.061825772Z [err]  [webhook_1761575274048_2tvzf4sqn] Signatures match: false
+2025-10-27T14:32:46.480466197Z [inf]  [Middleware] Processing request for path: /
+2025-10-27T14:32:46.480478450Z [inf]  [Middleware] Path: /, Public: true, Admin: false
+2025-10-27T14:32:46.480485891Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.480493528Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.480500077Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.480508134Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.480515189Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.480521236Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.480527421Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.480533635Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.480539453Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:38.036Z
+2025-10-27T14:32:46.480545435Z [inf]  [Middleware] Access granted to /
+2025-10-27T14:32:46.480550888Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T14:32:46.480556583Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T14:32:46.480564068Z [inf]  Ensuring branding settings exist in database
+2025-10-27T14:32:46.480569882Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T14:32:46.480575243Z [inf]  [Middleware] Processing request for path: /bg.png
+2025-10-27T14:32:46.480580976Z [inf]  [Middleware] Processing request for path: /logos/google.png
+2025-10-27T14:32:46.480586125Z [inf]  [Middleware] Processing request for path: /logos/greens.png
+2025-10-27T14:32:46.480592560Z [inf]  [Middleware] Processing request for path: /logos/undp.png
+2025-10-27T14:32:46.480604492Z [inf]  [Middleware] Processing request for path: /logos/openai.png
+2025-10-27T14:32:46.485746944Z [inf]  [Middleware] Processing request for path: /logos/elevenLabs.png
+2025-10-27T14:32:46.485759873Z [inf]  [Middleware] Processing request for path: /logos/zetasoft.png
+2025-10-27T14:32:46.485767533Z [inf]  [Middleware] Processing request for path: /edituranimate.mp4
+2025-10-27T14:32:46.485774252Z [err]   ⚠ The "images.domains" configuration is deprecated. Please use "images.remotePatterns" configuration instead.
+2025-10-27T14:32:46.485785601Z [inf]  [Middleware] Processing request for path: /azeeem.jpg
+2025-10-27T14:32:46.485794890Z [inf]  [Middleware] Processing request for path: /branding/logo.png
+2025-10-27T14:32:46.485800495Z [inf]  [Middleware] Processing request for path: /hasnain.jpeg
+2025-10-27T14:32:46.485806468Z [inf]  [Middleware] Processing request for path: /azeem.png
+2025-10-27T14:32:46.485812447Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Regular.ttf
+2025-10-27T14:32:46.485818881Z [inf]  [Middleware] Path: /fonts/Poppins-Regular.ttf, Public: false, Admin: false
+2025-10-27T14:32:46.485823919Z [inf]  [Middleware] Processing request for path: /hasnain.jpeg
+2025-10-27T14:32:46.485829521Z [inf]  [Middleware] Processing request for path: /azeem.png
+2025-10-27T14:32:46.485837752Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Bold.ttf
+2025-10-27T14:32:46.485844519Z [inf]  [Middleware] Path: /fonts/Poppins-Bold.ttf, Public: false, Admin: false
+2025-10-27T14:32:46.485850259Z [inf]  [Middleware] Processing request for path: /azeeem.jpg
+2025-10-27T14:32:46.485856025Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.485864387Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.485871236Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.485877073Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.491950845Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.491962893Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.491972109Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.491983129Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T14:32:46.491989797Z [inf]  [Middleware] Processing request for path: /api
+2025-10-27T14:32:46.491996103Z [inf]  [Middleware] Allowing API route: /api
+2025-10-27T14:32:46.492002091Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.492007682Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.492013648Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.492020401Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.492021909Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:39.318Z
+2025-10-27T14:32:46.492028781Z [inf]  [Middleware] Processing request for path: /api/subscription-plans
+2025-10-27T14:32:46.492029757Z [inf]  [Middleware] Access granted to /fonts/Poppins-Regular.ttf
+2025-10-27T14:32:46.492037233Z [inf]  [Middleware] Allowing API route: /api/subscription-plans
+2025-10-27T14:32:46.492037778Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.492045221Z [inf]  Fetching subscription plans for public access
+2025-10-27T14:32:46.492046080Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.492053894Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.492056285Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T14:32:46.492061931Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.492064845Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T14:32:46.492070789Z [inf]  Ensuring branding settings exist in database
+2025-10-27T14:32:46.496438656Z [inf]  [Middleware] Processing request for path: /pricing
+2025-10-27T14:32:46.496439641Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.496451288Z [inf]  [Middleware] Path: /pricing, Public: true, Admin: false
+2025-10-27T14:32:46.496452380Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.496459107Z [inf]  [Middleware] Processing request for path: /sign-up
+2025-10-27T14:32:46.496466354Z [inf]  [Middleware] Path: /sign-up, Public: true, Admin: false
+2025-10-27T14:32:46.496467652Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.496475311Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.496478408Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.496478630Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.496483646Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.496488491Z [inf]  [Middleware] Processing request for path: /guides
+2025-10-27T14:32:46.496492860Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.496499146Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:39.391Z
+2025-10-27T14:32:46.496506145Z [inf]  [Middleware] Path: /guides, Public: true, Admin: false
+2025-10-27T14:32:46.496506367Z [inf]  [Middleware] Access granted to /fonts/Poppins-Bold.ttf
+2025-10-27T14:32:46.496516601Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.496517235Z [inf]  [Middleware] Processing request for path: /login
+2025-10-27T14:32:46.496525224Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.496525464Z [inf]  [Middleware] Path: /login, Public: true, Admin: false
+2025-10-27T14:32:46.503201351Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.503217560Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.503227036Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.503235255Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.503243795Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.503252536Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.503261636Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.503270240Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.503278101Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.503286385Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.503332930Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.503343189Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.503363583Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.503372739Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.503380787Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.503390888Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.503399577Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.503408765Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:39.428Z
+2025-10-27T14:32:46.507954684Z [inf]  [Middleware] Redirecting user from login to dashboard
+2025-10-27T14:32:46.507969030Z [inf]  [Middleware] Processing request for path: /dashboard/home
+2025-10-27T14:32:46.507976606Z [inf]  [Middleware] Path: /dashboard/home, Public: false, Admin: false
+2025-10-27T14:32:46.507983034Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.507989717Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.507996431Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.507999728Z [inf]  [Middleware] Access granted to /guides
+2025-10-27T14:32:46.508006156Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.508008764Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.508016990Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.508025607Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.508033062Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:39.430Z
+2025-10-27T14:32:46.508039689Z [inf]  [Middleware] Redirecting user from login to dashboard
+2025-10-27T14:32:46.508046554Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.508053650Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.508060434Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.508067402Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:39.433Z
+2025-10-27T14:32:46.508074461Z [inf]  [Middleware] Access granted to /pricing
+2025-10-27T14:32:46.508081363Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.508088222Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.508094882Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.508100796Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:39.435Z
+2025-10-27T14:32:46.513521869Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.513536977Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:42.355Z
+2025-10-27T14:32:46.513544416Z [inf]  [Middleware] Access granted to /dashboard
+2025-10-27T14:32:46.513551239Z [inf]  [Middleware] Processing request for path: /dashboard/home
+2025-10-27T14:32:46.513558033Z [inf]  [Middleware] Path: /dashboard/home, Public: false, Admin: false
+2025-10-27T14:32:46.513565502Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.513588408Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.513595004Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.513602286Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.513608616Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.513614815Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:40.361Z
+2025-10-27T14:32:46.513621270Z [inf]  [Middleware] Access granted to /dashboard/home
+2025-10-27T14:32:46.513627465Z [inf]  [Middleware] Processing request for path: /dashboard
+2025-10-27T14:32:46.513633489Z [inf]  [Middleware] Path: /dashboard, Public: false, Admin: false
+2025-10-27T14:32:46.513639632Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.513645317Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.513650777Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.513656776Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.513663801Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.513669336Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.513675291Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.519810945Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.519819467Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:46.519824531Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:46.519828963Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:46.519833271Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:46.519837924Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:46.519842596Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.519846915Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:43.392Z
+2025-10-27T14:32:46.519852553Z [inf]  [Middleware] Access granted to /dashboard/home
+2025-10-27T14:32:46.519857479Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T14:32:46.519861905Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T14:32:46.519866163Z [inf]  Ensuring branding settings exist in database
+2025-10-27T14:32:46.519872245Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T14:32:46.519876682Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.519880940Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:46.519884871Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:47.451101490Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T14:32:47.451108521Z [inf]  Ensuring branding settings exist in database
+2025-10-27T14:32:47.451114501Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T14:32:47.451120528Z [inf]  [Middleware] Processing request for path: /uzair.jpeg
+2025-10-27T14:32:47.451207229Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T14:32:48.642819253Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:48.642824887Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:48.642832754Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:48.642838823Z [inf]  [Middleware] Processing request for path: /dashboard/home
+2025-10-27T14:32:48.642844157Z [inf]  [Middleware] Path: /dashboard/home, Public: false, Admin: false
+2025-10-27T14:32:48.642850507Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:48.642860332Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:48.642866366Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:48.642872325Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:48.642879474Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:48.642886082Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:48.642891885Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:48.642897608Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:48.642903694Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:48.000Z
+2025-10-27T14:32:48.642909942Z [inf]  [Middleware] Access granted to /dashboard/home
+2025-10-27T14:32:48.642932873Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:48.642939431Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:48.642945509Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:48.642960609Z [inf]  [Middleware] Processing request for path: /edituranimate.mp4
+2025-10-27T14:32:49.772342542Z [inf]  [Middleware] Processing request for path: /features
+2025-10-27T14:32:49.772351259Z [inf]  [Middleware] Path: /features, Public: true, Admin: false
+2025-10-27T14:32:49.777048797Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:49.777057269Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:49.777063425Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:49.777069068Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:49.777074911Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:49.787056613Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:49.787061178Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:49.787065772Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:49.787070074Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:49.775Z
+2025-10-27T14:32:49.787074168Z [inf]  [Middleware] Access granted to /features
+2025-10-27T14:32:50.686738152Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:50.686744111Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:50.686751045Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.599404710Z [inf]  [Middleware] Processing request for path: /api/external/test
+2025-10-27T14:32:51.599434161Z [inf]  [Middleware] Allowing API route: /api/external/test
+2025-10-27T14:32:51.599437753Z [inf]  [Middleware] Allowing API route: /api/clips
+2025-10-27T14:32:51.599442458Z [inf]  [Middleware] Processing request for path: /api/clips
+2025-10-27T14:32:51.599458961Z [inf]  [Middleware] Processing request for path: /video_to_short.webp
+2025-10-27T14:32:51.599474717Z [inf]  [Middleware] Processing request for path: /faceless.webp
+2025-10-27T14:32:51.599485021Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.599485231Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.599497167Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.599501297Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.599509472Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.599513075Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.599519903Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.599528738Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.599536149Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.599539817Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.599582293Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:32:51.600201184Z [inf]  [Middleware] Processing request for path: /api/admin/navbar-features
+2025-10-27T14:32:51.600208080Z [inf]  [Middleware] Path: /api/admin/navbar-features, Public: false, Admin: false
+2025-10-27T14:32:51.600214846Z [inf]  [Middleware] Processing request for path: /api/user/credits
+2025-10-27T14:32:51.600221076Z [inf]  [Middleware] Allowing API route: /api/user/credits
+2025-10-27T14:32:51.600227766Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:32:51.600234050Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:32:51.600243862Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.600250632Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.600261345Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.600267850Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.600272842Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.600277358Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.600281569Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.600285690Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.600290466Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.600295296Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:51.600299291Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:51.600303545Z [inf]  GET credits API called for user: thezetasoft@gmail.com
+2025-10-27T14:32:51.600308041Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:51.600315552Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:51.600408720Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.600439781Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:51.137Z
+2025-10-27T14:32:51.600444995Z [inf]  [Middleware] Access granted to /api/admin/navbar-features
+2025-10-27T14:32:51.600450094Z [inf]  [Middleware] Processing request for path: /api/videos
+2025-10-27T14:32:51.600454898Z [inf]  [Middleware] Allowing API route: /api/videos
+2025-10-27T14:32:51.602606884Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.602618677Z [inf]  [Middleware] Processing request for path: /short_to_short.webp
+2025-10-27T14:32:51.602625698Z [inf]  🧪 Testing external API connectivity:
+2025-10-27T14:32:51.602632025Z [inf]    - EXTERNAL_API_BASE_URL: undefined
+2025-10-27T14:32:51.602639220Z [inf]    - NEXT_PUBLIC_API_ENDPOINT: https://api.editur.ai
+2025-10-27T14:32:51.602646333Z [inf]    - Final URL: https://api.editur.ai
+2025-10-27T14:32:51.602653118Z [inf]  [Middleware] Processing request for path: /dashboard/home
+2025-10-27T14:32:51.602659906Z [inf]  [Middleware] Path: /dashboard/home, Public: false, Admin: false
+2025-10-27T14:32:51.602666890Z [inf]  [Middleware] Processing request for path: /dashboard/subscription
+2025-10-27T14:32:51.602673745Z [inf]  [Middleware] Path: /dashboard/subscription, Public: false, Admin: false
+2025-10-27T14:32:51.602679634Z [inf]  [Middleware] Processing request for path: /dashboard/help
+2025-10-27T14:32:51.602685970Z [inf]  [Middleware] Path: /dashboard/help, Public: false, Admin: false
+2025-10-27T14:32:51.602692758Z [inf]  [Middleware] Processing request for path: /dashboard/schedule
+2025-10-27T14:32:51.602698705Z [inf]  [Middleware] Path: /dashboard/schedule, Public: false, Admin: false
+2025-10-27T14:32:51.602704899Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.602710785Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.602717746Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.602726301Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:51.602732632Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:51.602738651Z [inf]  [Middleware] Processing request for path: /trod.png
+2025-10-27T14:32:51.604721209Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.604731186Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.604738041Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.604744822Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:51.604750904Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:51.604757619Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.604764414Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.604770778Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.604777416Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:51.604783543Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:51.604790506Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.604796696Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.604803081Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.604809778Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:51.604816536Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:51.604823644Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:51.604831052Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:51.604839716Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.608968359Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:51.368Z
+2025-10-27T14:32:51.608975829Z [inf]  [Middleware] Access granted to /dashboard/home
+2025-10-27T14:32:51.608981415Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:51.608986166Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:51.608992662Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.608999078Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:51.373Z
+2025-10-27T14:32:51.609005392Z [inf]  [Middleware] Access granted to /dashboard/subscription
+2025-10-27T14:32:51.609011657Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:51.609044898Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:51.609049532Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:51.609053585Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:51.609062225Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.609063562Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.609070625Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:51.375Z
+2025-10-27T14:32:51.609077515Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:51.378Z
+2025-10-27T14:32:51.609077640Z [inf]  [Middleware] Access granted to /dashboard/help
+2025-10-27T14:32:51.609086176Z [inf]  [Middleware] Access granted to /dashboard/schedule
+2025-10-27T14:32:51.615025474Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.615035281Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:51.615043809Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:51.638664484Z [inf]  🌐 External API health check: 404 Not Found
+2025-10-27T14:32:51.638669120Z [inf]  📝 External API response: {"detail":"Not Found"}
+2025-10-27T14:32:52.416236312Z [inf]  [Middleware] Processing request for path: /api/user/credits
+2025-10-27T14:32:52.416246951Z [inf]  [Middleware] Allowing API route: /api/user/credits
+2025-10-27T14:32:52.419906696Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.419917999Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.419925298Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:52.425900389Z [inf]  GET credits API called for user: thezetasoft@gmail.com
+2025-10-27T14:32:52.730457117Z [inf]  [Middleware] Processing request for path: /api/admin/navbar-features
+2025-10-27T14:32:52.730462328Z [inf]  [Middleware] Path: /api/admin/navbar-features, Public: false, Admin: false
+2025-10-27T14:32:52.730467637Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:32:52.730472629Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:32:52.733751158Z [inf]  [Middleware] Processing request for path: /edituranimate.mp4
+2025-10-27T14:32:52.733758439Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.733768193Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.733774441Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:52.736158096Z [inf]  [Middleware] Processing request for path: /dashboard/pricing
+2025-10-27T14:32:52.736168268Z [inf]  [Middleware] Path: /dashboard/pricing, Public: false, Admin: false
+2025-10-27T14:32:52.740785531Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.743867090Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.743878877Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.743886358Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:52.743892886Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:52.743899495Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:52.743910153Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.743916326Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.743923983Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:52.743931744Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:52.743938325Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:52.747355165Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:32:52.747364425Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.747370273Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:52.747376326Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:52.747382333Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.747388517Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:52.740Z
+2025-10-27T14:32:52.747394360Z [inf]  [Middleware] Access granted to /api/admin/navbar-features
+2025-10-27T14:32:52.756819811Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:52.756827083Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:52.756832030Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:52.756836177Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:52.742Z
+2025-10-27T14:32:52.756840491Z [inf]  [Middleware] Access granted to /dashboard/pricing
+2025-10-27T14:32:53.620925324Z [inf]  [Middleware] Processing request for path: /api/external/clips/c80e292a-9d59-4fdf-8dbe-42a4b86bf5e9/clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.620931017Z [inf]  [Middleware] Processing request for path: /api/external/clips/c80e292a-9d59-4fdf-8dbe-42a4b86bf5e9/clip_02_Important_Info.mp4
+2025-10-27T14:32:53.620936032Z [inf]  [Middleware] Processing request for path: /api/external/clips/c80e292a-9d59-4fdf-8dbe-42a4b86bf5e9/clip_01_Key_Point.mp4
+2025-10-27T14:32:53.620940564Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.620945281Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.620973850Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.620980548Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.620987138Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.620993980Z [inf]  [Middleware] Processing request for path: /dashboard/pricing
+2025-10-27T14:32:53.621000549Z [inf]  [Middleware] Path: /dashboard/pricing, Public: false, Admin: false
+2025-10-27T14:32:53.621007089Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621015535Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621035557Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.621042867Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:53.621049652Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:53.621056745Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:53.621063401Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:53.621070511Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621077610Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:53.382Z
+2025-10-27T14:32:53.621084766Z [inf]  [Middleware] Access granted to /dashboard/pricing
+2025-10-27T14:32:53.621091506Z [inf]  [Middleware] Processing request for path: /api/user/credits
+2025-10-27T14:32:53.621099668Z [inf]  [Middleware] Allowing API route: /api/user/credits
+2025-10-27T14:32:53.621106836Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621113839Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621122591Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.621129376Z [inf]  GET credits API called for user: thezetasoft@gmail.com
+2025-10-27T14:32:53.621877232Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.621892547Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621901317Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621908215Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.621913992Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621920443Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.621930448Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.621941630Z [inf]  [Middleware] Processing request for path: /api/external/clips/43cf7ed8-9efb-4c36-8804-c6436b456cbc/clip_02_Important_Info.mp4
+2025-10-27T14:32:53.621949780Z [inf]  [Middleware] Processing request for path: /api/external/clips/43cf7ed8-9efb-4c36-8804-c6436b456cbc/clip_01_Key_Point.mp4
+2025-10-27T14:32:53.621956895Z [inf]  [Middleware] Processing request for path: /api/external/clips/43cf7ed8-9efb-4c36-8804-c6436b456cbc/clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.621962895Z [inf]  [Middleware] Processing request for path: /fonts/Roboto-Regular.ttf
+2025-10-27T14:32:53.621969964Z [inf]  [Middleware] Path: /fonts/Roboto-Regular.ttf, Public: false, Admin: false
+2025-10-27T14:32:53.623484510Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.623492045Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.623499025Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.623504792Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.623510007Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.623516357Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.623521757Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.623527979Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.623533787Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.623539410Z [inf]  🌐 Using External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.623545693Z [inf]  📹 Proxying clip download:
+2025-10-27T14:32:53.623593650Z [inf]    - Original filename: clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.623601165Z [inf]    - Encoded filename: clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.623606395Z [inf]    - External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.623612697Z [inf]    - Full URL: https://api.editur.ai/api/download/clips/c80e292a-9d59-4fdf-8dbe-42a4b86bf5e9/clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.623619366Z [inf]  🌐 Using External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.623627876Z [inf]  📹 Proxying clip download:
+2025-10-27T14:32:53.623633174Z [inf]    - Original filename: clip_02_Important_Info.mp4
+2025-10-27T14:32:53.623661864Z [inf]    - Encoded filename: clip_02_Important_Info.mp4
+2025-10-27T14:32:53.623668785Z [inf]    - External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.623674573Z [inf]    - Full URL: https://api.editur.ai/api/download/clips/c80e292a-9d59-4fdf-8dbe-42a4b86bf5e9/clip_02_Important_Info.mp4
+2025-10-27T14:32:53.627783192Z [inf]  🌐 Using External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.627789733Z [inf]  📹 Proxying clip download:
+2025-10-27T14:32:53.627795832Z [inf]    - Original filename: clip_01_Key_Point.mp4
+2025-10-27T14:32:53.627802175Z [inf]    - Encoded filename: clip_01_Key_Point.mp4
+2025-10-27T14:32:53.627809864Z [inf]    - External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.627816197Z [inf]    - Full URL: https://api.editur.ai/api/download/clips/c80e292a-9d59-4fdf-8dbe-42a4b86bf5e9/clip_01_Key_Point.mp4
+2025-10-27T14:32:53.627822485Z [inf]  🌐 Using External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.627828770Z [inf]  📹 Proxying clip download:
+2025-10-27T14:32:53.627835776Z [inf]    - Original filename: clip_02_Important_Info.mp4
+2025-10-27T14:32:53.627842975Z [inf]    - Encoded filename: clip_02_Important_Info.mp4
+2025-10-27T14:32:53.627849206Z [inf]    - External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.627855740Z [inf]    - Full URL: https://api.editur.ai/api/download/clips/43cf7ed8-9efb-4c36-8804-c6436b456cbc/clip_02_Important_Info.mp4
+2025-10-27T14:32:53.627861833Z [inf]  🌐 Using External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.627868016Z [inf]  📹 Proxying clip download:
+2025-10-27T14:32:53.627874240Z [inf]    - Original filename: clip_01_Key_Point.mp4
+2025-10-27T14:32:53.627881793Z [inf]    - Encoded filename: clip_01_Key_Point.mp4
+2025-10-27T14:32:53.627890340Z [inf]    - External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.627896566Z [inf]    - Full URL: https://api.editur.ai/api/download/clips/43cf7ed8-9efb-4c36-8804-c6436b456cbc/clip_01_Key_Point.mp4
+2025-10-27T14:32:53.627902913Z [inf]  🌐 Using External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.627909428Z [inf]  📹 Proxying clip download:
+2025-10-27T14:32:53.627915565Z [inf]    - Original filename: clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.634024917Z [inf]    - Encoded filename: clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.634031677Z [inf]    - External API Base URL: https://api.editur.ai
+2025-10-27T14:32:53.634041053Z [inf]    - Full URL: https://api.editur.ai/api/download/clips/43cf7ed8-9efb-4c36-8804-c6436b456cbc/clip_03_Engaging_Moment.mp4
+2025-10-27T14:32:53.634048057Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.634054927Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.634061533Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:53.634068460Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:53.634077071Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:53.634084674Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:53.634091634Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:53.634098873Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:53.634105995Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:53.592Z
+2025-10-27T14:32:53.634112514Z [inf]  [Middleware] Access granted to /fonts/Roboto-Regular.ttf
+2025-10-27T14:32:54.962611915Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:32:54.962618995Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:32:54.974154694Z [inf]  [Middleware] Processing request for path: /edituranimate.mp4
+2025-10-27T14:32:55.490137444Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:55.490143838Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:55.490149979Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:55.490155584Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:55.490162302Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:32:55.490185701Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:55.674701939Z [inf]  [Middleware] Processing request for path: /api/user/credits
+2025-10-27T14:32:55.674707890Z [inf]  [Middleware] Allowing API route: /api/user/credits
+2025-10-27T14:32:55.729975204Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:55.729987679Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:55.729994343Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:55.746044945Z [inf]  GET credits API called for user: thezetasoft@gmail.com
+2025-10-27T14:32:58.859650149Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Bold.ttf
+2025-10-27T14:32:58.859659914Z [inf]  [Middleware] Path: /fonts/Poppins-Bold.ttf, Public: false, Admin: false
+2025-10-27T14:32:58.859666595Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:58.859673856Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:58.859681211Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:58.859687967Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:58.859694206Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:58.859700110Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:58.859706365Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:58.859712521Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:58.859718156Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:58.843Z
+2025-10-27T14:32:58.859724728Z [inf]  [Middleware] Access granted to /fonts/Poppins-Bold.ttf
+2025-10-27T14:32:59.574875688Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.574883593Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.574901009Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.574927023Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.574934154Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.574945514Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:59.574951739Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.574990268Z [inf]  GET credits API called for user: thezetasoft@gmail.com
+2025-10-27T14:32:59.574994819Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:59.022Z
+2025-10-27T14:32:59.574995760Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:32:59.574996321Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:59.574996416Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T14:32:59.574998639Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T14:32:59.575001523Z [inf]  [Middleware] Processing request for path: /api/subscription-plans
+2025-10-27T14:32:59.575006151Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.575011184Z [inf]  [Middleware] Allowing API route: /api/subscription-plans
+2025-10-27T14:32:59.575011201Z [inf]  [Middleware] Access granted to /api/admin/navbar-features
+2025-10-27T14:32:59.575011501Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:32:59.575015381Z [inf]  Ensuring branding settings exist in database
+2025-10-27T14:32:59.575041199Z [inf]  [Middleware] Processing request for path: /api/user/credits
+2025-10-27T14:32:59.575049353Z [inf]  [Middleware] Allowing API route: /api/user/credits
+2025-10-27T14:32:59.575057652Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T14:32:59.575248448Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Regular.ttf
+2025-10-27T14:32:59.575252669Z [inf]  [Middleware] Path: /fonts/Poppins-Regular.ttf, Public: false, Admin: false
+2025-10-27T14:32:59.575256767Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.575262810Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.575269417Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.575273837Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:59.575278191Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:59.575282516Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:59.575286395Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:59.575291792Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.575296534Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:59.008Z
+2025-10-27T14:32:59.575301156Z [inf]  [Middleware] Access granted to /fonts/Poppins-Regular.ttf
+2025-10-27T14:32:59.575306039Z [inf]  [Middleware] Processing request for path: /api/admin/navbar-features
+2025-10-27T14:32:59.575310580Z [inf]  [Middleware] Path: /api/admin/navbar-features, Public: false, Admin: false
+2025-10-27T14:32:59.575316550Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.575320815Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.575325055Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.575329345Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:59.575333333Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:59.577524679Z [inf]  Fetching subscription plans for public access
+2025-10-27T14:32:59.577535125Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.577540267Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.577545321Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.577550199Z [inf]  [Middleware] Processing request for path: /default-avatar.png
+2025-10-27T14:32:59.577555203Z [inf]  [Middleware] Processing request for path: /dashboard/home
+2025-10-27T14:32:59.577566226Z [inf]  [Middleware] Path: /dashboard/home, Public: false, Admin: false
+2025-10-27T14:32:59.577570727Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.577575115Z [inf]  [Middleware] Processing request for path: /dashboard/subscription
+2025-10-27T14:32:59.577580268Z [inf]  [Middleware] Path: /dashboard/subscription, Public: false, Admin: false
+2025-10-27T14:32:59.577584719Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:32:59.577591232Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.577597116Z [inf]  [Middleware] Processing request for path: /dashboard/help
+2025-10-27T14:32:59.577603552Z [inf]  [Middleware] Path: /dashboard/help, Public: false, Admin: false
+2025-10-27T14:32:59.577608657Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.577613988Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.577619745Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.577625445Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:59.577632158Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:59.578987536Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.579000803Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.579007955Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:59.579009945Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.579017799Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:32:59.579021079Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:59.579025627Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:32:59.579032231Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:59.579034891Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.579040782Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:59.579047263Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.579050526Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.579055110Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.579061226Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:59.126Z
+2025-10-27T14:32:59.579073805Z [inf]  [Middleware] Access granted to /dashboard/home
+2025-10-27T14:32:59.579081648Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:59.128Z
+2025-10-27T14:32:59.579083821Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:59.579092370Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:59.579093126Z [inf]  [Middleware] Access granted to /dashboard/subscription
+2025-10-27T14:32:59.579099711Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582640293Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:32:59.582649716Z [inf]  [Middleware] User role: USER
+2025-10-27T14:32:59.582656510Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582663329Z [inf]  [Middleware] Session expiry: 2025-11-26T14:32:59.129Z
+2025-10-27T14:32:59.582670034Z [inf]  [Middleware] Access granted to /dashboard/help
+2025-10-27T14:32:59.582677093Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:32:59.582683321Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:32:59.582689372Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582695839Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582702341Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.582708674Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582716981Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:32:59.582724837Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582730869Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582736761Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.582743304Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.831990488Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:32:59.831998604Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:32:59.832004996Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.832011281Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.832017296Z [inf]  Session - assigned user role: USER
+2025-10-27T14:32:59.832023167Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:32:59.835498537Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:32:59.835504693Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:00.913590212Z [inf]  [Middleware] Processing request for path: /api/stripe/checkout
+2025-10-27T14:33:00.913599561Z [inf]  [Middleware] Allowing API route: /api/stripe/checkout
+2025-10-27T14:33:00.920161673Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:00.920169581Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:00.920174912Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:00.920179399Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T14:33:00.920183567Z [inf]  [Stripe Init] Env secret key available: true
+2025-10-27T14:33:00.920188234Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T14:33:00.926231246Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T14:33:00.926237659Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T14:33:00.926244241Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T14:33:00.926250199Z [inf]  [Stripe Init] ⚠️ Stripe client initialized with environment secret key (DB empty)
+2025-10-27T14:33:00.926256614Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T14:33:00.926263023Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T14:33:00.926269169Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T14:33:00.926275100Z [inf]  ==== STRIPE CHECKOUT STARTING ====
+2025-10-27T14:33:00.926281296Z [inf]  Authenticated user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:00.926288956Z [inf]  Creating checkout session for plan: cmgz8xv8o000qp037da9vo7ly billing cycle: monthly
+2025-10-27T14:33:00.929323955Z [inf]  Found plan: Standard with 2000 credits allowed
+2025-10-27T14:33:01.623091968Z [inf]  Checkout session created: cs_test_a1m6X95AYCjjVVtm0NcIIGlkqTcXWUwct2K9pevgLNdgdidRxGOz5GU8Cs
+2025-10-27T14:33:01.623099259Z [inf]  Metadata attached to session: {
+2025-10-27T14:33:01.623108052Z [inf]    billingCycle: 'monthly',
+2025-10-27T14:33:01.623114104Z [inf]    creditsAllowed: '2000',
+2025-10-27T14:33:01.623119525Z [inf]    planId: 'cmgz8xv8o000qp037da9vo7ly',
+2025-10-27T14:33:01.623130991Z [inf]    planName: 'standard',
+2025-10-27T14:33:01.623137184Z [inf]    source: 'checkout-api',
+2025-10-27T14:33:01.623144258Z [inf]    userEmail: 'thezetasoft@gmail.com',
+2025-10-27T14:33:01.623150693Z [inf]    userId: 'cmgo1r6i60001mr37ohvw7bk4',
+2025-10-27T14:33:01.623157110Z [inf]    userName: 'zeta soft'
+2025-10-27T14:33:01.623163576Z [inf]  }
+2025-10-27T14:33:21.048927783Z [inf]  [Middleware] Allowing API route: /api/webhooks/stripe
+2025-10-27T14:33:21.048938774Z [inf]  
+2025-10-27T14:33:21.048945537Z [inf]  
+2025-10-27T14:33:21.048951528Z [inf]  ========================================
+2025-10-27T14:33:21.048994175Z [inf]  [webhook_1761575594739_puuo4mq9p] Timestamp: 2025-10-27T14:33:14.740Z
+2025-10-27T14:33:21.049010583Z [inf]  [Middleware] Processing request for path: /api/webhooks/stripe
+2025-10-27T14:33:21.049011311Z [inf]  ==== STRIPE WEBHOOK RECEIVED [webhook_1761575594739_puuo4mq9p] ====
+2025-10-27T14:33:21.049028407Z [inf]  [webhook_1761575594739_puuo4mq9p] Body length: 3812
+2025-10-27T14:33:21.049033816Z [inf]  [webhook_1761575594739_puuo4mq9p] Signature preview: t=1761575594,v1=a51c3a318f2ea57ce9f259a3116333f332...
+2025-10-27T14:33:21.049039990Z [inf]  [webhook_1761575594739_puuo4mq9p] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T14:33:21.049047329Z [inf]  [webhook_1761575594739_puuo4mq9p] Has signature: true
+2025-10-27T14:33:21.049077620Z [inf]  [webhook_1761575594739_puuo4mq9p] Initializing Stripe...
+2025-10-27T14:33:21.049082110Z [inf]  ========================================
+2025-10-27T14:33:21.049089559Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T14:33:21.049100999Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T14:33:21.049103402Z [inf]  [Stripe Init] Env secret key available: true
+2025-10-27T14:33:21.049114363Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T14:33:21.049123722Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T14:33:21.049134301Z [inf]  [Stripe Init] ⚠️ Stripe client initialized with environment secret key (DB empty)
+2025-10-27T14:33:21.049139868Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T14:33:21.049150084Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T14:33:21.049159779Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T14:33:21.052806321Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T14:33:21.052814562Z [err]      "idempotency_key": "ad985706-a3aa-43d1-853d-3120c6687865"
+2025-10-27T14:33:21.052817946Z [inf]  [webhook_1761575594739_puuo4mq9p] Webhook secret available: true
+2025-10-27T14:33:21.052832831Z [inf]  [webhook_1761575594739_puuo4mq9p] Webhook secret preview: whsec_bt...
+2025-10-27T14:33:21.052835170Z [err]    },
+2025-10-27T14:33:21.052848368Z [err]    "type": "charge.succeeded"
+2025-10-27T14:33:21.052852754Z [err]  [webhook_1761575594739_puuo4mq9p] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T14:33:21.052863516Z [err]  }
+2025-10-27T14:33:21.052866463Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T14:33:21.052878058Z [err]  [webhook_1761575594739_puuo4mq9p] Body has \r\n: false
+2025-10-27T14:33:21.052882475Z [err]  
+2025-10-27T14:33:21.052889353Z [err]  [webhook_1761575594739_puuo4mq9p] Body has \n: true
+2025-10-27T14:33:21.052897728Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T14:33:21.052903436Z [err]  [webhook_1761575594739_puuo4mq9p] Signature timestamp: 1761575594
+2025-10-27T14:33:21.052909424Z [err]  
+2025-10-27T14:33:21.052917183Z [err]  [webhook_1761575594739_puuo4mq9p] Body start: {
+2025-10-27T14:33:21.052927778Z [err]    "id": "evt_3SMrTvLpr19IWOlR0RwhaKH8",
+2025-10-27T14:33:21.052935137Z [err]    "object": "event",
+2025-10-27T14:33:21.052941611Z [err]    "api_version": "2024-04-10",
+2025-10-27T14:33:21.052949396Z [err]    "cre
+2025-10-27T14:33:21.052955949Z [err]  [webhook_1761575594739_puuo4mq9p] Body end: l,
+2025-10-27T14:33:21.058033427Z [err]  [webhook_1761575594739_puuo4mq9p] Provided v1 signature: a51c3a318f2ea57ce9f259a3116333f332b0929b0bf683c700e4f83f786bc10f
+2025-10-27T14:33:21.058039940Z [err]  [webhook_1761575594739_puuo4mq9p] Locally computed v1: 4bce5d8739234ddefb50a5c527506890abbdfbc93361bdaa27e790ffdaf2ebc9
+2025-10-27T14:33:21.058045541Z [err]  [webhook_1761575594739_puuo4mq9p] Signatures match: false
+2025-10-27T14:33:21.058052568Z [inf]  [Middleware] Processing request for path: /api/webhooks/stripe
+2025-10-27T14:33:21.058059770Z [inf]  [Middleware] Allowing API route: /api/webhooks/stripe
+2025-10-27T14:33:21.058066897Z [inf]  
+2025-10-27T14:33:21.058074406Z [inf]  
+2025-10-27T14:33:21.058080801Z [inf]  ========================================
+2025-10-27T14:33:21.058089221Z [inf]  ==== STRIPE WEBHOOK RECEIVED [webhook_1761575595112_ri9ze3q3s] ====
+2025-10-27T14:33:21.058096231Z [inf]  ========================================
+2025-10-27T14:33:21.058102786Z [inf]  [webhook_1761575595112_ri9ze3q3s] Timestamp: 2025-10-27T14:33:15.113Z
+2025-10-27T14:33:21.058111029Z [inf]  [webhook_1761575595112_ri9ze3q3s] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T14:33:21.058117797Z [inf]  [webhook_1761575595112_ri9ze3q3s] Body length: 4107
+2025-10-27T14:33:21.058124340Z [inf]  [webhook_1761575595112_ri9ze3q3s] Has signature: true
+2025-10-27T14:33:21.058130307Z [inf]  [webhook_1761575595112_ri9ze3q3s] Signature preview: t=1761575594,v1=585eadf661c36b720840b68db913a61828...
+2025-10-27T14:33:21.058137392Z [inf]  [webhook_1761575595112_ri9ze3q3s] Initializing Stripe...
+2025-10-27T14:33:21.058145203Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T14:33:21.058151392Z [inf]  [Stripe Init] Env secret key available: true
+2025-10-27T14:33:21.058157983Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T14:33:21.058167078Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T14:33:21.058174142Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T14:33:21.062849801Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T14:33:21.062859059Z [inf]  [Stripe Init] ⚠️ Stripe client initialized with environment secret key (DB empty)
+2025-10-27T14:33:21.062864473Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T14:33:21.062865182Z [err]  
+2025-10-27T14:33:21.062869611Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T14:33:21.062874714Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T14:33:21.062880691Z [err]  [webhook_1761575595112_ri9ze3q3s] Body start: {
+2025-10-27T14:33:21.062880815Z [inf]  [webhook_1761575595112_ri9ze3q3s] Webhook secret available: true
+2025-10-27T14:33:21.062887287Z [inf]  [webhook_1761575595112_ri9ze3q3s] Webhook secret preview: whsec_bt...
+2025-10-27T14:33:21.062890959Z [err]    "id": "evt_1SMrTyLpr19IWOlRtYuywXXv",
+2025-10-27T14:33:21.062894875Z [err]  [webhook_1761575595112_ri9ze3q3s] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T14:33:21.062902416Z [err]    "object": "event",
+2025-10-27T14:33:21.062905144Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T14:33:21.062911598Z [err]    "api_version": "2024-04-10",
+2025-10-27T14:33:21.062934656Z [err]    "cre
+2025-10-27T14:33:21.062941169Z [err]  [webhook_1761575595112_ri9ze3q3s] Body end: equest": {
+2025-10-27T14:33:21.062947730Z [err]      "id": null,
+2025-10-27T14:33:21.062954838Z [err]      "idempotency_key": null
+2025-10-27T14:33:21.063040498Z [err]  
+2025-10-27T14:33:21.063049476Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T14:33:21.065853865Z [inf]  ========================================
+2025-10-27T14:33:21.065863731Z [inf]  ==== STRIPE WEBHOOK RECEIVED [webhook_1761575595239_gptfan2oj] ====
+2025-10-27T14:33:21.065870073Z [inf]  ========================================
+2025-10-27T14:33:21.065875727Z [inf]  [webhook_1761575595239_gptfan2oj] Timestamp: 2025-10-27T14:33:15.240Z
+2025-10-27T14:33:21.065881097Z [inf]  [webhook_1761575595239_gptfan2oj] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T14:33:21.065886960Z [inf]  [webhook_1761575595239_gptfan2oj] Body length: 5817
+2025-10-27T14:33:21.065892382Z [inf]  [webhook_1761575595239_gptfan2oj] Has signature: true
+2025-10-27T14:33:21.065897619Z [inf]  [webhook_1761575595239_gptfan2oj] Signature preview: t=1761575594,v1=83d76efda35800588a89ab2b92129c4394...
+2025-10-27T14:33:21.065909241Z [err]    },
+2025-10-27T14:33:21.065914396Z [err]    "type": "checkout.session.completed"
+2025-10-27T14:33:21.065920003Z [err]  }
+2025-10-27T14:33:21.065924643Z [err]  [webhook_1761575595112_ri9ze3q3s] Body has \r\n: false
+2025-10-27T14:33:21.065929972Z [err]  [webhook_1761575595112_ri9ze3q3s] Body has \n: true
+2025-10-27T14:33:21.065937258Z [err]  [webhook_1761575595112_ri9ze3q3s] Signature timestamp: 1761575594
+2025-10-27T14:33:21.065942424Z [err]  [webhook_1761575595112_ri9ze3q3s] Provided v1 signature: 585eadf661c36b720840b68db913a6182832f77d46ed6dfe0d80e2229c18eb5a
+2025-10-27T14:33:21.065947679Z [err]  [webhook_1761575595112_ri9ze3q3s] Locally computed v1: edc584966bb402a4ff277dddcdb9f85ac9bef0c868ed4b34322e2455ea653837
+2025-10-27T14:33:21.065957975Z [err]  [webhook_1761575595112_ri9ze3q3s] Signatures match: false
+2025-10-27T14:33:21.065966193Z [inf]  [Middleware] Processing request for path: /api/webhooks/stripe
+2025-10-27T14:33:21.065971726Z [inf]  [Middleware] Allowing API route: /api/webhooks/stripe
+2025-10-27T14:33:21.065977209Z [inf]  
+2025-10-27T14:33:21.065983048Z [inf]  
+2025-10-27T14:33:21.069837065Z [inf]  [webhook_1761575595239_gptfan2oj] Initializing Stripe...
+2025-10-27T14:33:21.069846376Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T14:33:21.069852153Z [inf]  [Stripe Init] Env secret key available: true
+2025-10-27T14:33:21.069857117Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T14:33:21.069861671Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T14:33:21.069867096Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T14:33:21.069881848Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T14:33:21.069887493Z [inf]  [Stripe Init] ⚠️ Stripe client initialized with environment secret key (DB empty)
+2025-10-27T14:33:21.069891849Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T14:33:21.069896735Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T14:33:21.069901461Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T14:33:21.069906219Z [inf]  [webhook_1761575595239_gptfan2oj] Webhook secret available: true
+2025-10-27T14:33:21.069910951Z [inf]  [webhook_1761575595239_gptfan2oj] Webhook secret preview: whsec_bt...
+2025-10-27T14:33:21.069915446Z [err]  [webhook_1761575595239_gptfan2oj] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T14:33:21.069921508Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T14:33:21.069936845Z [err]  
+2025-10-27T14:33:21.069942254Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T14:33:21.069947493Z [err]  
+2025-10-27T14:33:21.069953417Z [err]  [webhook_1761575595239_gptfan2oj] Body start: {
+2025-10-27T14:33:21.074103619Z [err]    "id": "evt_1SMrTyLpr19IWOlRGrFEOux1",
+2025-10-27T14:33:21.074109805Z [err]    "object": "event",
+2025-10-27T14:33:21.074114397Z [err]    "api_version": "2024-04-10",
+2025-10-27T14:33:21.074118384Z [err]    "cre
+2025-10-27T14:33:21.074122691Z [err]  [webhook_1761575595239_gptfan2oj] Body end: otency_key": "ad985706-a3aa-43d1-853d-3120c6687865"
+2025-10-27T14:33:21.074126485Z [err]    },
+2025-10-27T14:33:21.074130597Z [err]    "type": "customer.subscription.created"
+2025-10-27T14:33:21.074134412Z [err]  }
+2025-10-27T14:33:21.074140185Z [err]  [webhook_1761575595239_gptfan2oj] Body has \r\n: false
+2025-10-27T14:33:21.074145450Z [err]  [webhook_1761575595239_gptfan2oj] Body has \n: true
+2025-10-27T14:33:21.074149338Z [err]  [webhook_1761575595239_gptfan2oj] Signature timestamp: 1761575594
+2025-10-27T14:33:21.074154471Z [err]  [webhook_1761575595239_gptfan2oj] Provided v1 signature: 83d76efda35800588a89ab2b92129c4394158b23b9d984c3720964a6649db6b6
+2025-10-27T14:33:21.074158600Z [err]  [webhook_1761575595239_gptfan2oj] Locally computed v1: 83a5c3c30e19d79852030da577e052cbcd09ba5eb671a353fa73d523d10f7cd3
+2025-10-27T14:33:21.074163882Z [err]  [webhook_1761575595239_gptfan2oj] Signatures match: false
+2025-10-27T14:33:21.074168067Z [inf]  [Middleware] Processing request for path: /api/webhooks/stripe
+2025-10-27T14:33:21.074173881Z [inf]  [Middleware] Allowing API route: /api/webhooks/stripe
+2025-10-27T14:33:21.074177916Z [inf]  
+2025-10-27T14:33:21.074182167Z [inf]  
+2025-10-27T14:33:21.074186041Z [inf]  ========================================
+2025-10-27T14:33:21.074190065Z [inf]  ==== STRIPE WEBHOOK RECEIVED [webhook_1761575595386_i7lky6xs5] ====
+2025-10-27T14:33:21.074194345Z [inf]  ========================================
+2025-10-27T14:33:21.074198891Z [inf]  [webhook_1761575595386_i7lky6xs5] Timestamp: 2025-10-27T14:33:15.387Z
+2025-10-27T14:33:21.074203006Z [inf]  [webhook_1761575595386_i7lky6xs5] Request URL: https://localhost:8080/api/webhooks/stripe
+2025-10-27T14:33:21.078448133Z [inf]  [Stripe Init] ⚠️ Using webhook secret from environment variables (DB empty)
+2025-10-27T14:33:21.078456700Z [inf]  [Stripe Init] Env webhook secret preview: whsec_bt3TvzidS...
+2025-10-27T14:33:21.078456743Z [inf]  [webhook_1761575595386_i7lky6xs5] Body length: 5941
+2025-10-27T14:33:21.078463244Z [inf]  [Stripe Init] Final webhook secret status: true
+2025-10-27T14:33:21.078463732Z [inf]  [webhook_1761575595386_i7lky6xs5] Has signature: true
+2025-10-27T14:33:21.078469223Z [inf]  [webhook_1761575595386_i7lky6xs5] Webhook secret available: true
+2025-10-27T14:33:21.078470234Z [inf]  [webhook_1761575595386_i7lky6xs5] Signature preview: t=1761575594,v1=877f09341b5c1e13476d0a8a064426d93e...
+2025-10-27T14:33:21.078476143Z [inf]  [webhook_1761575595386_i7lky6xs5] Initializing Stripe...
+2025-10-27T14:33:21.078476183Z [inf]  [webhook_1761575595386_i7lky6xs5] Webhook secret preview: whsec_bt...
+2025-10-27T14:33:21.078482130Z [err]  [webhook_1761575595386_i7lky6xs5] ✗ Signature verification failed: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+2025-10-27T14:33:21.078487447Z [err]   If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+2025-10-27T14:33:21.078488076Z [inf]  [Stripe Init] Starting initialization...
+2025-10-27T14:33:21.078493274Z [inf]  [Stripe Init] Env secret key available: true
+2025-10-27T14:33:21.078498981Z [inf]  [Stripe Init] Env webhook secret available: true
+2025-10-27T14:33:21.078504325Z [inf]  [Stripe Init] AppSettings found
+2025-10-27T14:33:21.078509774Z [inf]  [Stripe Init] Has stripeSecretKey: false
+2025-10-27T14:33:21.078515216Z [inf]  [Stripe Init] Has stripeWebhookSecret: false
+2025-10-27T14:33:21.078519884Z [inf]  [Stripe Init] ⚠️ Stripe client initialized with environment secret key (DB empty)
+2025-10-27T14:33:21.082620000Z [err]  [webhook_1761575595386_i7lky6xs5] Body end: otency_key": "ad985706-a3aa-43d1-853d-3120c6687865"
+2025-10-27T14:33:21.082627445Z [err]    },
+2025-10-27T14:33:21.082632575Z [err]    "type": "customer.subscription.updated"
+2025-10-27T14:33:21.082637401Z [err]  }
+2025-10-27T14:33:21.082642279Z [err]  [webhook_1761575595386_i7lky6xs5] Body has \r\n: false
+2025-10-27T14:33:21.082648000Z [err]  [webhook_1761575595386_i7lky6xs5] Body has \n: true
+2025-10-27T14:33:21.082654461Z [err]  [webhook_1761575595386_i7lky6xs5] Signature timestamp: 1761575594
+2025-10-27T14:33:21.082661054Z [err]  [webhook_1761575595386_i7lky6xs5] Provided v1 signature: 877f09341b5c1e13476d0a8a064426d93e55f7888b892185ce4a921a14571bb5
+2025-10-27T14:33:21.082667213Z [err]  [webhook_1761575595386_i7lky6xs5] Locally computed v1: 7e019bba3597f4507f557d2ebba723b97054e0d464379e39876c464e840118d2
+2025-10-27T14:33:21.082673879Z [err]  [webhook_1761575595386_i7lky6xs5] Signatures match: false
+2025-10-27T14:33:21.082689628Z [err]  
+2025-10-27T14:33:21.082698213Z [err]  Learn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature
+2025-10-27T14:33:21.082706927Z [err]  
+2025-10-27T14:33:21.082716678Z [err]  [webhook_1761575595386_i7lky6xs5] Body start: {
+2025-10-27T14:33:21.082723640Z [err]    "id": "evt_1SMrTyLpr19IWOlRrTnW5X9g",
+2025-10-27T14:33:21.082730369Z [err]    "object": "event",
+2025-10-27T14:33:21.082737024Z [err]    "api_version": "2024-04-10",
+2025-10-27T14:33:21.082744307Z [err]    "cre
+2025-10-27T14:33:27.153836335Z [inf]  [Middleware] Processing request for path: /dashboard/subscription/success
+2025-10-27T14:33:27.153842559Z [inf]  [Middleware] Path: /dashboard/subscription/success, Public: false, Admin: false
+2025-10-27T14:33:27.157624637Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:27.157629804Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:27.157634249Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:27.157638499Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:27.157642369Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:27.161061250Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:27.161068425Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:27.161073172Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:27.161077561Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:27.156Z
+2025-10-27T14:33:27.161081878Z [inf]  [Middleware] Access granted to /dashboard/subscription/success
+2025-10-27T14:33:28.082571068Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T14:33:28.082578771Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T14:33:28.082584517Z [inf]  Ensuring branding settings exist in database
+2025-10-27T14:33:28.082590718Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T14:33:28.082597628Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Regular.ttf
+2025-10-27T14:33:28.082604137Z [inf]  [Middleware] Path: /fonts/Poppins-Regular.ttf, Public: false, Admin: false
+2025-10-27T14:33:28.082610451Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.082617457Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.082624746Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:28.082630847Z [inf]  [Middleware] Processing request for path: /fonts/Poppins-Bold.ttf
+2025-10-27T14:33:28.082639499Z [inf]  [Middleware] Path: /fonts/Poppins-Bold.ttf, Public: false, Admin: false
+2025-10-27T14:33:28.082646690Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.082653811Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.082659682Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:28.082665552Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:28.082672128Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:28.082680401Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.082687680Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.082693313Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:28.082700004Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:28.083334179Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:28.083347624Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.083356282Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:27.837Z
+2025-10-27T14:33:28.083363764Z [inf]  [Middleware] Access granted to /fonts/Poppins-Regular.ttf
+2025-10-27T14:33:28.083405849Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:28.083414089Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:28.083424355Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.083431694Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:27.840Z
+2025-10-27T14:33:28.083438345Z [inf]  [Middleware] Access granted to /fonts/Poppins-Bold.ttf
+2025-10-27T14:33:28.083587386Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:28.083594705Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:28.188434336Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.188439223Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:28.188444366Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:31.275918222Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.275931649Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:31.275939307Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:31.275946929Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:31.275953408Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:31.276083229Z [inf]  [Middleware] Processing request for path: /dashboard/subscription
+2025-10-27T14:33:31.276089721Z [inf]  [Middleware] Path: /dashboard/subscription, Public: false, Admin: false
+2025-10-27T14:33:31.276095792Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.276125465Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:31.276132900Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.276139052Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:30.627Z
+2025-10-27T14:33:31.276145801Z [inf]  [Middleware] Access granted to /dashboard/subscription
+2025-10-27T14:33:31.285786873Z [inf]  [Middleware] Processing request for path: /api/admin/navbar-features
+2025-10-27T14:33:31.285805474Z [inf]  [Middleware] Path: /api/admin/navbar-features, Public: false, Admin: false
+2025-10-27T14:33:31.285814006Z [inf]  [Middleware] Processing request for path: /api/user/credits
+2025-10-27T14:33:31.285820287Z [inf]  [Middleware] Allowing API route: /api/user/credits
+2025-10-27T14:33:31.285825808Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:33:31.285830909Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:33:31.285836295Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.285842019Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.285848812Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:31.285885298Z [inf]  [Middleware] Processing request for path: /dashboard/home
+2025-10-27T14:33:31.285892526Z [inf]  [Middleware] Path: /dashboard/home, Public: false, Admin: false
+2025-10-27T14:33:31.285913102Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.285918740Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.285924399Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:31.285943768Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.285949667Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.285955049Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:31.285962760Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:31.285968906Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:31.294169213Z [inf]  GET credits API called for user: thezetasoft@gmail.com
+2025-10-27T14:33:31.294178484Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.297220770Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:31.297229367Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:31.297234888Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.297240129Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:31.278Z
+2025-10-27T14:33:31.297244936Z [inf]  [Middleware] Access granted to /api/admin/navbar-features
+2025-10-27T14:33:31.304941254Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.304947905Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.304952396Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:31.304956758Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:31.304961190Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:31.304965712Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:33:31.304976250Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.311039948Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:31.311050886Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:31.311056165Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:31.311060508Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:31.298Z
+2025-10-27T14:33:31.311065196Z [inf]  [Middleware] Access granted to /dashboard/home
+2025-10-27T14:33:32.022581513Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:32.022589854Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:32.022597123Z [inf]  [Middleware] Processing request for path: /dashboard/subscription
+2025-10-27T14:33:32.022597263Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022605137Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:31.471Z
+2025-10-27T14:33:32.022606923Z [inf]  [Middleware] Path: /dashboard/subscription, Public: false, Admin: false
+2025-10-27T14:33:32.022614338Z [inf]  [Middleware] Access granted to /dashboard/help
+2025-10-27T14:33:32.022615369Z [inf]  [Middleware] Processing request for path: /dashboard/help
+2025-10-27T14:33:32.022624536Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:32.022628479Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:33:32.022628938Z [inf]  [Middleware] Path: /dashboard/help, Public: false, Admin: false
+2025-10-27T14:33:32.022637311Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022637521Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:33:32.022645218Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022648294Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022653779Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:32.022656579Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022660901Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:32.022667212Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:32.022673871Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022683185Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022690117Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:32.022697827Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:32.022705595Z [err]  If this is unexpected, please open an issue: https://pris.ly/prisma-prisma-bug-report
+2025-10-27T14:33:32.022711991Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:33:32.022719980Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:32.022728630Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022729163Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:32.022737012Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:31.470Z
+2025-10-27T14:33:32.022738583Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022745698Z [inf]  [Middleware] Access granted to /dashboard/subscription
+2025-10-27T14:33:32.022747371Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:33:32.022755082Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022761954Z [inf]  [Middleware] Processing request for path: /dashboard/pricing
+2025-10-27T14:33:32.022769136Z [inf]  [Middleware] Path: /dashboard/pricing, Public: false, Admin: false
+2025-10-27T14:33:32.022775861Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022783031Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022789867Z [inf]  Session - assigned user role: USER
+2025-10-27T14:33:32.022796554Z [err]  Prisma browser environment error caught: PrismaClient is unable to run in this browser environment, or has been bundled for the browser (running in ``).
+2025-10-27T14:33:32.022820915Z [inf]  [Middleware] User role: USER
+2025-10-27T14:33:32.022831592Z [inf]  [Middleware] User ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:33:32.022836262Z [inf]  [Middleware] Session expiry: 2025-11-26T14:33:31.794Z
+2025-10-27T14:33:32.022846707Z [inf]  [Middleware] Access granted to /dashboard/pricing
+2025-10-27T14:33:32.022870048Z [inf]  [Middleware] Authenticated user: thezetasoft@gmail.com
+2025-10-27T14:34:11.431612675Z [inf]  Existing branding settings found: cmglgp9je0000qg4zg2hgnigv
+2025-10-27T14:34:11.431628854Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431641591Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431649146Z [inf]  Session - assigned user role: USER
+2025-10-27T14:34:11.431657481Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:34:11.431665687Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:34:11.431674522Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431684339Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431691022Z [inf]  Session - assigned user role: USER
+2025-10-27T14:34:11.431698593Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431706422Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431714176Z [inf]  Session - assigned user role: USER
+2025-10-27T14:34:11.431723051Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431732690Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:34:11.431742588Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431751086Z [inf]  [Middleware] Processing request for path: /api/user/subscription
+2025-10-27T14:34:11.431763297Z [inf]  [Middleware] Allowing API route: /api/user/subscription
+2025-10-27T14:34:11.431772727Z [inf]  Session callback - token: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.431816259Z [inf]  [Middleware] Processing request for path: /api/branding
+2025-10-27T14:34:11.431821898Z [inf]  [Middleware] Allowing API route: /api/branding
+2025-10-27T14:34:11.431827877Z [inf]  Ensuring branding settings exist in database
+2025-10-27T14:34:11.436806208Z [inf]  Session - assigned user ID: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.436812307Z [inf]  Session - assigned user role: USER
+2025-10-27T14:34:11.436819497Z [inf]  [Subscription API] Fetching subscription for user: cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:34:11.436825548Z [inf]  [Subscription API] User found - isSubscribed: false, has subscription record: false
+2025-10-27T14:34:11.436832192Z [inf]  [Subscription API] No subscription record found for user cmgo1r6i60001mr37ohvw7bk4
+2025-10-27T14:39:12.501300178Z [inf]  [Middleware] Processing request for path: /logos/undp.png
+2025-10-27T14:39:12.501305970Z [inf]  [Middleware] Processing request for path: /hasnain.jpeg
+2025-10-27T14:39:12.501315820Z [inf]  [Middleware] Processing request for path: /azeeem.jpg
+2025-10-27T14:39:12.501325974Z [inf]  [Middleware] Processing request for path: /hasnain.jpg
+2025-10-27T14:39:12.501339752Z [inf]  [Middleware] Processing request for path: /branding/logo.png
+2025-10-27T14:39:12.501345670Z [inf]  [Middleware] Processing request for path: /hasnain.jpeg
+2025-10-27T14:39:12.501351113Z [inf]  [Middleware] Processing request for path: /azeem.png
+2025-10-27T14:39:12.501356381Z [inf]  [Middleware] Processing request for path: /bg.png
+2025-10-27T14:39:12.501361245Z [inf]  [Middleware] Processing request for path: /logos/greens.png
+2025-10-27T14:39:12.501366679Z [inf]  [Middleware] Processing request for path: /azeem.png
+2025-10-27T14:39:12.501372266Z [inf]  [Middleware] Processing request for path: /logos/zetasoft.png
+2025-10-27T14:39:12.501376991Z [inf]  [Middleware] Processing request for path: /logos/elevenLabs.png
+2025-10-27T14:39:12.501382067Z [inf]  [Middleware] Processing request for path: /azeeem.jpg
+2025-10-27T14:39:12.501386646Z [inf]  [Middleware] Processing request for path: /logos/openai.png
+2025-10-27T14:39:12.501393154Z [inf]  [Middleware] Processing request for path: /editurLogo.png
+2025-10-27T14:39:12.501399375Z [inf]  [Middleware] Processing request for path: /azeem.png
+2025-10-27T14:39:12.501404831Z [inf]  [Middleware] Processing request for path: /azeeem.jpg
+2025-10-27T14:39:12.501413230Z [inf]  [Middleware] Processing request for path: /logos/google.png
