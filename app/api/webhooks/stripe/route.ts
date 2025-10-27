@@ -16,8 +16,6 @@ export async function POST(req: Request) {
   console.log(`========================================`);
   console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
   console.log(`[${requestId}] Request URL: ${req.url}`);
-  console.log(`[${requestId}] Method: ${req.method}`);
-  console.log(`[${requestId}] Headers:`, Object.fromEntries(req.headers.entries()));
   
   try {
     console.log(`[${requestId}] Initializing Stripe...`);
@@ -30,8 +28,12 @@ export async function POST(req: Request) {
       return new NextResponse('Stripe configuration error', { status: 500 });
     }
     
+    // Get body and signature BEFORE any processing
     const body = await req.text();
     const signature = req.headers.get('stripe-signature');
+    
+    console.log(`[${requestId}] Body length:`, body.length);
+    console.log(`[${requestId}] Has signature:`, !!signature);
     
     if (!signature) {
       console.error(`[${requestId}] No Stripe signature`);
