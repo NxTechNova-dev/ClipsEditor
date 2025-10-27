@@ -15,6 +15,8 @@ let stripe: Stripe;
 export async function POST(req: Request) {
   const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   
+  let parsedEvent: Stripe.Event | null = null;
+  
   try {
     // CRITICAL: Read body and headers FIRST before any async operations
     const body = await req.text();
@@ -62,20 +64,31 @@ export async function POST(req: Request) {
       event = stripe.webhooks.constructEvent(body, signature, secret, 300);
       console.log(`[${requestId}] ✓ Signature verified`);
       console.log(`[${requestId}] Event type:`, event.type);
+      console.log(`[${requestId}] Event ID:`, event.id);
+      
+      // Set the event variable in outer scope
+      parsedEvent = event;
     } catch (error: any) {
       console.error(`[${requestId}] ✗ Signature verification failed:`, error.message);
       return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
     }
 
-    if (event.type === 'checkout.session.completed') {
-      const session = event.data.object as Stripe.Checkout.Session;
+    if (!parsedEvent) {
+      console.error(`[${requestId}] ❌ No event parsed`);
+      return new NextResponse('Event not parsed', { status: 500 });
+    }
+    
+    if (parsedEvent.type === 'checkout.session.completed') {
+      const session = parsedEvent.data.object as Stripe.Checkout.Session;
       
       console.log(`[${requestId}] Session ID:`, session.id);
       console.log(`[${requestId}] Session metadata:`, session.metadata);
       
       if (!session.metadata?.userId) {
-        console.error(`[${requestId}] No userId in metadata`);
-        return new NextResponse(null, { status: 200 });
+        console.error(`[${requestId}] ❌ CRITICAL ERROR: No userId in metadata`);
+        console.error(`[${requestId}] Session metadata:`, session.metadata);
+        // Return 500 so Stripe retries - this is a critical error
+        return new NextResponse('Missing userId in session metadata', { status: 500 });
       }
 
       if (session.subscription) {
@@ -83,53 +96,92 @@ export async function POST(req: Request) {
           ? session.subscription 
           : (session.subscription as any).id;
         
-        console.log(`[${requestId}] Retrieving subscription:`, subscriptionId);
-        
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-        const periodEnd = (subscription as any).current_period_end;
-        const customer_id = typeof subscription.customer === 'string' 
-          ? subscription.customer 
-          : subscription.customer.id;
-        const price_id = subscription.items.data[0]?.price.id;
-        
-        let creditsAllowed = 0;
-        const planId = session.metadata.planId || 'default';
-        
-        if (session.metadata.creditsAllowed) {
-          creditsAllowed = parseInt(session.metadata.creditsAllowed);
-        } else if (session.metadata.planId) {
-          const plan = await db.subscriptionPlan.findUnique({
-            where: { id: session.metadata.planId }
-          });
-          if (plan) {
-            creditsAllowed = plan.creditsAllowed;
-          }
+        if (!subscriptionId) {
+          console.error(`[${requestId}] ❌ No subscription ID found in session`);
+          return new NextResponse('Missing subscription ID', { status: 500 });
         }
         
-        console.log(`[${requestId}] Creating subscription for user:`, session.metadata.userId);
-        console.log(`[${requestId}] Credits:`, creditsAllowed);
+        console.log(`[${requestId}] Retrieving subscription:`, subscriptionId);
         
-        const result = await updateSubscriptionRecordsDirect(
-          session.metadata.userId,
-          subscription.id,
-          customer_id,
-          price_id,
-          periodEnd,
-          planId,
-          subscription.status,
-          creditsAllowed,
-          session.metadata.planName
-        );
-        
-        console.log(`[${requestId}] ✓ Subscription created`);
-        console.log(`[${requestId}] User isSubscribed:`, result.user.isSubscribed);
-        console.log(`[${requestId}] Credits allowed:`, result.subscription.creditsAllowed);
+        try {
+          const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+          const periodEnd = (subscription as any).current_period_end;
+          const customer_id = typeof subscription.customer === 'string' 
+            ? subscription.customer 
+            : subscription.customer.id;
+          const price_id = subscription.items.data[0]?.price.id;
+          
+          if (!customer_id || !price_id || !periodEnd) {
+            console.error(`[${requestId}] ❌ Missing critical subscription data:`, {
+              customer_id: !!customer_id,
+              price_id: !!price_id,
+              periodEnd: !!periodEnd
+            });
+            return new NextResponse('Missing subscription data', { status: 500 });
+          }
+          
+          let creditsAllowed = 0;
+          const planId = session.metadata.planId || 'default';
+          
+          if (session.metadata.creditsAllowed) {
+            creditsAllowed = parseInt(session.metadata.creditsAllowed);
+          } else if (session.metadata.planId) {
+            try {
+              const plan = await db.subscriptionPlan.findUnique({
+                where: { id: session.metadata.planId }
+              });
+              if (plan) {
+                creditsAllowed = plan.creditsAllowed;
+              }
+            } catch (planError) {
+              console.error(`[${requestId}] Error fetching plan:`, planError);
+            }
+          }
+          
+          console.log(`[${requestId}] Creating subscription for user:`, session.metadata.userId);
+          console.log(`[${requestId}] Credits:`, creditsAllowed);
+          console.log(`[${requestId}] Customer ID:`, customer_id);
+          console.log(`[${requestId}] Price ID:`, price_id);
+          console.log(`[${requestId}] Period End:`, new Date(periodEnd * 1000).toISOString());
+          
+          const result = await updateSubscriptionRecordsDirect(
+            session.metadata.userId,
+            subscription.id,
+            customer_id,
+            price_id,
+            periodEnd,
+            planId,
+            subscription.status,
+            creditsAllowed,
+            session.metadata.planName
+          );
+          
+          console.log(`[${requestId}] ✓ Subscription created successfully`);
+          console.log(`[${requestId}] User isSubscribed:`, result.user.isSubscribed);
+          console.log(`[${requestId}] Credits allowed:`, result.subscription.creditsAllowed);
+          
+        } catch (subscriptionError: any) {
+          console.error(`[${requestId}] ❌ CRITICAL: Failed to create subscription:`, subscriptionError);
+          console.error(`[${requestId}] Error details:`, {
+            message: subscriptionError.message,
+            stack: subscriptionError.stack,
+            subscriptionId
+          });
+          // Return 500 so Stripe retries
+          return new NextResponse(`Failed to create subscription: ${subscriptionError.message}`, { status: 500 });
+        }
+      } else {
+        console.error(`[${requestId}] ❌ No subscription in session - this shouldn't happen for subscription checkout`);
+        return new NextResponse('No subscription in checkout session', { status: 500 });
       }
     }
 
     return new NextResponse(null, { status: 200 });
   } catch (error: any) {
-    console.error(`[${requestId}] Webhook error:`, error);
+    console.error(`[${requestId}] ❌ CRITICAL WEBHOOK ERROR:`, error);
+    console.error(`[${requestId}] Error stack:`, error.stack);
+    
+    // Return 500 so Stripe will retry - critical for data consistency
     return new NextResponse(`Webhook failed: ${error.message}`, { status: 500 });
   }
 }

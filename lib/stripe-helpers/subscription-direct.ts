@@ -3,10 +3,10 @@
  * This file avoids layers of abstraction for more reliable database operations
  */
 
-import { PrismaClient } from '@prisma/client';
+import { db } from '@/lib/db';
 
-// Create a dedicated Prisma client for subscription operations
-const prisma = new PrismaClient();
+// Use the singleton Prisma client to avoid duplicate connections
+const prisma = db;
 
 /**
  * Updates user and subscription records using direct database operations

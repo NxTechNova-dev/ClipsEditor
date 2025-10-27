@@ -17,6 +17,8 @@ npm run dev
 to check the database
 npx prisma studio
 
+// stripe webhook listening on localhost:3000/api/stripe/webhook
+
 
 Basic Git Branch Commands
 ✅ 1. Create a New Branch

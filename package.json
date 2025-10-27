@@ -11,14 +11,14 @@
     "start:safe": "echo '==> [START] Running safe start with DB setup...' && npx prisma db push --accept-data-loss --skip-generate && npm run ensure-admin && npm start",
     "ensure-admin": "node scripts/ensure-admin.js",
     "lint": "next lint",
-    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts",
+    "seed": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset --force --skip-seed",
     "db:deploy": "prisma migrate deploy && prisma db seed"
   },
   "prisma": {
-    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
+    "seed": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.8.0",
