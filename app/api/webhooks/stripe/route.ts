@@ -17,10 +17,8 @@ export async function POST(req: Request) {
   const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   
   try {
-    // CRITICAL: Read as arrayBuffer to preserve exact bytes, then convert to Buffer
-    // req.text() may normalize line endings which breaks signature verification
-    const rawBody = await req.arrayBuffer();
-    const bodyBuffer = Buffer.from(rawBody);
+    // Read body and headers FIRST
+    const body = await req.text();
     const headersList = await headers();
     const signature = headersList.get('stripe-signature');
     
@@ -29,7 +27,7 @@ export async function POST(req: Request) {
     console.log(`========================================`);
     console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
     console.log(`[${requestId}] Request URL: ${req.url}`);
-    console.log(`[${requestId}] Body length:`, bodyBuffer.length);
+    console.log(`[${requestId}] Body length:`, body.length);
     console.log(`[${requestId}] Has signature:`, !!signature);
     console.log(`[${requestId}] Signature preview:`, signature?.substring(0, 50) + '...');
     
@@ -49,7 +47,9 @@ export async function POST(req: Request) {
     }
 
     console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
-    console.log(`[${requestId}] Webhook secret length:`, webhookSecret?.length);
+    console.log(`[${requestId}] Webhook secret:`, webhookSecret);
+    console.log(`[${requestId}] Expected secret: whsec_bt3TvzidSLLkZKoE1Oc5SHB3l6HRwbCE`);
+    console.log(`[${requestId}] Secrets match:`, webhookSecret === 'whsec_bt3TvzidSLLkZKoE1Oc5SHB3l6HRwbCE');
     
     if (!webhookSecret) {
       console.error(`[${requestId}] CRITICAL: No webhook secret!`);
@@ -60,12 +60,19 @@ export async function POST(req: Request) {
     let event: Stripe.Event;
 
     try {
-      // Use Buffer directly for signature verification - preserves exact bytes
-      event = stripe.webhooks.constructEvent(bodyBuffer, signature, webhookSecret, 300);
+      // Stripe expects string body for App Router
+      event = stripe.webhooks.constructEvent(body, signature, webhookSecret, 300);
       console.log(`[${requestId}] ✓ Signature verified`);
       console.log(`[${requestId}] Event type:`, event.type);
     } catch (error: any) {
       console.error(`[${requestId}] ✗ Signature verification failed:`, error.message);
+      
+      // Log first and last 100 chars of body for debugging
+      console.error(`[${requestId}] Body start:`, body.substring(0, 100));
+      console.error(`[${requestId}] Body end:`, body.substring(body.length - 100));
+      console.error(`[${requestId}] Body has \\r\\n:`, body.includes('\r\n'));
+      console.error(`[${requestId}] Body has \\n:`, body.includes('\n'));
+      
       return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
     }
 
