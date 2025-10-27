@@ -7,6 +7,9 @@ import { Role } from '@/lib/constants';
 
 export const runtime = 'nodejs';
 
+// Disable body parsing to get raw body for signature verification
+export const dynamic = 'force-dynamic';
+
 let stripe: Stripe;
 
 export async function POST(req: Request) {
@@ -28,12 +31,14 @@ export async function POST(req: Request) {
       return new NextResponse('Stripe configuration error', { status: 500 });
     }
     
-    // Get body and signature BEFORE any processing
-    const body = await req.text();
+    // Get raw body as buffer for signature verification
+    const rawBody = await req.arrayBuffer();
+    const body = Buffer.from(rawBody).toString('utf8');
     const signature = req.headers.get('stripe-signature');
     
     console.log(`[${requestId}] Body length:`, body.length);
     console.log(`[${requestId}] Has signature:`, !!signature);
+    console.log(`[${requestId}] Signature preview:`, signature?.substring(0, 50) + '...');
     
     if (!signature) {
       console.error(`[${requestId}] No Stripe signature`);
