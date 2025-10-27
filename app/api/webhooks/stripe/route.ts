@@ -17,9 +17,10 @@ export async function POST(req: Request) {
   const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   
   try {
-    // CRITICAL: Read body FIRST before any other async operations
-    // Next.js can only read the body stream once
-    const body = await req.text();
+    // CRITICAL: Read as arrayBuffer to preserve exact bytes, then convert to Buffer
+    // req.text() may normalize line endings which breaks signature verification
+    const rawBody = await req.arrayBuffer();
+    const bodyBuffer = Buffer.from(rawBody);
     const headersList = await headers();
     const signature = headersList.get('stripe-signature');
     
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
     console.log(`========================================`);
     console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
     console.log(`[${requestId}] Request URL: ${req.url}`);
-    console.log(`[${requestId}] Body length:`, body.length);
+    console.log(`[${requestId}] Body length:`, bodyBuffer.length);
     console.log(`[${requestId}] Has signature:`, !!signature);
     console.log(`[${requestId}] Signature preview:`, signature?.substring(0, 50) + '...');
     
@@ -48,14 +49,7 @@ export async function POST(req: Request) {
     }
 
     console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
-    console.log(`[${requestId}] Webhook secret preview:`, webhookSecret?.substring(0, 15) + '...');
-    console.log(`[${requestId}] Webhook secret FULL (for debug):`, webhookSecret);
-    console.log(`[${requestId}] Signature FULL:`, signature);
-    
-    // Debug: Log first 200 chars of body to verify it's JSON
-    console.log(`[${requestId}] Body preview (first 200 chars):`, body.substring(0, 200));
-    console.log(`[${requestId}] Body type:`, typeof body);
-    console.log(`[${requestId}] Body encoding check - starts with {:`, body.trim().startsWith('{'));
+    console.log(`[${requestId}] Webhook secret length:`, webhookSecret?.length);
     
     if (!webhookSecret) {
       console.error(`[${requestId}] CRITICAL: No webhook secret!`);
@@ -66,29 +60,12 @@ export async function POST(req: Request) {
     let event: Stripe.Event;
 
     try {
-      // Try signature verification with tolerance
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret, 300); // 5 min tolerance
+      // Use Buffer directly for signature verification - preserves exact bytes
+      event = stripe.webhooks.constructEvent(bodyBuffer, signature, webhookSecret, 300);
       console.log(`[${requestId}] ✓ Signature verified`);
       console.log(`[${requestId}] Event type:`, event.type);
     } catch (error: any) {
-      console.error(`[${requestId}] Signature verification failed:`, error.message);
-      console.error(`[${requestId}] Error type:`, error.type);
-      console.error(`[${requestId}] Full error:`, JSON.stringify(error, null, 2));
-      
-      // Try to manually verify for debugging
-      try {
-        const sigElements = signature.split(',');
-        console.error(`[${requestId}] Signature elements:`, sigElements);
-        const timestamp = sigElements.find(el => el.startsWith('t='))?.split('=')[1];
-        const v1Signature = sigElements.find(el => el.startsWith('v1='))?.split('=')[1];
-        console.error(`[${requestId}] Extracted timestamp:`, timestamp);
-        console.error(`[${requestId}] Extracted v1:`, v1Signature);
-        console.error(`[${requestId}] Current time:`, Math.floor(Date.now() / 1000));
-        console.error(`[${requestId}] Time diff (seconds):`, Math.floor(Date.now() / 1000) - parseInt(timestamp || '0'));
-      } catch (debugError) {
-        console.error(`[${requestId}] Debug parsing failed:`, debugError);
-      }
-      
+      console.error(`[${requestId}] ✗ Signature verification failed:`, error.message);
       return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
     }
 
