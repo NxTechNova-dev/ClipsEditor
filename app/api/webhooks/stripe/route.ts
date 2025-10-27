@@ -13,13 +13,28 @@ let stripe: Stripe;
 
 export async function POST(req: Request) {
   const requestId = `webhook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  console.log(`\n\n========================================`);
-  console.log(`==== STRIPE WEBHOOK RECEIVED [${requestId}] ====`);
-  console.log(`========================================`);
-  console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
-  console.log(`[${requestId}] Request URL: ${req.url}`);
   
   try {
+    // CRITICAL: Read body FIRST before any other async operations
+    // Next.js can only read the body stream once
+    const body = await req.text();
+    const headersList = await headers();
+    const signature = headersList.get('stripe-signature');
+    
+    console.log(`\n\n========================================`);
+    console.log(`==== STRIPE WEBHOOK RECEIVED [${requestId}] ====`);
+    console.log(`========================================`);
+    console.log(`[${requestId}] Timestamp: ${new Date().toISOString()}`);
+    console.log(`[${requestId}] Request URL: ${req.url}`);
+    console.log(`[${requestId}] Body length:`, body.length);
+    console.log(`[${requestId}] Has signature:`, !!signature);
+    console.log(`[${requestId}] Signature preview:`, signature?.substring(0, 50) + '...');
+    
+    if (!signature) {
+      console.error(`[${requestId}] No Stripe signature`);
+      return new NextResponse('No signature', { status: 400 });
+    }
+    
     console.log(`[${requestId}] Initializing Stripe...`);
     await initializeStripe();
     
@@ -28,20 +43,6 @@ export async function POST(req: Request) {
     } catch (stripeError) {
       console.error(`[${requestId}] Stripe not configured:`, stripeError);
       return new NextResponse('Stripe configuration error', { status: 500 });
-    }
-    
-    // Get raw body as text for signature verification (required for App Router)
-    const body = await req.text();
-    const headersList = await headers();
-    const signature = headersList.get('stripe-signature');
-    
-    console.log(`[${requestId}] Body length:`, body.length);
-    console.log(`[${requestId}] Has signature:`, !!signature);
-    console.log(`[${requestId}] Signature preview:`, signature?.substring(0, 50) + '...');
-    
-    if (!signature) {
-      console.error(`[${requestId}] No Stripe signature`);
-      return new NextResponse('No signature', { status: 400 });
     }
 
     console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
