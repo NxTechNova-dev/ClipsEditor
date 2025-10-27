@@ -49,6 +49,8 @@ export async function POST(req: Request) {
 
     console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
     console.log(`[${requestId}] Webhook secret preview:`, webhookSecret?.substring(0, 15) + '...');
+    console.log(`[${requestId}] Webhook secret FULL (for debug):`, webhookSecret);
+    console.log(`[${requestId}] Signature FULL:`, signature);
     
     // Debug: Log first 200 chars of body to verify it's JSON
     console.log(`[${requestId}] Body preview (first 200 chars):`, body.substring(0, 200));
@@ -64,11 +66,29 @@ export async function POST(req: Request) {
     let event: Stripe.Event;
 
     try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+      // Try signature verification with tolerance
+      event = stripe.webhooks.constructEvent(body, signature, webhookSecret, 300); // 5 min tolerance
       console.log(`[${requestId}] ✓ Signature verified`);
       console.log(`[${requestId}] Event type:`, event.type);
     } catch (error: any) {
       console.error(`[${requestId}] Signature verification failed:`, error.message);
+      console.error(`[${requestId}] Error type:`, error.type);
+      console.error(`[${requestId}] Full error:`, JSON.stringify(error, null, 2));
+      
+      // Try to manually verify for debugging
+      try {
+        const sigElements = signature.split(',');
+        console.error(`[${requestId}] Signature elements:`, sigElements);
+        const timestamp = sigElements.find(el => el.startsWith('t='))?.split('=')[1];
+        const v1Signature = sigElements.find(el => el.startsWith('v1='))?.split('=')[1];
+        console.error(`[${requestId}] Extracted timestamp:`, timestamp);
+        console.error(`[${requestId}] Extracted v1:`, v1Signature);
+        console.error(`[${requestId}] Current time:`, Math.floor(Date.now() / 1000));
+        console.error(`[${requestId}] Time diff (seconds):`, Math.floor(Date.now() / 1000) - parseInt(timestamp || '0'));
+      } catch (debugError) {
+        console.error(`[${requestId}] Debug parsing failed:`, debugError);
+      }
+      
       return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
     }
 
