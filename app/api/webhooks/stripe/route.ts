@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { headers } from 'next/headers';
 import Stripe from 'stripe';
 import { db } from '@/lib/db';
 import { stripe as stripeClient, webhookSecret, initializeStripe, ensureStripe } from '@/lib/stripe';
@@ -6,8 +7,6 @@ import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscripti
 import { Role } from '@/lib/constants';
 
 export const runtime = 'nodejs';
-
-// Disable body parsing to get raw body for signature verification
 export const dynamic = 'force-dynamic';
 
 let stripe: Stripe;
@@ -31,10 +30,10 @@ export async function POST(req: Request) {
       return new NextResponse('Stripe configuration error', { status: 500 });
     }
     
-    // Get raw body as buffer for signature verification
-    const rawBody = await req.arrayBuffer();
-    const body = Buffer.from(rawBody).toString('utf8');
-    const signature = req.headers.get('stripe-signature');
+    // Get raw body as text for signature verification (required for App Router)
+    const body = await req.text();
+    const headersList = await headers();
+    const signature = headersList.get('stripe-signature');
     
     console.log(`[${requestId}] Body length:`, body.length);
     console.log(`[${requestId}] Has signature:`, !!signature);
