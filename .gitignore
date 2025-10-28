@@ -42,3 +42,6 @@ next-env.d.ts
 
 frontend.log
 trigger deploy
+
+# temporary/local binaries
+ffmpeg
