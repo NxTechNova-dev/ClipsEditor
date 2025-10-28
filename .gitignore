@@ -45,3 +45,6 @@ trigger deploy
 
 # temporary/local binaries
 ffmpeg
+
+# Railway nixpacks cache
+.nixpacks/
