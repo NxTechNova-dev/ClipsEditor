@@ -19,6 +19,7 @@
 2. ✅ Added explicit npm-9_x to match Railway's build expectations
 3. ✅ Deleted empty `ffmpeg` file that was interfering with detection
 4. ✅ Added `ffmpeg` to `.gitignore` to prevent empty files from being deployed
+5. ✅ Updated `railway.json` watchPatterns to include `.toml`, `.md`, and `.gitignore` files so Railway auto-deploys on config changes
 
 **Date**: 2025-01-21
 
