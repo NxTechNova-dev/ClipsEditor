@@ -62,3 +62,6 @@ Deployment from main will only include code that exists in main.
 🚫 Not Safe:
 
 If you merge the feature branch into main without testing, then it affects the main project and deployment.
+
+fixed the issue of ffmpeg not being able to find the video file
+install the ffmpeg libaas so now i testing it works or not 
