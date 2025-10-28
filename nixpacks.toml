@@ -1,5 +1,5 @@
 [phases.setup]
-nixpkgs = ['nodejs_20', 'openssl', 'ffmpeg']
+nixpkgs = ['nodejs_20', 'openssl', 'ffmpeg-full']
 
 [phases.install]
 cmds = [
