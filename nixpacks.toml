@@ -1,40 +1,15 @@
 [phases.setup]
-nixpkgs = ['nodejs_20', 'openssl']
+nixpkgs = ['nodejs_20', 'openssl', 'ffmpeg']
 
 [phases.install]
 cmds = [
-  'echo "==> [RAILWAY] Phase 1: Install - Starting at $(date)"',
-  'echo "==> [RAILWAY] Node version: $(node --version)"',
-  'echo "==> [RAILWAY] NPM version: $(npm --version)"',
-  'echo "==> [RAILWAY] Installing FFmpeg (async, background process)..."',
-  'apt-get update -qq && apt-get install -y -qq ffmpeg libass-dev > /dev/null 2>&1 & FFMPEG_PID=$!',
-  'echo "==> [RAILWAY] Installing npm dependencies (runs in parallel with FFmpeg)..."',
-  'npm install',
-  'echo "==> [RAILWAY] Waiting for FFmpeg installation to complete..."',
-  'wait $FFMPEG_PID || echo "FFmpeg installation completed"',
-  'ffmpeg -version | head -1 || echo "FFmpeg check"',
-  'echo "==> [RAILWAY] Creating required directories..."',
-  'mkdir -p /app/public/temp /app/public/fonts',
-  'ln -sf $(which ffmpeg) /app/ffmpeg || echo "FFmpeg symlink skipped"',
-  'echo "==> [RAILWAY] Install phase completed at $(date)"'
+  'npm install'
 ]
 
 [phases.build]
 cmds = [
-  'echo "==> [RAILWAY] Phase 2: Build - Starting at $(date)"',
-  'echo "==> [RAILWAY] Checking database connection..."',
-  'echo "DATABASE_URL exists: $([ -n \"$DATABASE_URL\" ] && echo \"YES\" || echo \"NO\")"',
-  'echo "==> [RAILWAY] Creating placeholder files for build..."',
-  'mkdir -p /app/public/temp /app/public/fonts',
-  'echo "==> [RAILWAY] Generating Prisma client..."',
-  'npx prisma generate --schema=./prisma/schema.prisma 2>&1 | tee /tmp/prisma-generate.log',
-  'echo "==> [RAILWAY] Prisma generate completed with exit code: $?"',
-  'echo "==> [RAILWAY] Building Next.js application..."',
-  'npm run build 2>&1 | tee /tmp/nextjs-build.log',
-  'echo "==> [RAILWAY] Build completed with exit code: $?"',
-  'echo "==> [RAILWAY] Checking build output..."',
-  'ls -lah .next/ 2>&1 | head -20',
-  'echo "==> [RAILWAY] Build phase completed at $(date)"'
+  'npx prisma generate',
+  'npm run build'
 ]
 
 [start]
