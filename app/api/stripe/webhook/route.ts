@@ -7,8 +7,10 @@ import { updateSubscriptionRecords, updateSubscriptionFromInvoice } from '@/lib/
 import { updateSubscriptionRecordsDirect, updateSubscriptionFromInvoiceDirect } from '@/lib/stripe-helpers/subscription-direct';
 import { Role } from '@/lib/constants';
 
-// Force this route to be treated as a server-side route, not Edge
+// Force Node.js runtime - CRITICAL for Prisma to work (NOT Edge runtime)
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 // Initialize Stripe with the client we already created
 let stripe: Stripe;

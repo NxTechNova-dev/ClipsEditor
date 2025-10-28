@@ -114,6 +114,20 @@ export async function updateSubscriptionRecordsDirect(
         });
         
         console.log(`Subscription updated: ${updated.id} with plan: ${updated.plan}, status: ${updated.status}`);
+        
+        // ✅ CRITICAL FIX: Create PLAN credit transaction for renewal/upgrade
+        console.log(`Creating PLAN credit transaction for ${actualCreditsAllowed} credits (renewal)`);
+        await tx.creditTransaction.create({
+          data: {
+            userId: userId,
+            type: 'PLAN',
+            amount: actualCreditsAllowed,
+            description: `Subscription renewal credits: ${subscriptionPlanName}`,
+            createdAt: new Date(),
+          }
+        });
+        console.log(`✓ Credit transaction created for ${actualCreditsAllowed} credits`);
+        
         return { user: updatedUser, subscription: updated, isNew: false };
       } else {
         console.log(`Creating new subscription for user: ${userId}`);
@@ -140,6 +154,20 @@ export async function updateSubscriptionRecordsDirect(
         });
         
         console.log(`New subscription created: ${created.id} with plan: ${created.plan}, status: ${created.status}`);
+        
+        // ✅ CRITICAL FIX: Create PLAN credit transaction so credits are available
+        console.log(`Creating PLAN credit transaction for ${actualCreditsAllowed} credits`);
+        await tx.creditTransaction.create({
+          data: {
+            userId: userId,
+            type: 'PLAN',
+            amount: actualCreditsAllowed,
+            description: `Subscription plan credits: ${subscriptionPlanName}`,
+            createdAt: new Date(),
+          }
+        });
+        console.log(`✓ Credit transaction created for ${actualCreditsAllowed} credits`);
+        
         return { user: updatedUser, subscription: created, isNew: true };
       }
     }, {

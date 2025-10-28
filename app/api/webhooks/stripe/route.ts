@@ -5,10 +5,15 @@ import { db } from '@/lib/db';
 import { webhookSecret, initializeStripe, ensureStripe } from '@/lib/stripe';
 import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscription-direct';
 
-// Force dynamic rendering and disable static optimization
+// Force Node.js runtime - CRITICAL for Prisma to work
 export const runtime = 'nodejs';
+
+// Force dynamic rendering and disable static optimization
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
+
+// Explicitly disable Edge runtime
+export const preferredRegion = 'auto';
 
 let stripe: Stripe;
 

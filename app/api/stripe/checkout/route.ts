@@ -3,8 +3,10 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { initializeStripe, ensureStripe } from '@/lib/stripe';
 
-// Force this route to be treated as a server-side route, not Edge
+// Force Node.js runtime - CRITICAL for Prisma to work (NOT Edge runtime)
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 export async function POST(req: NextRequest) {
   try {
