@@ -402,27 +402,19 @@ export async function POST(req: NextRequest) {
     console.log(`   Input size: ${fs.statSync(inputPath).size} bytes`);
     console.log(`   Size ratio: ${((outputSize / fs.statSync(inputPath).size) * 100).toFixed(1)}%`);
 
-    // Read the file data BEFORE cleanup
+    // Read the file data
     const videoData = fs.readFileSync(outputPath);
     
-    // Stream the response instead of blocking
-    const stream = new ReadableStream({
-      start(controller) {
-        controller.enqueue(videoData);
-        controller.close();
-      },
-    });
+    console.log("📤 Returning video file for direct download...");
     
-    // Clean up files AFTER creating response but return it first
-    const response = new NextResponse(stream, {
+    // Return the file directly as response - this will trigger download in browser
+    return new NextResponse(Buffer.from(videoData), {
       headers: {
         'Content-Type': 'video/mp4',
-        'Content-Disposition': 'attachment; filename="captioned-video.mp4"',
+        'Content-Disposition': `attachment; filename="captioned-video.mp4"`,
+        'Content-Length': videoData.length.toString(),
       },
     });
-    
-    // Return response immediately and let cleanup happen in finally
-    return response;
 
   } catch (error) {
     console.error(`❌ Error processing video with captions:`, error);
@@ -458,7 +450,9 @@ export async function POST(req: NextRequest) {
     console.log(`🧹 Cleaning up temporary files...`);
     let cleanedCount = 0;
     
-    [inputPath, assPath].forEach(file => {
+    // Only cleanup input and ass files - DO NOT delete output file
+    // The output file is being returned to the user for download
+    [inputPath, outputPath, assPath].forEach(file => {
       try { 
         if (fs.existsSync(file)) {
           const size = fs.statSync(file).size;
@@ -472,5 +466,6 @@ export async function POST(req: NextRequest) {
     });
     
     console.log(`🧹 Cleanup complete: ${cleanedCount} file(s) removed`);
+    console.log(`📁 Output file preserved for download: ${path.basename(outputPath)}`);
   }
 }

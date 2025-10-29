@@ -155,9 +155,35 @@ export default function Navbar({
       setExportStage("finalizing");
       const videoBlob = await apiResponse.blob();
       
-      // Create a temporary URL for the video blob to get its duration
+      // Create a temporary URL for the video blob
       const blobUrl = URL.createObjectURL(videoBlob);
       
+      // Mark as completed
+      setExportStage("completed");
+      await new Promise(resolve => setTimeout(resolve, 500)); // Show completed state briefly
+      
+      // AUTO-DOWNLOAD: Automatically download the video when processing is complete
+      toast({
+        title: "Download Started",
+        description: "Your video is being downloaded automatically",
+        variant: "default",
+      });
+      
+      // Trigger automatic download IMMEDIATELY after processing
+      console.log("Starting automatic download...");
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `${editableTitle || 'video'}_with_captions.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      
+      // Clean up the blob URL after a delay
+      setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 1000);
+      
+      /* COMMENTED OUT: Server save functionality - keeping for later use
       // Get the actual video duration
       const videoDuration = await getVideoDuration(blobUrl);
       console.log("Video duration:", videoDuration);
@@ -204,12 +230,12 @@ export default function Navbar({
       // Save the edited video to the database
       try {
         const saveResponse = await saveEditedVideoToDatabase("", {
-          title: editableTitle || "Untitled Video", // Use the editable title
+          title: editableTitle || "Untitled Video",
           sourceType,
           sourceId,
           fileSize: videoBlob.size,
-          duration: videoDuration, // Use the actual duration
-          filePath: serverFilePath, // Use the path on the server
+          duration: videoDuration,
+          filePath: serverFilePath,
           captionStyle: selectedPreset
         });
         
@@ -224,46 +250,13 @@ export default function Navbar({
         // Store the saved video information
         setSavedVideoUrl(serverFilePath);
         setSavedVideoId(saveData.editedVideo.id);
-      
-      // Mark as completed
-      setExportStage("completed");
-      await new Promise(resolve => setTimeout(resolve, 500)); // Show completed state briefly
-      
-        /* COMMENTED OUT: Show save dialog - keeping for later use
+        
         // Show the save dialog
         setShowSaveDialog(true);
-        */
-        
-        // AUTO-DOWNLOAD: Automatically download the video when processing is complete
-        toast({
-          title: "Download Started",
-          description: "Your video is being downloaded automatically",
-          variant: "default",
-        });
-        
-        // Trigger automatic download
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = `${editableTitle || 'video'}_with_captions.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
       } catch (saveError) {
         console.error('Error saving edited video:', saveError);
-        toast({
-          title: "Save Failed",
-          description: "Failed to save edited video to database",
-          variant: "destructive",
-        });
-        
-        // Allow download even if save failed
-      const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = `${editableTitle || 'video'}_with_captions.mp4`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
       }
+      */
       
       console.log("Video processed successfully");
     } catch (error) {
