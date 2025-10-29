@@ -1,2 +1,16 @@
 [phases.setup]
-nixpkgs = ['ffmpeg', 'nodejs_20']
+nixpkgs = ['nodejs_20', 'npm-9_x', 'openssl', 'ffmpeg-full']
+
+[phases.install]
+cmds = [
+  'npm install'
+]
+
+[phases.build]
+cmds = [
+  'npx prisma generate',
+  'npm run build'
+]
+
+[start]
+cmd = 'npm run start:safe'

@@ -1,8 +1,0 @@
-# Railway deployment configuration
-# This ensures Node.js runtime is used, not Edge runtime
-
-[deploy]
-runtime = "nodejs"
-build_command = "npm run build"
-start_command = "npm start"
-

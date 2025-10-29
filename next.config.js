@@ -1,13 +1,4 @@
 /** @type {import('next').NextConfig} */
-const fs = require('fs');
-const path = require('path');
-
-// Ensure required files/directories exist for build
-const ffmpegPath = path.join(process.cwd(), 'ffmpeg');
-if (!fs.existsSync(ffmpegPath)) {
-  fs.writeFileSync(ffmpegPath, '', { mode: 0o755 });
-}
-
 const nextConfig = {
   // Disable ESLint during build
   eslint: {

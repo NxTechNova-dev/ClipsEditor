@@ -2,24 +2,27 @@
 
 ## [Latest Changes] - 2025-01-21
 
-### Fixed - Subtitle Burning in Production Environment
+### Fixed - Subtitle Burning in Production Environment (FINAL FIX)
 
 **Issue**: Video download with burned captions failing in production environment
 - Error: "FFmpeg failed to create output file. No error output received. This FFmpeg build appears to lack subtitle filter support (libass)."
 - FFmpeg in production was missing libass (subtitle filter) support
-- Railway was using cached builds with old FFmpeg configuration
+- Empty ffmpeg files being created and deployed
 
 **Root Causes**:
-1. Production environment was using basic `ffmpeg` package without libass support
-2. Empty `ffmpeg` file in project root was interfering with FFmpeg detection
-3. Railway was using cached nixpacks configuration, not picking up changes
+1. ⚠️ **CRITICAL**: `next.config.js` was creating an **empty ffmpeg file** during build (lines 5-9)
+2. This empty file was being found by the burn-captions API instead of system FFmpeg
+3. Production environment was using basic `ffmpeg` package without libass support
+4. Railway was using cached nixpacks configuration, not picking up changes
 
 **Solutions Applied**:
-1. ✅ Updated `nixpacks.toml` to use `ffmpeg-full` instead of `ffmpeg` (includes libass support)
-2. ✅ Added explicit npm-9_x to match Railway's build expectations
-3. ✅ Deleted empty `ffmpeg` file that was interfering with detection
-4. ✅ Added `ffmpeg` to `.gitignore` to prevent empty files from being deployed
-5. ✅ Updated `railway.json` watchPatterns to include `.toml`, `.md`, and `.gitignore` files so Railway auto-deploys on config changes
+1. ✅ **REMOVED** ffmpeg file creation from `next.config.js` (THIS WAS THE ROOT CAUSE!)
+2. ✅ **SWITCHED from Nixpacks to Dockerfile** - Railway's nixpacks caching was preventing changes from being applied
+3. ✅ Created `Dockerfile` that explicitly installs FFmpeg with libass support using apt-get
+4. ✅ Added `.railway/build.sh` as a backup custom build script
+5. ✅ Added `ffmpeg` to `.gitignore` to prevent empty files from being deployed
+6. ✅ Added `.nixpacks/` directory to `.gitignore` to prevent Railway cache issues
+7. ✅ Updated `railway.json` to use Dockerfile builder instead of Nixpacks
 
 **Date**: 2025-01-21
 
