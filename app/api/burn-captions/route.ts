@@ -402,13 +402,27 @@ export async function POST(req: NextRequest) {
     console.log(`   Input size: ${fs.statSync(inputPath).size} bytes`);
     console.log(`   Size ratio: ${((outputSize / fs.statSync(inputPath).size) * 100).toFixed(1)}%`);
 
+    // Read the file data BEFORE cleanup
     const videoData = fs.readFileSync(outputPath);
-    return new NextResponse(videoData, {
+    
+    // Stream the response instead of blocking
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(videoData);
+        controller.close();
+      },
+    });
+    
+    // Clean up files AFTER creating response but return it first
+    const response = new NextResponse(stream, {
       headers: {
         'Content-Type': 'video/mp4',
         'Content-Disposition': 'attachment; filename="captioned-video.mp4"',
       },
     });
+    
+    // Return response immediately and let cleanup happen in finally
+    return response;
 
   } catch (error) {
     console.error(`❌ Error processing video with captions:`, error);

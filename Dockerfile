@@ -29,6 +29,12 @@ COPY tailwind.config.ts postcss.config.mjs tsconfig.json ./
 # Copy prisma schema (needed for postinstall prisma generate)
 COPY prisma ./prisma
 
+# Copy public directory (needed for static files like editedClips)
+COPY public ./public
+
+# Create public/temp and public/editedClips directories
+RUN mkdir -p public/temp public/editedClips
+
 # Install dependencies
 RUN npm ci
 
