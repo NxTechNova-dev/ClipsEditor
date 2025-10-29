@@ -458,7 +458,7 @@ export async function POST(req: NextRequest) {
     console.log(`🧹 Cleaning up temporary files...`);
     let cleanedCount = 0;
     
-    [inputPath, outputPath, assPath].forEach(file => {
+    [inputPath, assPath].forEach(file => {
       try { 
         if (fs.existsSync(file)) {
           const size = fs.statSync(file).size;
