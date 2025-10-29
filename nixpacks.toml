@@ -1,7 +1,7 @@
 # Cache bust: v2 - Force Railway to regenerate nixpacks config
 # Added ffmpeg-full with libass support for subtitle burning
 [phases.setup]
-nixpkgs = ['nodejs_20', 'npm-9_x', 'openssl', 'ffmpeg-full']
+nixpkgs = ['nodejs_20', 'npm-9_x', 'openssl', 'ffmpeg', 'ffmpegFull']
 
 [phases.install]
 cmds = [
