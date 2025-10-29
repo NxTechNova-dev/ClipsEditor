@@ -229,8 +229,25 @@ export default function Navbar({
       setExportStage("completed");
       await new Promise(resolve => setTimeout(resolve, 500)); // Show completed state briefly
       
+        /* COMMENTED OUT: Show save dialog - keeping for later use
         // Show the save dialog
         setShowSaveDialog(true);
+        */
+        
+        // AUTO-DOWNLOAD: Automatically download the video when processing is complete
+        toast({
+          title: "Download Started",
+          description: "Your video is being downloaded automatically",
+          variant: "default",
+        });
+        
+        // Trigger automatic download
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `${editableTitle || 'video'}_with_captions.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
       } catch (saveError) {
         console.error('Error saving edited video:', saveError);
         toast({
