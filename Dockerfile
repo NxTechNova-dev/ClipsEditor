@@ -19,13 +19,20 @@ RUN ffmpeg -version && \
 # Set working directory
 WORKDIR /app
 
-# Copy package files first for better caching
+# Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --only=production=false
+# Copy configuration files needed for install and build
+COPY next.config.* ./
+COPY tailwind.config.ts postcss.config.mjs tsconfig.json ./
 
-# Copy application code
+# Copy prisma schema (needed for postinstall prisma generate)
+COPY prisma ./prisma
+
+# Install dependencies
+RUN npm ci
+
+# Copy rest of application code
 COPY . .
 
 # Generate Prisma client

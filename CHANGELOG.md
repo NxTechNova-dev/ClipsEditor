@@ -19,10 +19,11 @@
 1. ✅ **REMOVED** ffmpeg file creation from `next.config.js` (THIS WAS THE ROOT CAUSE!)
 2. ✅ **SWITCHED from Nixpacks to Dockerfile** - Railway's nixpacks caching was preventing changes from being applied
 3. ✅ Created `Dockerfile` that explicitly installs FFmpeg with libass support using apt-get
-4. ✅ Added `.railway/build.sh` as a backup custom build script
-5. ✅ Added `ffmpeg` to `.gitignore` to prevent empty files from being deployed
-6. ✅ Added `.nixpacks/` directory to `.gitignore` to prevent Railway cache issues
-7. ✅ Updated `railway.json` to use Dockerfile builder instead of Nixpacks
+4. ✅ Fixed Dockerfile to copy Prisma schema before npm install (required for postinstall script)
+5. ✅ Added `.railway/build.sh` as a backup custom build script
+6. ✅ Added `ffmpeg` to `.gitignore` to prevent empty files from being deployed
+7. ✅ Added `.nixpacks/` directory to `.gitignore` to prevent Railway cache issues
+8. ✅ Updated `railway.json` to use Dockerfile builder instead of Nixpacks
 
 **Date**: 2025-01-21
 
