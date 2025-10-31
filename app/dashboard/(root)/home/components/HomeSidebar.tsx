@@ -113,6 +113,8 @@ export default function HomeSidebar() {
   // New upload settings states
   const [numClips, setNumClips] = useState<number>(3);
   const [aspectRatio, setAspectRatio] = useState<string>("9:16");
+  const [noiseReduction, setNoiseReduction] = useState<boolean>(false);
+  const [nrMethod, setNrMethod] = useState<string>("afftdn");
   const [showUploadSettings, setShowUploadSettings] = useState<boolean>(false);
   const [showFacelessVideos, setShowFacelessVideos] = useState<boolean>(false);
   const [formData, setFormData] = useState({
@@ -476,7 +478,9 @@ export default function HomeSidebar() {
       const jobResponse = await createVideoProcessingJob(
         file,
         numClips,
-        aspectRatio
+        aspectRatio,
+        noiseReduction,
+        nrMethod
       );
 
       if (!jobResponse.ok) {
@@ -1072,8 +1076,10 @@ export default function HomeSidebar() {
 
         {/* Upload Settings Modal */}
         {showUploadSettings && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg w-full max-w-lg md:max-w-xl mx-auto shadow-xl 
+                            max-h-[85vh] overflow-y-auto">
+              <div className="p-6 sm:p-8">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-xl font-semibold">Upload Settings</h3>
                 <button
@@ -1159,9 +1165,36 @@ export default function HomeSidebar() {
                   </div>
                 </div>
 
+                {/* Noise Reduction */}
+                <div>
+                  <label className="block text-sm font-medium mb-2">Audio Noise Reduction</label>
+                  <div className="flex items-center gap-3 mb-2">
+                    <input
+                      id="nr-toggle"
+                      type="checkbox"
+                      checked={noiseReduction}
+                      onChange={(e) => setNoiseReduction(e.target.checked)}
+                      className="h-4 w-4"
+                    />
+                    <label htmlFor="nr-toggle" className="text-sm text-gray-700">Reduce background noise.</label>
+                  </div>
+                  <div className={`mt-2 ${noiseReduction ? '' : 'opacity-50'}`}>
+                    <label className="block text-xs font-medium mb-1">Method</label>
+                    <select
+                      value={nrMethod}
+                      onChange={(e) => setNrMethod(e.target.value)}
+                      disabled={!noiseReduction}
+                      className="w-full p-2 border rounded text-sm"
+                    >
+                      <option value="afftdn">Standard (fast)</option>
+                      <option value="arnndn">RNNoise (higher quality)</option>
+                    </select>
+                  </div>
+                </div>
+
                 {/* Upload Button */}
                 <div className="space-y-3">
-                  <button
+                  {/* <button
                     onClick={() => {
                       setShowUploadSettings(false);
                       // Trigger file upload
@@ -1170,7 +1203,7 @@ export default function HomeSidebar() {
                     className="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-colors"
                   >
                     Choose Video File
-                  </button>
+                  </button> */}
 
                   {/* Hidden file input */}
                   <input
@@ -1211,6 +1244,7 @@ export default function HomeSidebar() {
                     </p>
                   </div>
                 </div>
+              </div>
               </div>
             </div>
           </div>

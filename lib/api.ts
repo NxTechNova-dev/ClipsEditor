@@ -28,14 +28,16 @@ const formatApiUrl = (url: string): string => {
 export async function createVideoProcessingJob(
   file: File, 
   numClips: number = 3,
-  aspectRatio: string = "9:16"
+  aspectRatio: string = "9:16",
+  noiseReduction: boolean = false,
+  nrMethod: string = "afftdn"
 ): Promise<Response> {
   console.log('🚀 createVideoProcessingJob:', { fileName: file.name, numClips, aspectRatio });
   
   const formData = new FormData();
   formData.append("file", file);
-  
-  const url = `${API_ENDPOINT}/api/upload-video?num_clips=${numClips}&ratio=${encodeURIComponent(aspectRatio)}`;
+
+  const url = `${API_ENDPOINT}/api/upload-video?num_clips=${numClips}&ratio=${encodeURIComponent(aspectRatio)}&noise_reduction=${noiseReduction}&nr_method=${encodeURIComponent(nrMethod)}`;
   console.log('📤 Uploading to:', url);
   
   return fetch(url, {
