@@ -3,7 +3,7 @@
  */
 
 // API endpoint from environment variables - Updated for new API
-const API_ENDPOINT = process.env.NEXT_PUBLIC_API_ENDPOINT || 'http://localhost:8000';
+const API_ENDPOINT = process.env.NEXT_PUBLIC_API_ENDPOINT || 'https://api.editur.ai';
 
 // Helper function to ensure URLs are properly formatted with the API endpoint
 const formatApiUrl = (url: string): string => {
