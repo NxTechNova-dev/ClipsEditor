@@ -2,6 +2,42 @@
 
 ## [Latest Changes] - 2025-01-21
 
+### Fixed - Clip Titles Not Saving Properly
+
+**Issue**: Clips were saving incorrect titles - using raw transcription text (captions/subtitles) instead of proper contextual titles generated from clip highlights.
+
+**Root Causes**:
+1. `VideoService._process_clip()` was receiving proper titles from highlights but not returning them in the response
+2. `tasks.py` was using `full_text` (raw transcription) for `clip_text_preview` instead of the proper `title` field
+3. `video_clips.py` was using `reason` instead of `title` for preview text
+4. Frontend was truncating titles to only 4 words, losing context
+
+**Solutions Applied**:
+1. ✅ Updated `VideoService._process_clip()` to preserve and return original `title` and `reason` fields
+2. ✅ Modified `tasks.py` to prioritize `title` field (with fallback to `reason` or `full_text`) for `clip_text_preview` with detailed logging
+3. ✅ Updated `video_clips.py` to use `title` instead of `reason` for `clip_text_preview`
+4. ✅ Fixed frontend `ClipsPagination.tsx` to display full title instead of truncating to 4 words
+5. ✅ Enhanced highlights service prompt to explicitly instruct AI to generate short meaningful titles (2-5 words), not transcription text
+6. ✅ Added title validation in highlights service to detect and fix transcription text masquerading as titles
+
+**Date**: 2025-01-21
+
+**Files Modified**:
+- `video_clip_generator/services/video_service.py` - Added title and reason to return dictionary, added logging
+- `video_clip_generator/tasks.py` - Changed to prioritize title for clip_text_preview with detailed logging and fallback logic
+- `video_clip_generator/services/video_clips.py` - Updated to use title for preview
+- `video_clip_generator/services/highlights.py` - Enhanced AI prompt to generate proper titles, added title validation
+- `Editur-AI/components/dashboard/ClipsPagination.tsx` - Display full title instead of truncated version
+
+**Impact**:
+- Clips now save with proper contextual titles (2-5 words) generated from AI highlights
+- Titles are meaningful and context-aware instead of raw transcription snippets
+- Frontend displays complete titles for better user experience
+
+---
+
+## [Previous Changes] - 2025-01-21
+
 ### Fixed - Subtitle Burning in Production Environment (FINAL FIX)
 
 **Issue**: Video download with burned captions failing in production environment

@@ -282,7 +282,7 @@ export default function ClipsPagination({
                 </div>
                 <div className="p-2">
                   <h3 className="font-medium text-xs text-gray-800 line-clamp-2">
-                    {clipData.preview_text?.split(" ").slice(0, 4).join(" ") || `Clip ${clipData.clip_id}`}
+                    {clipData.preview_text || `Clip ${clipData.clip_id}`}
                   </h3>
                   <div className="flex justify-between items-center mt-2">
                     <div className="flex gap-1">
@@ -341,7 +341,7 @@ export default function ClipsPagination({
                 </div>
                 <div className="p-2">
                   <h3 className="font-medium text-xs text-gray-800 line-clamp-2">
-                    {clip.previewText?.split(" ").slice(0, 4).join(" ") || `Clip ${clip.clipId}`}
+                    {clip.previewText || `Clip ${clip.clipId}`}
                   </h3>
                   <div className="flex justify-between items-center mt-2">
                     <div className="flex gap-1">
