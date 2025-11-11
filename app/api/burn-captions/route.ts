@@ -210,6 +210,7 @@ export async function POST(req: NextRequest) {
   const inputPath = path.join(tempDir, `input-${timestamp}.mp4`);
   const outputPath = path.join(tempDir, `output-${timestamp}.mp4`);
   const assPath = path.join(tempDir, `subtitles-${timestamp}.ass`);
+  const fontsDir = path.join(process.cwd(), 'public', 'fonts');
 
   try {
     const session = await auth();
@@ -278,12 +279,16 @@ export async function POST(req: NextRequest) {
       console.log(`⚠️ libass not confirmed - will try subtitles filter anyway`);
     }
     
+    // Ensure fonts directory exists; when present, instruct libass to load fonts from there.
+    // This allows using our web fonts (ttf/otf) for burning captions, matching the preview.
+    const fontsDirArg = fs.existsSync(fontsDir) ? `:fontsdir='${fontsDir}'` : '';
+    
     cmd = [
       ffmpegInfo.path,
       '-nostdin',           // Prevent waiting for stdin (critical for Railway)
       '-y',                 // Overwrite output file
       '-i', `"${inputPath}"`,  // Input video
-      '-vf', `"subtitles='${escapedAssPath}'"`, // Video filter with ASS subtitles
+      '-vf', `"subtitles='${escapedAssPath}'${fontsDirArg}"`, // Video filter with ASS subtitles and custom fonts directory
       '-c:v', 'libx264',    // Video codec (re-encode to ensure compatibility)
       '-preset', 'veryfast', // Fast encoding preset
       '-crf', '23',         // Constant rate factor (quality)
