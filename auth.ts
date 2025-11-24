@@ -2,9 +2,17 @@ import NextAuth from 'next-auth'
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "./lib/prisma";
-import * as bcrypt from "bcryptjs";
 import { Role } from './lib/constants';
 import { User } from 'next-auth';
+
+let bcryptModule: typeof import('bcryptjs') | null = null;
+
+const loadBcrypt = async () => {
+  if (!bcryptModule) {
+    bcryptModule = await import('bcryptjs');
+  }
+  return bcryptModule;
+};
 
 // Add a helper function for normalizing roles at the top of the file
 const normalizeRole = (role: any): Role => {
@@ -77,8 +85,9 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 return null;
               }
 
+              const bcrypt = await loadBcrypt();
               const passwordMatches = await bcrypt.compare(
-                credentials.password as string, 
+                credentials.password as string,
                 user.password
               );
 
