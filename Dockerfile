@@ -35,14 +35,14 @@ COPY public ./public
 # Create public/temp and public/editedClips directories
 RUN mkdir -p public/temp public/editedClips
 
-# Install dependencies
-RUN npm ci
+# Install dependencies without triggering Prisma generate (schema copied later)
+RUN PRISMA_SKIP_GENERATE=1 npm ci --include=dev
 
 # Copy rest of application code
 COPY . .
 
 # Generate Prisma client
-RUN npx prisma generate
+RUN npx prisma generate --schema ./prisma/schema.prisma
 
 # Build the application
 RUN npm run build
