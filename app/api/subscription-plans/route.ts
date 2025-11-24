@@ -29,7 +29,10 @@ export async function GET() {
           storageLimit: true,
           isActive: true,
           createdAt: true,
-          updatedAt: true
+          updatedAt: true,
+          planFeatures: {
+            include: { feature: true },
+          },
         },
         orderBy: {
           monthlyPrice: 'asc'

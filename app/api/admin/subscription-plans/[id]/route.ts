@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
+import { FeatureKey } from "@/data/featureRegistry";
+import { syncFeaturesToDb } from "@/lib/features/sync";
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
@@ -22,7 +24,12 @@ export async function GET(
 
     // Use Prisma model API instead of raw SQL
     const subscriptionPlan = await prisma.subscriptionPlan.findUnique({
-      where: { id }
+      where: { id },
+      include: {
+        planFeatures: {
+          include: { feature: true },
+        },
+      },
     });
 
     if (!subscriptionPlan) {
@@ -89,7 +96,10 @@ export async function PUT(
       const featuresArray = Array.isArray(data.features) ? data.features : [data.features];
       updateData.features = featuresArray;
     }
-    
+
+    const planFeatures: { key: FeatureKey; enabled?: boolean; config?: any }[] =
+      Array.isArray(data.planFeatures) ? data.planFeatures : [];
+
     // Credit-based system fields
     if (data.creditsAllowed !== undefined) updateData.creditsAllowed = parseInt(data.creditsAllowed);
     if (data.maxSocialAccounts !== undefined) updateData.maxSocialAccounts = parseInt(data.maxSocialAccounts);
@@ -106,13 +116,48 @@ export async function PUT(
     // Legacy field for backwards compatibility
     if (data.minutesAllowed !== undefined) updateData.minutesAllowed = parseInt(data.minutesAllowed);
     
-    // Update the subscription plan using Prisma model API
-    const updatedPlan = await prisma.subscriptionPlan.update({
-      where: { id },
-      data: updateData
+    await syncFeaturesToDb(prisma);
+
+    const updatedPlan = await prisma.$transaction(async (tx) => {
+      const plan = await tx.subscriptionPlan.update({
+        where: { id },
+        data: updateData
+      });
+
+      if (planFeatures.length > 0) {
+        await tx.planFeature.deleteMany({ where: { planId: plan.id } });
+
+        const featureRecords = await tx.feature.findMany({
+          where: {
+            key: { in: planFeatures.map((f) => f.key) },
+          },
+        });
+        const featureMap = new Map(featureRecords.map((feature) => [feature.key, feature.id]));
+
+        for (const feature of planFeatures) {
+          const featureId = featureMap.get(feature.key);
+          if (!featureId) continue;
+
+          await tx.planFeature.create({
+            data: {
+              planId: plan.id,
+              featureId,
+              enabled: feature.enabled ?? true,
+              config: feature.config ?? {},
+            },
+          });
+        }
+      }
+
+      return plan;
     });
 
-    return NextResponse.json({ subscriptionPlan: updatedPlan });
+    const planWithFeatures = await prisma.subscriptionPlan.findUnique({
+      where: { id: updatedPlan.id },
+      include: { planFeatures: { include: { feature: true } } },
+    });
+
+    return NextResponse.json({ subscriptionPlan: planWithFeatures });
   } catch (error: any) {
     console.error("Error updating subscription plan:", error);
     return NextResponse.json(

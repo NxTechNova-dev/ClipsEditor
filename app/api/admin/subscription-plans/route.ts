@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
+import { FeatureKey } from "@/data/featureRegistry";
+import { syncFeaturesToDb } from "@/lib/features/sync";
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
@@ -19,7 +21,12 @@ export async function GET() {
     const subscriptionPlans = await prisma.subscriptionPlan.findMany({
       orderBy: {
         monthlyPrice: 'asc'
-      }
+      },
+      include: {
+        planFeatures: {
+          include: { feature: true },
+        },
+      },
     });
 
     return NextResponse.json({ subscriptionPlans });
@@ -75,40 +82,77 @@ export async function POST(req: Request) {
       }
     }
 
-    // Prepare data
+    const normalizedFeatures: { key: FeatureKey; enabled?: boolean; config?: any }[] =
+      Array.isArray(data.planFeatures)
+        ? data.planFeatures
+        : [];
+
     const featuresRaw = data.features || [];
     const features = Array.isArray(featuresRaw) ? featuresRaw : [featuresRaw];
-    
-    // Create subscription plan using Prisma model API with credit-based system
-    const subscriptionPlan = await prisma.subscriptionPlan.create({
-      data: {
-        name: data.name,
-        description: data.description,
-        monthlyPrice: parseFloat(data.monthlyPrice),
-        yearlyPrice: parseFloat(data.yearlyPrice),
-        features: features,
-        
-        // New credit-based system
-        creditsAllowed: parseInt(data.creditsAllowed) || 0,
-        
-        // Feature gating
-        maxSocialAccounts: parseInt(data.maxSocialAccounts) || 1,
-        autoCaptions: data.autoCaptions || false,
-        premiumTemplates: data.premiumTemplates || false,
-        noWatermark: data.noWatermark || false,
-        
-        // Updated storage and processing
-        maxFileSize: parseInt(data.maxFileSize),
-        storageLimit: parseInt(data.storageLimit) || 1,
-        maxConcurrentRequests: parseInt(data.maxConcurrentRequests),
-        isActive: data.isActive !== undefined ? data.isActive : true,
-        
-        // Legacy field for backwards compatibility
-        minutesAllowed: parseInt(data.minutesAllowed) || 60,
+
+    await syncFeaturesToDb(prisma);
+
+    const subscriptionPlan = await prisma.$transaction(async (tx) => {
+      const plan = await tx.subscriptionPlan.create({
+        data: {
+          name: data.name,
+          description: data.description,
+          monthlyPrice: parseFloat(data.monthlyPrice),
+          yearlyPrice: parseFloat(data.yearlyPrice),
+          features: features,
+
+          // New credit-based system
+          creditsAllowed: parseInt(data.creditsAllowed) || 0,
+
+          // Feature gating
+          maxSocialAccounts: parseInt(data.maxSocialAccounts) || 1,
+          autoCaptions: data.autoCaptions || false,
+          premiumTemplates: data.premiumTemplates || false,
+          noWatermark: data.noWatermark || false,
+
+          // Updated storage and processing
+          maxFileSize: parseInt(data.maxFileSize),
+          storageLimit: parseInt(data.storageLimit) || 1,
+          maxConcurrentRequests: parseInt(data.maxConcurrentRequests),
+          isActive: data.isActive !== undefined ? data.isActive : true,
+
+          // Legacy field for backwards compatibility
+          minutesAllowed: parseInt(data.minutesAllowed) || 60,
+        }
+      });
+
+      if (normalizedFeatures.length > 0) {
+        const featuresFromDb = await tx.feature.findMany({
+          where: {
+            key: { in: normalizedFeatures.map((f) => f.key) },
+          },
+        });
+        const featureMap = new Map(featuresFromDb.map((f) => [f.key, f.id]));
+
+        for (const feature of normalizedFeatures) {
+          const featureId = featureMap.get(feature.key);
+          if (!featureId) continue;
+
+          await tx.planFeature.create({
+            data: {
+              planId: plan.id,
+              featureId,
+              enabled: feature.enabled ?? true,
+              config: feature.config ?? {},
+            },
+          });
+        }
       }
+
+      return plan;
     });
 
-    return NextResponse.json({ subscriptionPlan }, { status: 201 });
+    const planWithFeatures = await prisma.subscriptionPlan.findUnique({
+      where: { id: subscriptionPlan.id },
+      include: { planFeatures: { include: { feature: true } } },
+    });
+
+    return NextResponse.json({ subscriptionPlan: planWithFeatures }, { status: 201 });
   } catch (error: any) {
     console.error("Error creating subscription plan:", error);
     return NextResponse.json(

@@ -20,7 +20,7 @@ import {
 import { GrSchedule } from "react-icons/gr";
 import HomeHeader from "@/components/HomeHeader";
 import { useDropzone } from "react-dropzone";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Role } from "@/lib/constants";
 import { toast } from "@/hooks/use-toast";
@@ -46,6 +46,8 @@ import ClipsPagination from "@/components/dashboard/ClipsPagination";
 import { Description } from "@radix-ui/react-toast";
 import { UserCredits } from "@/components/user-credits";
 import { calculateInputCredits } from "@/lib/credits";
+import { FeatureKey } from "@/data/featureRegistry";
+import { FeatureAccess } from "@/lib/features/service";
 
 // API endpoint from environment variable
 const API_ENDPOINT = process.env.NEXT_PUBLIC_API_ENDPOINT;
@@ -170,8 +172,9 @@ export default function HomeSidebar() {
   const [estimatedCredits, setEstimatedCredits] = useState<number>(0);
   
   // Feature settings states
-  const [featureSettings, setFeatureSettings] = useState<Map<string, any>>(new Map());
+  const [featureSettings, setFeatureSettings] = useState<Map<FeatureKey, FeatureAccess>>(new Map());
   const [featuresLoading, setFeaturesLoading] = useState(true);
+  const searchParams = useSearchParams();
 
   // Aspect ratio options
   const aspectRatioOptions = [
@@ -199,7 +202,7 @@ export default function HomeSidebar() {
   const createBtns = [
     {
       label: "Long to Short",
-      key: "long-to-short",
+      key: FeatureKey.ai_clip_generation,
       image: (
         <img
           src="/video_to_short.webp"
@@ -213,7 +216,7 @@ export default function HomeSidebar() {
     },
     {
       label: "Short to Short",
-      key: "short-to-short",
+      key: FeatureKey.short_to_short,
       image: (
         <img
           src="/short_to_short.webp"
@@ -227,7 +230,7 @@ export default function HomeSidebar() {
     },
     {
       label: "Faceless (Beta)",
-      key: "faceless",
+      key: FeatureKey.faceless_video,
       image: (
         <img
           src="/faceless.webp"
@@ -236,8 +239,8 @@ export default function HomeSidebar() {
         />
       ),
       onClickHandler: () => {
-        const facelessFeature = featureSettings.get("faceless");
-        if (facelessFeature?.isEnabled) {
+        const facelessFeature = featureSettings.get(FeatureKey.faceless_video);
+        if (facelessFeature?.enabled) {
           setShowFacelessVideos(true);
         }
       },
@@ -385,17 +388,17 @@ export default function HomeSidebar() {
     }
   }, [session]);
   
-  // Fetch navbar feature settings
+  // Fetch user feature settings
   useEffect(() => {
     const fetchFeatureSettings = async () => {
       try {
-        const res = await fetch("/api/admin/navbar-features");
+        const res = await fetch("/api/features/user");
         const data = await res.json();
-        
-        if (data.features) {
-          const settingsMap = new Map();
-          data.features.forEach((f: any) => {
-            settingsMap.set(f.key, f);
+
+        if (Array.isArray(data.features)) {
+          const settingsMap = new Map<FeatureKey, FeatureAccess>();
+          data.features.forEach((feature: FeatureAccess) => {
+            settingsMap.set(feature.key, feature);
           });
           setFeatureSettings(settingsMap);
         }
@@ -405,9 +408,19 @@ export default function HomeSidebar() {
         setFeaturesLoading(false);
       }
     };
-    
+
     fetchFeatureSettings();
   }, []);
+
+  useEffect(() => {
+    const featureParam = searchParams.get("feature");
+    if (featureParam === "faceless") {
+      const feature = featureSettings.get(FeatureKey.faceless_video);
+      if (feature?.enabled) {
+        setShowFacelessVideos(true);
+      }
+    }
+  }, [searchParams, featureSettings]);
   
   // Calculate estimated credits when file is selected
   const calculateEstimatedCredits = (file: File) => {
@@ -1038,7 +1051,7 @@ export default function HomeSidebar() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 mx-auto gap-1 -mt-10 px-0 sm:px-7">
             {createBtns.map((btn, index) => {
               const featureSetting = btn.key ? featureSettings.get(btn.key) : null;
-              const isEnabled = featureSetting ? featureSetting.isEnabled : true;
+              const isEnabled = featureSetting ? featureSetting.enabled : false;
               
               return (
                 <div key={index} className="relative text-center overflow-hidden">

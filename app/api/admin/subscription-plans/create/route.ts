@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
+import { FeatureKey } from "@/data/featureRegistry";
+import { syncFeaturesToDb } from "@/lib/features/sync";
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
@@ -37,6 +39,10 @@ export async function POST(req: NextRequest) {
     } else if (Array.isArray(data.features)) {
       features = data.features;
     }
+
+    const planFeatures: { key: FeatureKey; enabled?: boolean; config?: any }[] = Array.isArray(data.planFeatures)
+      ? data.planFeatures
+      : [];
     
     // Validate and prepare data for credit-based system
     const name = data.name?.trim() || '';
@@ -75,40 +81,73 @@ export async function POST(req: NextRequest) {
     
     // Insert the new plan using Prisma model API instead of raw SQL
     try {
+      await syncFeaturesToDb(prisma);
+
       // Create a new subscription plan with credit-based system
-      const newPlan = await prisma.subscriptionPlan.create({
-        data: {
-          name,
-          description,
-          monthlyPrice,
-          yearlyPrice,
-          features,
-          
-          // New credit-based system
-          creditsAllowed,
-          
-          // Feature gating
-          maxSocialAccounts,
-          autoCaptions,
-          premiumTemplates,
-          noWatermark,
-          
-          // Storage and processing
-          maxFileSize,
-          storageLimit,
-          maxConcurrentRequests,
-          isActive,
-          
-          // Legacy field for backwards compatibility
-          minutesAllowed,
+      const newPlan = await prisma.$transaction(async (tx) => {
+        const createdPlan = await tx.subscriptionPlan.create({
+          data: {
+            name,
+            description,
+            monthlyPrice,
+            yearlyPrice,
+            features,
+
+            // New credit-based system
+            creditsAllowed,
+
+            // Feature gating
+            maxSocialAccounts,
+            autoCaptions,
+            premiumTemplates,
+            noWatermark,
+
+            // Storage and processing
+            maxFileSize,
+            storageLimit,
+            maxConcurrentRequests,
+            isActive,
+
+            // Legacy field for backwards compatibility
+            minutesAllowed,
+          }
+        });
+
+        if (planFeatures.length > 0) {
+          const availableFeatures = await tx.feature.findMany({
+            where: { key: { in: planFeatures.map((f) => f.key) } },
+          });
+
+          const featureMap = new Map(availableFeatures.map((feature) => [feature.key, feature.id]));
+
+          for (const feature of planFeatures) {
+            const featureId = featureMap.get(feature.key);
+            if (!featureId) continue;
+
+            await tx.planFeature.create({
+              data: {
+                planId: createdPlan.id,
+                featureId,
+                enabled: feature.enabled ?? true,
+                config: feature.config ?? {},
+              }
+            });
+          }
         }
+
+        return createdPlan;
       });
-      
+
+      const planWithFeatures = await prisma.subscriptionPlan.findUnique({
+        where: { id: newPlan.id },
+        include: { planFeatures: { include: { feature: true } } },
+      });
+
       // Return success with created plan
       return NextResponse.json({
         success: true,
         message: "Subscription plan created successfully",
-        subscriptionPlan: newPlan
+        subscriptionPlan: planWithFeatures
       }, { status: 201 });
     } catch (dbError: any) {
       console.error("Database error creating plan:", dbError);

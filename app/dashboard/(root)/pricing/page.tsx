@@ -25,6 +25,15 @@ interface SubscriptionPlan {
     monthlyPrice: number;
     yearlyPrice: number;
     features: string[];
+    planFeatures?: {
+        enabled: boolean;
+        config?: Record<string, any> | null;
+        feature: {
+            key: string;
+            name: string;
+            description?: string | null;
+        }
+    }[];
     minutesAllowed: number;
     maxFileSize: number;
     maxConcurrentRequests: number;
@@ -96,6 +105,27 @@ const PricingContent = () => {
     const [showCancelDialog, setShowCancelDialog] = useState(false);
     const router = useRouter();
     const searchParams = useSearchParams();
+
+    const mapPlanFeatures = (plan: SubscriptionPlan) => {
+        if (plan.planFeatures && plan.planFeatures.length > 0) {
+            return plan.planFeatures
+                .filter((feature) => feature.enabled)
+                .map((feature) => {
+                    if (feature.config?.max_per_week) {
+                        return `${feature.feature.name} (${feature.config.max_per_week}/week)`;
+                    }
+                    if (feature.config?.max_social_accounts) {
+                        return `${feature.feature.name} (${feature.config.max_social_accounts} accounts)`;
+                    }
+                    if (feature.config?.storage_gb) {
+                        return `${feature.feature.name} (${feature.config.storage_gb}GB storage)`;
+                    }
+                    return feature.feature.name;
+                });
+        }
+
+        return plan.features;
+    };
 
     // Check if returning from Stripe portal
     useEffect(() => {
@@ -515,7 +545,7 @@ const PricingContent = () => {
                                     <p className='text-center text-sm mt-2 text-gray-500'>Cancel anytime</p>
                                     <hr className="my-4 border-gray-200" />
                                     <ul className="mt-5 text-gray-700 space-y-2 text-base">
-                                        {plan.features.map((feature, i) => (
+                                        {mapPlanFeatures(plan).map((feature, i) => (
                                             <li key={i} className="flex items-center mb-4">
                                                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2 flex-shrink-0">
                                                     <path d="M11.667 4L5.25 10.417 2.334 7.5" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>

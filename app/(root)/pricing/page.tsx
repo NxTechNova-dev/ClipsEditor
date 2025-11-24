@@ -30,6 +30,15 @@ interface SubscriptionPlan {
   monthlyPrice: number;
   yearlyPrice: number;
   features: string[];
+  planFeatures?: {
+    enabled: boolean;
+    config?: Record<string, any> | null;
+    feature: {
+      key: string;
+      name: string;
+      description?: string | null;
+    }
+  }[];
   minutesAllowed: number;
   maxFileSize: number;
   maxConcurrentRequests: number;
@@ -129,9 +138,30 @@ const PricingPage = () => {
         setIsLoading(false);
       }
     };
-    
+
     fetchPlans();
   }, []);
+
+  const mapPlanFeatures = (plan: SubscriptionPlan) => {
+    if (plan.planFeatures && plan.planFeatures.length > 0) {
+      return plan.planFeatures
+        .filter((feature) => feature.enabled)
+        .map((feature) => {
+          if (feature.config?.max_per_week) {
+            return `${feature.feature.name} (${feature.config.max_per_week}/week)`;
+          }
+          if (feature.config?.max_social_accounts) {
+            return `${feature.feature.name} (${feature.config.max_social_accounts} accounts)`;
+          }
+          if (feature.config?.storage_gb) {
+            return `${feature.feature.name} (${feature.config.storage_gb}GB storage)`;
+          }
+          return feature.feature.name;
+        });
+    }
+
+    return plan.features;
+  };
 
   const competitorComparison = [
     { feature: 'Create unlimited clips', ourProduct: true, opusClip: false, submagic: false, klapApp: false, autoShorts: false, invideo: false },
@@ -291,7 +321,7 @@ const PricingPage = () => {
                   <div className="mt-8 space-y-4">
                     <p className="text-sm font-medium text-gray-300">Plan includes:</p>
                     <ul className="space-y-3">
-                      {plan.features.map((feature, i) => (
+                      {mapPlanFeatures(plan).map((feature, i) => (
                         <li key={i} className="flex items-center">
                           <Check className="h-5 w-5 text-green-400 mr-3 flex-shrink-0" />
                           <span className="text-gray-300 text-sm">{feature}</span>

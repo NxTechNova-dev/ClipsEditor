@@ -50,6 +50,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useLogoContext } from "@/context/LogoContext"
 import { Role, ROUTES } from "@/lib/constants"
 import { useState, useEffect } from "react"
+import { FeatureKey } from "@/data/featureRegistry"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session, status } = useSession()
@@ -106,6 +107,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: Video,
         isActive: pathname === "/dashboard/videos",
         key: "my-videos",
+        featureKey: FeatureKey.ai_clip_generation,
       },
       {
         title: "Editor",
@@ -113,6 +115,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: Edit3,
         isActive: pathname.startsWith("/dashboard/edit"),
         key: "editor",
+        featureKey: FeatureKey.ai_clip_generation,
+      },
+      {
+        title: "Faceless Video",
+        url: "/dashboard/home?feature=faceless",
+        icon: MdAutoFixNormal,
+        isActive: pathname === "/dashboard/home",
+        key: "faceless-video",
+        featureKey: FeatureKey.faceless_video,
       },
       {
         title: "API",
@@ -120,6 +131,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: Code2,
         isActive: pathname === ROUTES.API_DASHBOARD,
         key: "api",
+        featureKey: FeatureKey.api_access,
       },
       {
         title: "Publish & Schedule",
@@ -127,6 +139,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: GrSchedule,
         isActive: pathname === "/dashboard/schedule",
         key: "publish-schedule",
+        featureKey: FeatureKey.direct_publishing,
       },
       {
         title: "Social Accounts",
@@ -134,6 +147,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: Share2,
         isActive: pathname === "/dashboard/social-accounts",
         key: "social-accounts",
+        featureKey: FeatureKey.social_accounts,
       },
       {
         title: "Social Dashboard",
@@ -141,6 +155,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: BarChart,
         isActive: pathname === "/dashboard/social-dashboard",
         key: "social-dashboard",
+        featureKey: FeatureKey.analytics_dashboard,
       },
       {
         title: "Analytics",
@@ -148,6 +163,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: BarChart3,
         isActive: pathname === "/dashboard/analytics",
         key: "analytics",
+        featureKey: FeatureKey.analytics_dashboard,
       },
       {
         title: "Templates",
@@ -155,6 +171,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: Palette,
         isActive: pathname === "/dashboard/templates",
         key: "templates",
+        featureKey: FeatureKey.templates_library,
       },
       {
         title: "Account",
@@ -169,6 +186,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: Database,
         isActive: pathname === "/dashboard/storage",
         key: "storage",
+        featureKey: FeatureKey.storage_management,
       },
       {
         title: "Help",
