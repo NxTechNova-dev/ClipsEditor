@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "echo '==> [BUILD] Starting build process...' && prisma generate && echo '==> [BUILD] Prisma generated, building Next.js...' && next build && echo '==> [BUILD] Build completed successfully'",
-    "postinstall": "echo '==> [POSTINSTALL] Generating Prisma client...' && prisma generate && echo '==> [POSTINSTALL] Prisma client generated'",
     "start": "next start",
     "start:production": "./scripts/start-production.sh",
     "start:safe": "echo '==> [START] Running safe start with DB setup...' && npx prisma db push --accept-data-loss --skip-generate && npm run ensure-admin && npm start",

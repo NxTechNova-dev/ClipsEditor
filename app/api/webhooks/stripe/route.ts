@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import Stripe from 'stripe';
 import { db } from '@/lib/db';
-import { webhookSecret, initializeStripe, ensureStripe } from '@/lib/stripe';
+import { stripe as stripeClient, webhookSecret, initializeStripe, ensureStripe } from '@/lib/stripe';
 import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscription-direct';
+import { Role } from '@/lib/constants';
 
 // Force Node.js runtime - CRITICAL for Prisma to work
 export const runtime = 'nodejs';
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   let parsedEvent: Stripe.Event | null = null;
   
   try {
-    // CRITICAL: Read body and headers FIRST before any async operations
+    // Read body and headers FIRST
     const body = await req.text();
     const headersList = await headers();
     const signature = headersList.get('stripe-signature');
@@ -52,11 +53,12 @@ export async function POST(req: Request) {
       return new NextResponse('Stripe configuration error', { status: 500 });
     }
 
-    const secret = webhookSecret?.trim();
-    console.log(`[${requestId}] Webhook secret available:`, !!secret);
-    console.log(`[${requestId}] Webhook secret preview:`, secret ? `${secret.substring(0, 8)}...` : 'N/A');
+    console.log(`[${requestId}] Webhook secret available:`, !!webhookSecret);
+    console.log(`[${requestId}] Webhook secret:`, webhookSecret);
+    console.log(`[${requestId}] Expected secret: whsec_bt3TvzidSLLkZKoE1Oc5SHB3l6HRwbCE`);
+    console.log(`[${requestId}] Secrets match:`, webhookSecret === 'whsec_bt3TvzidSLLkZKoE1Oc5SHB3l6HRwbCE');
     
-    if (!secret) {
+    if (!webhookSecret) {
       console.error(`[${requestId}] CRITICAL: No webhook secret!`);
       console.error(`[${requestId}] Env STRIPE_WEBHOOK_SECRET:`, !!process.env.STRIPE_WEBHOOK_SECRET);
       return new NextResponse('Webhook secret not configured', { status: 500 });
@@ -65,8 +67,8 @@ export async function POST(req: Request) {
     let event: Stripe.Event;
 
     try {
-      // Stripe requires the exact raw body bytes for signature verification
-      event = stripe.webhooks.constructEvent(body, signature, secret, 300);
+      // Stripe expects string body for App Router
+      event = stripe.webhooks.constructEvent(body, signature, webhookSecret, 300);
       console.log(`[${requestId}] ✓ Signature verified`);
       console.log(`[${requestId}] Event type:`, event.type);
       console.log(`[${requestId}] Event ID:`, event.id);
@@ -75,6 +77,13 @@ export async function POST(req: Request) {
       parsedEvent = event;
     } catch (error: any) {
       console.error(`[${requestId}] ✗ Signature verification failed:`, error.message);
+      
+      // Log first and last 100 chars of body for debugging
+      console.error(`[${requestId}] Body start:`, body.substring(0, 100));
+      console.error(`[${requestId}] Body end:`, body.substring(body.length - 100));
+      console.error(`[${requestId}] Body has \\r\\n:`, body.includes('\r\n'));
+      console.error(`[${requestId}] Body has \\n:`, body.includes('\n'));
+      
       return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
     }
 
