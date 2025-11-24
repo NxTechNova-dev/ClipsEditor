@@ -59,6 +59,7 @@ model Subscription {
   stripePriceId          String?
   subscriptionPlan       SubscriptionPlan? @relation(fields: [planId], references: [id])
   user                   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  featureOverrides       SubscriptionFeatureOverride[]
 }
 
 model SubscriptionPlan {
@@ -89,6 +90,7 @@ model SubscriptionPlan {
   updatedAt             DateTime       @updatedAt
   stripePriceId         String?
   subscriptions         Subscription[]
+  planFeatures          PlanFeature[]
 }
 
 model Video {
@@ -500,4 +502,47 @@ enum WebhookStatus {
   DELIVERED
   FAILED
   CANCELLED
+}
+
+model Feature {
+  id                     String                        @id @default(cuid())
+  key                    String                        @unique
+  name                   String
+  description            String?
+  category               String?
+  isExperimental         Boolean                       @default(false)
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+  planFeatures           PlanFeature[]
+  subscriptionOverrides  SubscriptionFeatureOverride[]
+}
+
+model PlanFeature {
+  id        String           @id @default(cuid())
+  planId    String
+  featureId String
+  enabled   Boolean          @default(false)
+  config    Json?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  plan    SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature Feature          @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureId])
+}
+
+model SubscriptionFeatureOverride {
+  id             String        @id @default(cuid())
+  subscriptionId String
+  featureId      String
+  enabled        Boolean?
+  config         Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  feature        Feature       @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, featureId])
 }

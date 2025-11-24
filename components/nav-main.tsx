@@ -1,36 +1,31 @@
 "use client"
 
-import { type LucideIcon } from "lucide-react"
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 import { useState, useEffect } from "react"
+import { FeatureKey } from "@/data/featureRegistry"
 
-interface NavbarFeature {
-  key: string;
-  title: string;
-  isEnabled: boolean;
-  isVisible: boolean;
-  order: number;
+type FeatureAccessMap = Partial<Record<FeatureKey, boolean>>
+type NavItem = {
+  title: string
+  url: string
+  icon?: React.ElementType
+  isActive?: boolean
+  key?: string
+  featureKey?: FeatureKey
 }
 
 export function NavMain({
   items,
 }: {
-  items: {
-    title: string
-    url: string
-    icon?: React.ElementType
-    isActive?: boolean
-    key?: string
-  }[]
+  items: NavItem[]
 }) {
-  const [featureSettings, setFeatureSettings] = useState<Map<string, NavbarFeature>>(new Map());
+  const [featureAccess, setFeatureAccess] = useState<FeatureAccessMap>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -39,39 +34,34 @@ export function NavMain({
 
   const fetchFeatureSettings = async () => {
     try {
-      const res = await fetch("/api/admin/navbar-features");
+      const res = await fetch("/api/features/user");
+      if (!res.ok) return;
+
       const data = await res.json();
-      
-      if (data.features) {
-        const settingsMap = new Map();
-        data.features.forEach((f: NavbarFeature) => {
-          settingsMap.set(f.key, f);
+      if (Array.isArray(data.features)) {
+        const map: FeatureAccessMap = {};
+        data.features.forEach((feature: { key: FeatureKey; enabled: boolean }) => {
+          map[feature.key] = !!feature.enabled;
         });
-        setFeatureSettings(settingsMap);
+        setFeatureAccess(map);
       }
     } catch (error) {
-      console.error("Error fetching navbar features:", error);
+      console.error("Error fetching user features:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const getFeatureKey = (title: string): string => {
-    return title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const shouldShowItem = (item: NavItem): boolean => {
+    if (!item.featureKey) return true;
+    if (loading) return false;
+    return !!featureAccess[item.featureKey];
   };
 
-  const shouldShowItem = (item: any): boolean => {
-    const key = item.key || getFeatureKey(item.title);
-    const setting = featureSettings.get(key);
-    if (!setting) return true;
-    return setting.isVisible;
-  };
-
-  const isItemEnabled = (item: any): boolean => {
-    const key = item.key || getFeatureKey(item.title);
-    const setting = featureSettings.get(key);
-    if (!setting) return true;
-    return setting.isEnabled;
+  const isItemEnabled = (item: NavItem): boolean => {
+    if (!item.featureKey) return true;
+    if (loading) return false;
+    return !!featureAccess[item.featureKey];
   };
 
   const visibleItems = items.filter(shouldShowItem);

@@ -10,6 +10,15 @@ interface SubscriptionPlan {
   monthlyPrice: number;
   yearlyPrice: number;
   features: string[];
+  planFeatures?: {
+    enabled: boolean;
+    config?: Record<string, any> | null;
+    feature: {
+      key: string;
+      name: string;
+      description?: string | null;
+    }
+  }[];
   minutesAllowed: number;
   maxFileSize: number;
   storageLimit: number;
@@ -44,6 +53,27 @@ const PricingSection = () => {
     };
     fetchPlans();
   }, []);
+
+  const mapPlanFeatures = (plan: SubscriptionPlan) => {
+    if (plan.planFeatures && plan.planFeatures.length > 0) {
+      return plan.planFeatures
+        .filter((feature) => feature.enabled)
+        .map((feature) => {
+          if (feature.config?.max_per_week) {
+            return `${feature.feature.name} (${feature.config.max_per_week}/week)`;
+          }
+          if (feature.config?.max_social_accounts) {
+            return `${feature.feature.name} (${feature.config.max_social_accounts} accounts)`;
+          }
+          if (feature.config?.storage_gb) {
+            return `${feature.feature.name} (${feature.config.storage_gb}GB storage)`;
+          }
+          return feature.feature.name;
+        });
+    }
+
+    return plan.features;
+  };
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
@@ -124,9 +154,9 @@ const PricingSection = () => {
                 }`}>${plan.monthlyPrice}</div>
                 <div className="text-gray-300">/month</div>
               </div>
-              
+
               <ul className="text-left space-y-3 mb-8">
-                {plan.features.map((feature, i) => (
+                {mapPlanFeatures(plan).map((feature, i) => (
                   <li key={i} className="flex items-start">
                     <span className={`mr-2 flex-shrink-0 text-green-400`}>✓</span>
                     <span className="text-sm">{feature}</span>
