@@ -203,7 +203,7 @@ function SubscriptionPlanForm({
             toast({
               variant: "destructive",
               title: "Invalid feature config",
-              description: `Feature ${key} has invalid JSON configuration."
+              description: `Feature ${key} has invalid JSON configuration.`
             });
             parseFailed = true;
           }
@@ -382,7 +382,7 @@ function SubscriptionPlanForm({
                       <Label htmlFor={`${f.key}-config`} className="text-sm text-gray-600">Config (JSON, optional)</Label>
                       <Textarea
                         id={`${f.key}-config`}
-                        placeholder="{\n  \"limit\": 10\n}"
+                        placeholder={`{\n  "limit": 10\n}`}
                         value={planFeatures[f.key]?.config || ''}
                         onChange={(e) => handleFeatureConfigChange(f.key, e.target.value)}
                         className="mt-1"
@@ -669,7 +669,7 @@ export default function SubscriptionPlansPage() {
                 plan={selectedPlan}
                 onSubmit={handleSubmit}
                 onClose={() => setIsDialogOpen(false)}
-                isNew={isNew}
+                isNew={!selectedPlan}
               />
             </DialogContent>
           </Dialog>
