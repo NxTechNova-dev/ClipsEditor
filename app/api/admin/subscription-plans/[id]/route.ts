@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
-import { FeatureKey, FEATURE_DEFINITION_MAP } from "@/data/featureRegistry";
+import { FeatureKey, FEATURE_DEFINITION_MAP, FEATURE_DEFINITIONS } from "@/data/featureRegistry";
+import type { FeatureDefinition } from "@/data/featureRegistry";
 import { syncFeaturesToDb } from "@/lib/features/sync";
 
 // Force this route to be treated as a server-side route, not Edge
@@ -71,6 +72,28 @@ export async function PUT(
 
     const id = params.id;
     const data = await request.json();
+
+    // Sync features to database first
+    await prisma.$transaction(
+      FEATURE_DEFINITIONS.map((def: FeatureDefinition) =>
+        prisma.feature.upsert({
+          where: { key: def.key },
+          update: {
+            name: def.name,
+            description: def.description,
+            category: def.category,
+            isExperimental: def.isExperimental || false,
+          },
+          create: {
+            key: def.key,
+            name: def.name,
+            description: def.description,
+            category: def.category,
+            isExperimental: def.isExperimental || false,
+          },
+        })
+      )
+    );
 
     // Check if the subscription plan exists
     const existingPlan = await prisma.subscriptionPlan.findUnique({

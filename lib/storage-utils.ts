@@ -131,10 +131,10 @@ export async function getStorageDetails(userId: string) {
           id: true,
           title: true,
           fileSize: true,
-          createdAt: true,
+          uploadedAt: true,
           status: true
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { uploadedAt: 'desc' },
         take: 10
       })
     ]);
@@ -187,8 +187,8 @@ export async function getStorageDetails(userId: string) {
         name: file.title || 'Untitled',
         type: 'video' as const,
         size: file.fileSize || 0,
-        createdAt: file.createdAt.toISOString(),
-        lastAccessed: file.createdAt.toISOString() // Using createdAt as lastAccessed for now
+        createdAt: file.uploadedAt.toISOString(),
+        lastAccessed: file.uploadedAt.toISOString() // Using uploadedAt as lastAccessed for now
       }))
     };
   } catch (error) {
