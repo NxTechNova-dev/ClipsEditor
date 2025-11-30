@@ -194,15 +194,42 @@ function SubscriptionPlanForm({
     const selectedPlanFeatures = Object.entries(planFeatures)
       .filter(([_, { enabled }]) => enabled)
       .map(([key, { limit }]) => {
-        // Create config object based on feature type
+        // Create config object based on feature type and limit
         let config: any = undefined;
         if (limit !== undefined) {
-          if (key === 'social_accounts') {
-            config = { maxAccounts: limit };
-          } else if (key === 'storage_management') {
-            config = { storageLimitGB: limit };
-          } else if (key === 'api_access') {
-            config = { rateLimit: limit };
+          switch (key) {
+            case 'social_accounts':
+              config = { maxAccounts: limit };
+              break;
+            case 'storage_management':
+              config = { storageLimitGB: limit };
+              break;
+            case 'api_access':
+              config = { rateLimit: limit };
+              break;
+            case 'ai_clip_generation':
+              config = { maxClipsPerVideo: limit };
+              break;
+            case 'short_to_short':
+              config = { maxEditsPerVideo: limit };
+              break;
+            case 'faceless_video':
+              config = { videosPerMonth: limit };
+              break;
+            case 'auto_broll':
+              config = { suggestionsPerVideo: limit };
+              break;
+            case 'direct_publishing':
+              config = { postsPerDay: limit };
+              break;
+            case 'schedule_publishing':
+              config = { scheduledPostsPerMonth: limit };
+              break;
+            case 'analytics_dashboard':
+              config = { dataRetentionDays: limit };
+              break;
+            default:
+              config = { limit: limit };
           }
         }
 
@@ -359,7 +386,45 @@ function SubscriptionPlanForm({
               <h5 className="font-semibold mb-3 text-gray-800">{category}</h5>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {registryFeatures.filter((f) => f.category === category).map((f) => {
-                  const hasLimit = ['social_accounts', 'storage_management', 'api_access'].includes(f.key);
+                  const hasLimit = [
+                    'social_accounts', 'storage_management', 'api_access',
+                    'ai_clip_generation', 'short_to_short', 'faceless_video',
+                    'auto_broll', 'direct_publishing', 'schedule_publishing',
+                    'analytics_dashboard'
+                  ].includes(f.key);
+
+                  const getLimitLabel = (key: string) => {
+                    switch (key) {
+                      case 'social_accounts': return 'Max Social Accounts';
+                      case 'storage_management': return 'Storage Limit (GB)';
+                      case 'api_access': return 'API Rate Limit (requests/minute)';
+                      case 'ai_clip_generation': return 'Max Clips per Video';
+                      case 'short_to_short': return 'Max Edits per Video';
+                      case 'faceless_video': return 'Videos per Month';
+                      case 'auto_broll': return 'B-roll Suggestions per Video';
+                      case 'direct_publishing': return 'Posts per Day';
+                      case 'schedule_publishing': return 'Scheduled Posts per Month';
+                      case 'analytics_dashboard': return 'Data Retention (days)';
+                      default: return 'Limit';
+                    }
+                  };
+
+                  const getLimitPlaceholder = (key: string) => {
+                    switch (key) {
+                      case 'social_accounts': return '5';
+                      case 'storage_management': return '10';
+                      case 'api_access': return '100';
+                      case 'ai_clip_generation': return '10';
+                      case 'short_to_short': return '5';
+                      case 'faceless_video': return '50';
+                      case 'auto_broll': return '20';
+                      case 'direct_publishing': return '25';
+                      case 'schedule_publishing': return '100';
+                      case 'analytics_dashboard': return '90';
+                      default: return '10';
+                    }
+                  };
+
                   return (
                     <div key={f.key} className="space-y-3 p-4 border rounded-lg">
                       <div className="flex items-start justify-between gap-3">
@@ -375,18 +440,13 @@ function SubscriptionPlanForm({
                       {hasLimit && planFeatures[f.key]?.enabled && (
                         <div>
                           <Label htmlFor={`${f.key}-limit`} className="text-sm text-gray-600">
-                            {f.key === 'social_accounts' && 'Max Social Accounts'}
-                            {f.key === 'storage_management' && 'Storage Limit (GB)'}
-                            {f.key === 'api_access' && 'API Rate Limit (requests/minute)'}
+                            {getLimitLabel(f.key)}
                           </Label>
                           <Input
                             id={`${f.key}-limit`}
                             type="number"
                             min="1"
-                            placeholder={
-                              f.key === 'social_accounts' ? '5' :
-                              f.key === 'storage_management' ? '10' : '100'
-                            }
+                            placeholder={getLimitPlaceholder(f.key)}
                             value={planFeatures[f.key]?.limit || ''}
                             onChange={(e) => handleFeatureLimitChange(f.key, parseInt(e.target.value) || 0)}
                             className="mt-1"

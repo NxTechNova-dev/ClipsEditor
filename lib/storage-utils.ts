@@ -212,3 +212,137 @@ export function formatFileSize(bytes: number): string {
 
   return `${size.toFixed(1)} ${units[unitIndex]}`;
 }
+
+/**
+ * Get user's feature limits from their subscription plan
+ */
+export async function getUserFeatureLimits(userId: string) {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        subscription: {
+          include: {
+            subscriptionPlan: {
+              include: {
+                planFeatures: {
+                  include: { feature: true }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!user?.subscription?.subscriptionPlan) {
+      return {}; // No limits for free users
+    }
+
+    const limits: Record<string, any> = {};
+
+    for (const planFeature of user.subscription.subscriptionPlan.planFeatures) {
+      if (planFeature.enabled && planFeature.config) {
+        limits[planFeature.feature.key] = planFeature.config;
+      }
+    }
+
+    return limits;
+  } catch (error) {
+    console.error('Error getting user feature limits:', error);
+    return {};
+  }
+}
+
+/**
+ * Check if user can use a specific feature based on their limits
+ */
+export async function checkFeatureLimit(
+  userId: string,
+  featureKey: string,
+  currentUsage: number = 0
+): Promise<{ allowed: boolean; reason?: string; limit?: number; remaining?: number }> {
+  try {
+    const limits = await getUserFeatureLimits(userId);
+
+    if (!limits[featureKey]) {
+      return { allowed: true }; // Feature not limited or not enabled
+    }
+
+    const config = limits[featureKey];
+    let limit = 0;
+    let limitType = '';
+
+    // Extract the limit based on feature type
+    switch (featureKey) {
+      case 'ai_clip_generation':
+        limit = config.maxClipsPerVideo || 10;
+        limitType = 'clips per video';
+        break;
+      case 'short_to_short':
+        limit = config.maxEditsPerVideo || 5;
+        limitType = 'edits per video';
+        break;
+      case 'faceless_video':
+        limit = config.videosPerMonth || 50;
+        limitType = 'videos per month';
+        break;
+      case 'auto_broll':
+        limit = config.suggestionsPerVideo || 20;
+        limitType = 'suggestions per video';
+        break;
+      case 'direct_publishing':
+        limit = config.postsPerDay || 25;
+        limitType = 'posts per day';
+        break;
+      case 'schedule_publishing':
+        limit = config.scheduledPostsPerMonth || 100;
+        limitType = 'scheduled posts per month';
+        break;
+      case 'social_accounts':
+        limit = config.maxAccounts || 5;
+        limitType = 'social accounts';
+        break;
+      case 'api_access':
+        limit = config.rateLimit || 100;
+        limitType = 'requests per minute';
+        break;
+      default:
+        return { allowed: true };
+    }
+
+    const remaining = Math.max(0, limit - currentUsage);
+
+    if (currentUsage >= limit) {
+      return {
+        allowed: false,
+        reason: `You've reached your ${limit} ${limitType} limit.`,
+        limit,
+        remaining
+      };
+    }
+
+    return {
+      allowed: true,
+      limit,
+      remaining
+    };
+
+  } catch (error) {
+    console.error('Error checking feature limit:', error);
+    return { allowed: false, reason: 'Unable to verify feature limits' };
+  }
+}
+
+/**
+ * Check if user has access to a specific feature
+ */
+export async function hasFeatureAccess(userId: string, featureKey: string): Promise<boolean> {
+  try {
+    const limits = await getUserFeatureLimits(userId);
+    return !!limits[featureKey];
+  } catch (error) {
+    console.error('Error checking feature access:', error);
+    return false;
+  }
+}
