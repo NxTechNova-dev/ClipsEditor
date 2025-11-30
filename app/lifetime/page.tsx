@@ -52,102 +52,13 @@ interface LifetimePlan {
   maxSocialAccounts: number;
 }
 
-interface Testimonial {
-  name: string;
-  role: string;
-  company: string;
-  content: string;
-  avatar: string;
-  rating: number;
-}
-
-const testimonials: Testimonial[] = [
-  {
-    name: "Sarah Johnson",
-    role: "Content Creator",
-    company: "SarahCreates",
-    content: "This lifetime deal saved me thousands! I was paying $99/month before. Now I have everything forever.",
-    avatar: "SJ",
-    rating: 5
-  },
-  {
-    name: "Mike Chen",
-    role: "Marketing Director",
-    company: "TechCorp",
-    content: "Best investment ever. Our video production costs dropped 80% since switching to Editur AI.",
-    avatar: "MC",
-    rating: 5
-  },
-  {
-    name: "Emily Rodriguez",
-    role: "Social Media Manager",
-    company: "FashionForward",
-    content: "The AI features are incredible. I can create professional videos in minutes instead of hours.",
-    avatar: "ER",
-    rating: 5
-  }
-];
-
-const features = [
-  {
-    icon: Video,
-    title: "AI Video Generation",
-    description: "Create professional videos from text, images, or existing content with advanced AI"
-  },
-  {
-    icon: Image,
-    title: "Smart Editing Tools",
-    description: "Auto-cut, background removal, text-to-speech, and intelligent B-roll suggestions"
-  },
-  {
-    icon: Globe,
-    title: "Multi-Platform Publishing",
-    description: "One-click publishing to YouTube, TikTok, Instagram, Facebook, and more"
-  },
-  {
-    icon: BarChart3,
-    title: "Analytics Dashboard",
-    description: "Track performance, engagement, and optimize your content strategy"
-  },
-  {
-    icon: Smartphone,
-    title: "Mobile App Access",
-    description: "Create and manage content from anywhere with our mobile app"
-  },
-  {
-    icon: Headphones,
-    title: "Premium Support",
-    description: "24/7 priority support with dedicated account manager"
-  }
-];
-
-const stats = [
-  { number: "50K+", label: "Videos Created" },
-  { number: "10K+", label: "Happy Users" },
-  { number: "99.9%", label: "Uptime" },
-  { number: "24/7", label: "Support" }
-];
-
 export default function LifetimePage() {
   const [lifetimePlans, setLifetimePlans] = useState<LifetimePlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [timeLeft, setTimeLeft] = useState({ days: 7, hours: 12, minutes: 34, seconds: 56 });
   const router = useRouter();
 
   useEffect(() => {
     fetchLifetimePlans();
-    // Countdown timer
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
-        if (prev.minutes > 0) return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
-        if (prev.hours > 0) return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        if (prev.days > 0) return { ...prev, days: prev.days - 1, hours: 23, minutes: 59, seconds: 59 };
-        return prev;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
   }, []);
 
   const fetchLifetimePlans = async () => {
@@ -165,7 +76,6 @@ export default function LifetimePage() {
   };
 
   const handlePurchase = (planId: string) => {
-    // Redirect to Stripe checkout for lifetime plan
     router.push(`/checkout/lifetime/${planId}`);
   };
 

@@ -9,10 +9,10 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
-import { PlusIcon, Pencil1Icon, TrashIcon, ShoppingCartIcon } from '@radix-ui/react-icons';
+import { PlusIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons';
+import { ShoppingCart } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useRouter } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 
 // Feature pricing options with predefined units
@@ -423,7 +423,7 @@ export default function FeaturePricingPage() {
                               onClick={() => handlePurchaseClick(pricing)}
                               title="Test Purchase"
                             >
-                              <ShoppingCartIcon className="h-4 w-4" />
+                              <ShoppingCart className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => handleEdit(pricing)}>
                               <Pencil1Icon className="h-4 w-4" />
@@ -611,7 +611,7 @@ export default function FeaturePricingPage() {
               Cancel
             </Button>
             <Button onClick={handlePurchase}>
-              <ShoppingCartIcon className="h-4 w-4 mr-2" />
+              <ShoppingCart className="h-4 w-4 mr-2" />
               Proceed to Checkout
             </Button>
           </DialogFooter>
