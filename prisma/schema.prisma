@@ -21,18 +21,17 @@ model User {
   stripeCustomerId       String?
   stripePriceId          String?
   stripeSubscriptionId   String?
-  
-  // Credit system fields
+
   trialCreditsUsed       Int                  @default(0)
   hasRequiredPayment     Boolean              @default(false)
-  
+
   subscription           Subscription?
   videos                 Video[]
   editedVideos           EditedVideo[]
   socialAccounts         SocialMediaAccount[]
   scheduledPosts         ScheduledPost[]
   creditTransactions     CreditTransaction[]
-  apiClients             ApiClient[]  // B2B API clients managed by this user
+  apiClients             ApiClient[]
 }
 
 model Subscription {
@@ -42,16 +41,14 @@ model Subscription {
   status                 String
   startDate              DateTime          @default(now())
   endDate                DateTime?
-  
-  // Legacy minute tracking (for migration)
-  minutesAllowed         Int
+
+  minutesAllowed         Int               @default(60)
   minutesUsed            Int               @default(0)
-  
-  // New credit system
+
   creditsAllowed         Int               @default(0)
   creditsUsed            Int               @default(0)
   additionalCredits      Int               @default(0)
-  
+
   stripeCustomerId       String?
   stripeSubscriptionId   String?
   planId                 String?
@@ -69,22 +66,19 @@ model SubscriptionPlan {
   monthlyPrice          Float
   yearlyPrice           Float
   features              String[]
-  
-  // Legacy minute fields (for migration)
-  minutesAllowed        Int
-  
-  // New credit system
+
+  minutesAllowed        Int            @default(60)
+
   creditsAllowed        Int            @default(0)
-  
-  // Feature gating
-  maxSocialAccounts     Int            @default(1)  // Number of social platforms user can connect
-  autoCaptions          Boolean        @default(false)  // Auto captions & subtitles
-  premiumTemplates      Boolean        @default(false)  // Premium template access
-  noWatermark           Boolean        @default(false)  // No watermark on videos
-  
-  maxFileSize           Int            // Max file size in MB
-  storageLimit          Int            @default(1)     // Storage limit in GB (instead of duration)
-  maxConcurrentRequests Int
+
+  maxSocialAccounts     Int            @default(1)
+  autoCaptions          Boolean        @default(false)
+  premiumTemplates      Boolean        @default(false)
+  noWatermark           Boolean        @default(false)
+
+  maxFileSize           Int            @default(100)
+  storageLimit          Int            @default(1)
+  maxConcurrentRequests Int            @default(2)
   isActive              Boolean        @default(true)
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
@@ -93,6 +87,50 @@ model SubscriptionPlan {
   planFeatures          PlanFeature[]
 }
 
+model Feature {
+  id                     String                        @id @default(cuid())
+  key                    String                        @unique
+  name                   String
+  description            String?
+  category               String?
+  isExperimental         Boolean                       @default(false)
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+  planFeatures           PlanFeature[]
+  subscriptionOverrides  SubscriptionFeatureOverride[]
+}
+
+model PlanFeature {
+  id        String           @id @default(cuid())
+  planId    String
+  featureId String
+  enabled   Boolean          @default(false)
+  config    Json?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  plan    SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature Feature          @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureId])
+}
+
+model SubscriptionFeatureOverride {
+  id             String        @id @default(cuid())
+  subscriptionId String
+  featureId      String
+  enabled        Boolean?
+  config         Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  feature        Feature       @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, featureId])
+}
+
+// Other models...
 model Video {
   id              String    @id @default(cuid())
   userId          String
@@ -108,12 +146,27 @@ model Video {
   error           String?
   externalJobId   String?
   lastStatusCheck DateTime?
-  aspectRatio     String?   // New field for aspect ratio (9:16, 16:9, 1:1)
-  numClipsRequested Int?    // New field for number of clips requested
-  
-  // Credit tracking
-  creditsDeducted Int       @default(0)  // Credits used for processing this video
-  
+  aspectRatio     String?
+  numClipsRequested Int?
+  externalCreatedAt   DateTime?
+  externalId          String?
+  filename            String?
+  previewText         String?
+  clipId              String?
+  processingId        String?
+  hasSrt              Boolean   @default(false)
+  hasWordTimestamps   Boolean   @default(false)
+  reason              String?
+  subtitleFormat      String?
+  subtitleId          String?
+  subtitleUrl         String?
+  withCaptions        Boolean   @default(false)
+  wordTimestampFormat String?
+  wordTimestampId     String?
+  wordTimestampUrl    String?
+
+  creditsDeducted Int       @default(0)
+
   clips           Clip[]
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -130,10 +183,10 @@ model Clip {
   externalCreatedAt   DateTime?
   externalId          String?
   filename            String
-  fileSize            String?   // New field for file size from API
-  previewText         String?   // New field for preview text from API
-  clipId              String?   // New field for clip ID from API
-  processingId        String?   // New field for external API processing ID
+  fileSize            String?
+  previewText         String?
+  clipId              String?
+  processingId        String?
   hasSrt              Boolean   @default(false)
   hasWordTimestamps   Boolean   @default(false)
   reason              String?
@@ -144,10 +197,9 @@ model Clip {
   wordTimestampFormat String?
   wordTimestampId     String?
   wordTimestampUrl    String?
-  
-  // Credit tracking
-  creditsDeducted     Int       @default(0)  // Credits used for generating this clip
-  
+
+  creditsDeducted     Int       @default(0)
+
   video               Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
 }
 
@@ -155,12 +207,12 @@ model EditedVideo {
   id           String   @id @default(cuid())
   userId       String
   title        String
-  sourceType   String // "video" or "clip"
-  sourceId     String // ID of the original video or clip
+  sourceType   String
+  sourceId     String
   fileSize     Int
   duration     Int
   filePath     String
-  captionStyle Json? // Stores the caption preset used
+  captionStyle Json?
   editedAt     DateTime @default(now())
 
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -217,8 +269,7 @@ model AppSettings {
   s3SecretKey              String?
   s3Region                 String?
   maxStorageGB             Int      @default(50)
-  
-  // Social media OAuth credentials
+
   youtubeClientId          String?
   youtubeClientSecret      String?
   tiktokClientId           String?
@@ -229,20 +280,9 @@ model AppSettings {
   facebookClientSecret     String?
   twitterClientId          String?
   twitterClientSecret      String?
-  
+
   updatedAt                DateTime @updatedAt
   createdAt                DateTime @default(now())
-}
-
-model NavbarFeature {
-  id          String   @id @default(cuid())
-  key         String   @unique
-  title       String
-  isEnabled   Boolean  @default(true)
-  isVisible   Boolean  @default(true)
-  order       Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 }
 
 model CreditTransaction {
@@ -254,9 +294,9 @@ model CreditTransaction {
   videoId     String?     // Reference to related video
   clipId      String?     // Reference to related clip
   createdAt   DateTime    @default(now())
-  
+
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@index([userId])
   @@index([createdAt])
   @@index([type])
@@ -304,13 +344,13 @@ model ScheduledPost {
   caption           String?           // Post caption/text
   hashtags          String[]          // Array of hashtags
   scheduledFor      DateTime          // When to publish
-  status            PostStatus        @default(SCHEDULED)  
+  status            PostStatus        @default(SCHEDULED)
   postUrl           String?           // URL to the published post (after successful publish)
   externalPostId    String?           // ID of the post on the social platform
   failureReason     String?           // If publishing failed
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
-  
+
   user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   socialAccount     SocialMediaAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
   video             EditedVideo       @relation(fields: [videoId], references: [id], onDelete: Cascade)
@@ -336,8 +376,6 @@ enum PostStatus {
   DRAFT
 }
 
-// B2B API System Models
-
 model ApiClient {
   id                  String           @id @default(cuid())
   userId              String           // User who manages this API client
@@ -354,13 +392,13 @@ model ApiClient {
   lastActivityAt      DateTime?
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
-  
+
   user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   package             CreditPackage?   @relation(fields: [packageId], references: [id])
   apiKeys             ApiKey[]
   usageLogs           ApiUsage[]
   creditTransactions  ApiCreditTransaction[]
-  
+
   @@index([userId])
   @@index([status])
   @@index([contactEmail])
@@ -379,10 +417,10 @@ model ApiKey {
   requestCount  Int           @default(0)  // Total requests made with this key
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
-  
+
   client        ApiClient     @relation(fields: [clientId], references: [id], onDelete: Cascade)
   usageLogs     ApiUsage[]
-  
+
   @@index([clientId])
   @@index([keyHash])
   @@index([keyPrefix])
@@ -405,9 +443,9 @@ model CreditPackage {
   isCustom          Boolean       @default(false)  // For enterprise/custom packages
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
-  
+
   clients           ApiClient[]
-  
+
   @@index([isActive])
   @@index([priority])
 }
@@ -429,10 +467,10 @@ model ApiUsage {
   userAgent             String?     // Client user agent
   errorMessage          String?     // Error details if request failed
   timestamp             DateTime    @default(now())
-  
+
   client                ApiClient   @relation(fields: [clientId], references: [id], onDelete: Cascade)
   apiKey                ApiKey      @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
-  
+
   @@index([clientId])
   @@index([apiKeyId])
   @@index([timestamp])
@@ -451,9 +489,9 @@ model ApiCreditTransaction {
   balanceBefore Int                 // Credit balance before transaction
   balanceAfter  Int                 // Credit balance after transaction
   createdAt     DateTime            @default(now())
-  
+
   client        ApiClient           @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  
+
   @@index([clientId])
   @@index([type])
   @@index([createdAt])
@@ -473,7 +511,7 @@ model WebhookDelivery {
   nextAttemptAt DateTime?
   completedAt   DateTime?
   createdAt     DateTime            @default(now())
-  
+
   @@index([clientId])
   @@index([status])
   @@index([nextAttemptAt])
@@ -502,47 +540,4 @@ enum WebhookStatus {
   DELIVERED
   FAILED
   CANCELLED
-}
-
-model Feature {
-  id                     String                        @id @default(cuid())
-  key                    String                        @unique
-  name                   String
-  description            String?
-  category               String?
-  isExperimental         Boolean                       @default(false)
-  createdAt              DateTime                      @default(now())
-  updatedAt              DateTime                      @updatedAt
-  planFeatures           PlanFeature[]
-  subscriptionOverrides  SubscriptionFeatureOverride[]
-}
-
-model PlanFeature {
-  id        String           @id @default(cuid())
-  planId    String
-  featureId String
-  enabled   Boolean          @default(false)
-  config    Json?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-
-  plan    SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  feature Feature          @relation(fields: [featureId], references: [id], onDelete: Cascade)
-
-  @@unique([planId, featureId])
-}
-
-model SubscriptionFeatureOverride {
-  id             String        @id @default(cuid())
-  subscriptionId String
-  featureId      String
-  enabled        Boolean?
-  config         Json?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-
-  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  feature        Feature       @relation(fields: [featureId], references: [id], onDelete: Cascade)
-
-  @@unique([subscriptionId, featureId])
 }
