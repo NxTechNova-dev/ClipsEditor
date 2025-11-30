@@ -158,6 +158,12 @@ export async function PUT(
             },
           });
         }
+
+        // Update storage limit if storage_management feature is enabled
+        const storageFeature = planFeatures.find(f => f.key === 'storage_management');
+        if (storageFeature?.enabled && storageFeature.config?.storageLimitGB) {
+          updateData.storageLimit = storageFeature.config.storageLimitGB;
+        }
       }
 
       return plan;

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
+import { canUploadToStorage } from '@/lib/storage-utils';
 
 export async function GET() {
   try {
@@ -112,18 +113,29 @@ export async function GET() {
       // Check if user has exceeded their credit allowance
       const totalCredits = (user.subscription?.creditsAllowed || 0) + (user.subscription?.additionalCredits || 0);
       const usedCredits = user.subscription?.creditsUsed || 0;
-      
+
       if (
-        user.subscription && 
+        user.subscription &&
         usedCredits >= totalCredits
       ) {
         return NextResponse.json({
-          allowed: false, 
+          allowed: false,
           message: `You've reached your ${totalCredits} credits limit. Please upgrade your plan for more.`,
           code: 'usage_limit_reached',
           usedCredits: usedCredits,
           allowedCredits: totalCredits,
           redirectTo: '/dashboard/pricing'
+        });
+      }
+
+      // Check storage limits (assume average file size for initial check)
+      const storageCheck = await canUploadToStorage(user.id, 100 * 1024 * 1024); // 100MB estimate
+      if (!storageCheck.allowed) {
+        return NextResponse.json({
+          allowed: false,
+          message: storageCheck.reason,
+          code: 'storage_limit_reached',
+          redirectTo: '/dashboard/storage'
         });
       }
 

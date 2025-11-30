@@ -44,52 +44,49 @@ export default function StoragePage() {
   const fetchStorageData = async () => {
     try {
       setIsLoading(true);
-      
-      // Mock data - in real implementation, this would be an API call
-      const mockData: StorageData = {
+
+      const response = await fetch('/api/user/storage');
+      if (!response.ok) {
+        throw new Error('Failed to fetch storage data');
+      }
+
+      const data = await response.json();
+
+      // Transform API data to match the expected format
+      const transformedData: StorageData = {
         overview: {
-          totalUsed: 2.4 * 1024 * 1024 * 1024, // 2.4 GB
-          totalLimit: 10 * 1024 * 1024 * 1024, // 10 GB
-          videoFiles: 15,
-          clipFiles: 42,
-          editedFiles: 8
+          totalUsed: data.overview.totalUsed,
+          totalLimit: data.overview.totalLimit,
+          videoFiles: data.overview.videoFiles,
+          clipFiles: data.overview.clipFiles,
+          editedFiles: data.overview.editedFiles
         },
-        files: [
-          {
-            id: '1',
-            name: 'Product Demo Video.mp4',
-            type: 'video',
-            size: 156 * 1024 * 1024, // 156 MB
-            createdAt: '2024-01-05T10:30:00Z',
-            lastAccessed: '2024-01-06T14:20:00Z'
-          },
-          {
-            id: '2',
-            name: 'Tutorial Clip 1.mp4',
-            type: 'clip',
-            size: 25 * 1024 * 1024, // 25 MB
-            createdAt: '2024-01-05T10:35:00Z',
-            lastAccessed: '2024-01-06T09:15:00Z'
-          },
-          {
-            id: '3',
-            name: 'Edited Tutorial.mp4',
-            type: 'edited',
-            size: 45 * 1024 * 1024, // 45 MB
-            createdAt: '2024-01-05T11:20:00Z',
-            lastAccessed: '2024-01-06T16:45:00Z'
-          }
-        ],
-        breakdown: [
-          { category: 'Original Videos', size: 1.2 * 1024 * 1024 * 1024, count: 15, color: '#8B5CF6' },
-          { category: 'Generated Clips', size: 0.8 * 1024 * 1024 * 1024, count: 42, color: '#10B981' },
-          { category: 'Edited Videos', size: 0.4 * 1024 * 1024 * 1024, count: 8, color: '#F59E0B' }
-        ]
+        files: data.files.map((file: any) => ({
+          id: file.id,
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          createdAt: file.createdAt,
+          lastAccessed: file.lastAccessed
+        })),
+        breakdown: data.breakdown
       };
 
-      setStorageData(mockData);
+      setStorageData(transformedData);
     } catch (error) {
       console.error('Error fetching storage data:', error);
+      // Fallback to empty data on error
+      setStorageData({
+        overview: {
+          totalUsed: 0,
+          totalLimit: 1024 * 1024 * 1024, // 1GB default
+          videoFiles: 0,
+          clipFiles: 0,
+          editedFiles: 0
+        },
+        files: [],
+        breakdown: []
+      });
     } finally {
       setIsLoading(false);
     }

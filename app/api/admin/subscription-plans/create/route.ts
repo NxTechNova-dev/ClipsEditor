@@ -138,6 +138,17 @@ export async function POST(req: NextRequest) {
               }
             });
           }
+
+          // Update storage limit if storage_management feature is enabled
+          const storageFeature = planFeatures.find(f => f.key === 'storage_management');
+          if (storageFeature?.enabled && storageFeature.config?.storageLimitGB) {
+            await tx.subscriptionPlan.update({
+              where: { id: createdPlan.id },
+              data: {
+                storageLimit: storageFeature.config.storageLimitGB
+              }
+            });
+          }
         }
 
         return createdPlan;

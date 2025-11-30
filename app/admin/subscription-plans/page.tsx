@@ -98,7 +98,7 @@ function SubscriptionPlanForm({
     isActive: plan?.isActive !== undefined ? plan.isActive : true
   });
   const [registryFeatures, setRegistryFeatures] = useState<FeatureDefinition[]>(FEATURE_DEFINITIONS);
-  const [planFeatures, setPlanFeatures] = useState<Record<string, { enabled: boolean; config: string }>>({});
+  const [planFeatures, setPlanFeatures] = useState<Record<string, { enabled: boolean; limit?: number }>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const totalSteps = 3;
 
@@ -177,12 +177,12 @@ function SubscriptionPlanForm({
     }));
   };
 
-  const handleFeatureConfigChange = (key: string, value: string) => {
+  const handleFeatureLimitChange = (key: string, limit: number) => {
     setPlanFeatures((prev) => ({
       ...prev,
       [key]: {
         enabled: prev[key]?.enabled ?? false,
-        config: value,
+        limit: limit || undefined,
       }
     }));
   };
@@ -191,31 +191,23 @@ function SubscriptionPlanForm({
     e.preventDefault();
     setIsSubmitting(true);
 
-    let parseFailed = false;
     const selectedPlanFeatures = Object.entries(planFeatures)
       .filter(([_, { enabled }]) => enabled)
-      .map(([key, { config }]) => {
-        let parsedConfig: any = undefined;
-        if (config && config.trim().length > 0) {
-          try {
-            parsedConfig = JSON.parse(config);
-          } catch (error) {
-            toast({
-              variant: "destructive",
-              title: "Invalid feature config",
-              description: `Feature ${key} has invalid JSON configuration.`
-            });
-            parseFailed = true;
+      .map(([key, { limit }]) => {
+        // Create config object based on feature type
+        let config: any = undefined;
+        if (limit !== undefined) {
+          if (key === 'social_accounts') {
+            config = { maxAccounts: limit };
+          } else if (key === 'storage_management') {
+            config = { storageLimitGB: limit };
+          } else if (key === 'api_access') {
+            config = { rateLimit: limit };
           }
         }
 
-        return { key, enabled: true, config: parsedConfig };
+        return { key, enabled: true, config };
       });
-
-    if (parseFailed) {
-      setIsSubmitting(false);
-      return;
-    }
 
     if (selectedPlanFeatures.length === 0) {
       toast({
@@ -366,31 +358,44 @@ function SubscriptionPlanForm({
             <div key={category} className="mb-6">
               <h5 className="font-semibold mb-3 text-gray-800">{category}</h5>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {registryFeatures.filter((f) => f.category === category).map((f) => (
-                  <div key={f.key} className="space-y-3 p-4 border rounded-lg">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <Label className="text-base font-medium">{f.name}</Label>
-                        <p className="text-sm text-gray-500">{f.description}</p>
+                {registryFeatures.filter((f) => f.category === category).map((f) => {
+                  const hasLimit = ['social_accounts', 'storage_management', 'api_access'].includes(f.key);
+                  return (
+                    <div key={f.key} className="space-y-3 p-4 border rounded-lg">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <Label className="text-base font-medium">{f.name}</Label>
+                          <p className="text-sm text-gray-500">{f.description}</p>
+                        </div>
+                        <Switch
+                          checked={planFeatures[f.key]?.enabled || false}
+                          onCheckedChange={() => handleFeatureToggle(f.key)}
+                        />
                       </div>
-                      <Switch
-                        checked={planFeatures[f.key]?.enabled || false}
-                        onCheckedChange={() => handleFeatureToggle(f.key)}
-                      />
+                      {hasLimit && planFeatures[f.key]?.enabled && (
+                        <div>
+                          <Label htmlFor={`${f.key}-limit`} className="text-sm text-gray-600">
+                            {f.key === 'social_accounts' && 'Max Social Accounts'}
+                            {f.key === 'storage_management' && 'Storage Limit (GB)'}
+                            {f.key === 'api_access' && 'API Rate Limit (requests/minute)'}
+                          </Label>
+                          <Input
+                            id={`${f.key}-limit`}
+                            type="number"
+                            min="1"
+                            placeholder={
+                              f.key === 'social_accounts' ? '5' :
+                              f.key === 'storage_management' ? '10' : '100'
+                            }
+                            value={planFeatures[f.key]?.limit || ''}
+                            onChange={(e) => handleFeatureLimitChange(f.key, parseInt(e.target.value) || 0)}
+                            className="mt-1"
+                          />
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <Label htmlFor={`${f.key}-config`} className="text-sm text-gray-600">Config (JSON, optional)</Label>
-                      <Textarea
-                        id={`${f.key}-config`}
-                        placeholder={`{\n  "limit": 10\n}`}
-                        value={planFeatures[f.key]?.config || ''}
-                        onChange={(e) => handleFeatureConfigChange(f.key, e.target.value)}
-                        className="mt-1"
-                        rows={3}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ))}
