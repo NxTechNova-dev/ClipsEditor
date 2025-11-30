@@ -158,6 +158,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         featureKey: FeatureKey.analytics_dashboard,
       },
       {
+        title: "Credits & Add-ons",
+        url: "/dashboard/credits",
+        icon: DollarSign,
+        isActive: pathname === "/dashboard/credits",
+        key: "credits",
+      },
+      {
         title: "Analytics",
         url: "/dashboard/analytics",
         icon: BarChart3,
