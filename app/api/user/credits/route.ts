@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { getUserCreditBalance } from "@/lib/credits";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -9,12 +10,14 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Get credit balance
+    const creditBalance = await getUserCreditBalance(session.user.id);
+
+    // Get user subscription for additional limits
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: {
-        credits: true,
-        storageLimit: true,
-        maxConcurrentRequests: true,
+      include: {
+        subscription: true
       }
     });
 
@@ -22,10 +25,15 @@ export async function GET() {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
+    // Get storage and concurrent limits from subscription or defaults
+    const storageLimit = user.subscription?.minutesAllowed || 60; // Default to 60 minutes worth of storage
+    const maxConcurrentRequests = user.subscription?.minutesAllowed ? Math.ceil(user.subscription.minutesAllowed / 10) : 6; // Default concurrent requests
+
     return NextResponse.json({
-      credits: user.credits,
-      storageLimit: user.storageLimit,
-      maxConcurrentRequests: user.maxConcurrentRequests,
+      credits: creditBalance.totalCredits,
+      remainingCredits: creditBalance.totalCredits,
+      storageLimit,
+      maxConcurrentRequests,
     });
 
   } catch (error: any) {

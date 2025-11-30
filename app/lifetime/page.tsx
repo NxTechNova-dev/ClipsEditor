@@ -2,54 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-  CheckCircle,
-  Star,
-  Zap,
-  Shield,
-  Clock,
-  Users,
-  ArrowRight,
-  Play,
-  Award,
-  TrendingUp,
-  DollarSign,
-  Lock,
-  Check,
-  X,
-  Sparkles,
-  Crown,
-  Rocket,
-  Heart,
-  MessageSquare,
-  Target,
-  BarChart3,
-  Video,
-  Image,
-  Music,
-  Globe,
-  Smartphone,
-  Headphones,
-  Mail,
-  Calendar,
-  Gift,
-  Timer,
-  AlertTriangle
-} from 'lucide-react';
 import HomeHeader from '@/components/HomeHeader';
+import { Button } from '@/components/ui/button';
+import { Crown, ArrowRight } from 'lucide-react';
 
 interface LifetimePlan {
   id: string;
   name: string;
   description: string;
   lifetimePrice: number;
-  features: string[];
   creditsAllowed: number;
   storageLimit: number;
-  maxSocialAccounts: number;
 }
 
 export default function LifetimePage() {
@@ -107,7 +70,9 @@ export default function LifetimePage() {
                   className="w-full bg-purple-600 hover:bg-purple-700 text-white"
                   onClick={() => handlePurchase(plan.id)}
                 >
+                  <Crown className="mr-2 h-5 w-5" />
                   Get Lifetime Access
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </div>
             ))}
