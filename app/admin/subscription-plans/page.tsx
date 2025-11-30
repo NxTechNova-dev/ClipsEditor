@@ -268,7 +268,15 @@ function SubscriptionPlanForm({
       creditsAllowed: parseInt(formData.creditsAllowed.toString()),
       maxSocialAccounts: parseInt(formData.maxSocialAccounts.toString()),
       minutesAllowed: parseInt(formData.minutesAllowed.toString()) || 60,
-      planFeatures: selectedPlanFeatures
+      planFeatures: [
+        ...selectedPlanFeatures,
+        // Automatically include social_accounts feature with limit based on maxSocialAccounts
+        {
+          key: 'social_accounts',
+          enabled: true,
+          config: { maxSocialAccounts: parseInt(formData.maxSocialAccounts.toString()) }
+        }
+      ]
     };
 
     try {
@@ -406,9 +414,9 @@ function SubscriptionPlanForm({
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="maxSocialAccounts">Social Platforms Limit *</Label>
+            <Label htmlFor="maxSocialAccounts">Social Accounts Limit *</Label>
             <Input id="maxSocialAccounts" name="maxSocialAccounts" type="number" min="1" value={formData.maxSocialAccounts} onChange={handleChange} required placeholder="3" className="mt-1" />
-            <div className="text-sm text-gray-500 mt-1">Number of social accounts user can connect</div>
+            <div className="text-sm text-gray-500 mt-1">Maximum social accounts for connections and publishing</div>
           </div>
           <div>
             <Label htmlFor="maxFileSize">Max File Size (MB) *</Label>
@@ -432,9 +440,9 @@ function SubscriptionPlanForm({
             <div key={category} className="mb-6">
               <h5 className="font-semibold mb-3 text-gray-800">{category}</h5>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {registryFeatures.filter((f) => f.category === category).map((f) => {
+                {registryFeatures.filter((f) => f.category === category && f.key !== 'social_accounts').map((f) => {
                   const hasLimit = [
-                    'social_accounts', 'storage_management', 'api_access',
+                    'storage_management', 'api_access',
                     'ai_clip_generation', 'short_to_short', 'faceless_video',
                     'auto_broll', 'direct_publishing', 'schedule_publishing',
                     'analytics_dashboard'
@@ -442,7 +450,6 @@ function SubscriptionPlanForm({
 
                   const getLimitLabel = (key: string) => {
                     switch (key) {
-                      case 'social_accounts': return 'Max Social Accounts';
                       case 'storage_management': return 'Storage Limit (GB)';
                       case 'api_access': return 'API Rate Limit (requests/minute)';
                       case 'ai_clip_generation': return 'Max Clips per Video';
@@ -458,7 +465,6 @@ function SubscriptionPlanForm({
 
                   const getLimitPlaceholder = (key: string) => {
                     switch (key) {
-                      case 'social_accounts': return '5';
                       case 'storage_management': return '10';
                       case 'api_access': return '100';
                       case 'ai_clip_generation': return '10';
