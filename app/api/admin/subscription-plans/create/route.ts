@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
 import { FeatureKey, FEATURE_DEFINITION_MAP, FEATURE_DEFINITIONS } from "@/data/featureRegistry";
 import type { FeatureDefinition } from "@/data/featureRegistry";
+import { syncFeaturesToDb } from "@/lib/features/sync";
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
