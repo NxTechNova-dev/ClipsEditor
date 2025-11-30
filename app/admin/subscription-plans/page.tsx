@@ -65,6 +65,7 @@ interface SubscriptionPlan {
   planFeatures?: Array<{
     feature: FeatureDefinition;
     enabled: boolean;
+    config?: Record<string, any>;
   }>;
 }
 
@@ -85,7 +86,6 @@ function SubscriptionPlanForm({
     description: plan?.description || "",
     monthlyPrice: plan?.monthlyPrice || 0,
     yearlyPrice: plan?.yearlyPrice || 0,
-    features: plan?.features?.join("\\n") || "",
     creditsAllowed: plan?.creditsAllowed || 1000,
     maxSocialAccounts: plan?.maxSocialAccounts || 1,
     minutesAllowed: plan?.minutesAllowed || 60,
@@ -97,22 +97,50 @@ function SubscriptionPlanForm({
     noWatermark: plan?.noWatermark || false,
     isActive: plan?.isActive !== undefined ? plan.isActive : true
   });
-  const [featureToggles, setFeatureToggles] = useState<Record<string, boolean>>({});
+  const [registryFeatures, setRegistryFeatures] = useState<FeatureDefinition[]>(FEATURE_DEFINITIONS);
+  const [planFeatures, setPlanFeatures] = useState<Record<string, { enabled: boolean; config: string }>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const totalSteps = 3;
 
   useEffect(() => {
-    const toggles: Record<string, boolean> = {};
-    FEATURE_DEFINITIONS.forEach((f) => {
-      toggles[f.key] = false;
+    const loadFeatures = async () => {
+      try {
+        const response = await fetch('/api/features');
+        if (!response.ok) throw new Error('Failed to load feature registry');
+        const data = await response.json();
+        const mappedFeatures: FeatureDefinition[] = data.features?.map((feature: any) => ({
+          key: feature.key,
+          name: feature.name,
+          description: feature.description || '',
+          category: feature.category || 'Uncategorized',
+          isExperimental: feature.isExperimental,
+        })) ?? FEATURE_DEFINITIONS;
+        setRegistryFeatures(mappedFeatures);
+      } catch (error) {
+        setRegistryFeatures(FEATURE_DEFINITIONS);
+      }
+    };
+
+    loadFeatures();
+  }, []);
+
+  useEffect(() => {
+    const featuresState: Record<string, { enabled: boolean; config: string }> = {};
+    registryFeatures.forEach((feature) => {
+      featuresState[feature.key] = { enabled: false, config: '' };
     });
+
     if (plan?.planFeatures) {
-      plan.planFeatures.forEach(({ feature, enabled }) => {
-        toggles[feature.key] = enabled;
+      plan.planFeatures.forEach(({ feature, enabled, config }) => {
+        featuresState[feature.key] = {
+          enabled,
+          config: config ? JSON.stringify(config, null, 2) : '',
+        };
       });
     }
-    setFeatureToggles(toggles);
-  }, [plan]);
+
+    setPlanFeatures(featuresState);
+  }, [plan, registryFeatures]);
 
   const creditConversion = convertCreditsToLimits(
     parseInt(formData.creditsAllowed.toString()) || 0,
@@ -140,23 +168,73 @@ function SubscriptionPlanForm({
   };
 
   const handleFeatureToggle = (key: string) => {
-    setFeatureToggles(prev => ({ ...prev, [key]: !prev[key] }));
+    setPlanFeatures((prev) => ({
+      ...prev,
+      [key]: {
+        enabled: !prev[key]?.enabled,
+        config: prev[key]?.config || '',
+      }
+    }));
+  };
+
+  const handleFeatureConfigChange = (key: string, value: string) => {
+    setPlanFeatures((prev) => ({
+      ...prev,
+      [key]: {
+        enabled: prev[key]?.enabled ?? false,
+        config: value,
+      }
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const featuresArray = formData.features.split("\\n").filter((f: string) => f.trim());
-    const finalFeatures = featuresArray.length > 0 ? featuresArray : [
-      "Access to video processing",
-      "Cloud storage",
-      "Customer support"
-    ];
+    let parseFailed = false;
+    const selectedPlanFeatures = Object.entries(planFeatures)
+      .filter(([_, { enabled }]) => enabled)
+      .map(([key, { config }]) => {
+        let parsedConfig: any = undefined;
+        if (config && config.trim().length > 0) {
+          try {
+            parsedConfig = JSON.parse(config);
+          } catch (error) {
+            toast({
+              variant: "destructive",
+              title: "Invalid feature config",
+              description: `Feature ${key} has invalid JSON configuration."
+            });
+            parseFailed = true;
+          }
+        }
+
+        return { key, enabled: true, config: parsedConfig };
+      });
+
+    if (parseFailed) {
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (selectedPlanFeatures.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Select at least one feature",
+        description: "Please enable at least one feature from the registry to create a plan."
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
+    const selectedFeatureNames = selectedPlanFeatures.map(({ key }) => {
+      const def = registryFeatures.find((feature) => feature.key === key);
+      return def?.name || key;
+    });
 
     const submitData = {
       ...formData,
-      features: finalFeatures,
+      features: selectedFeatureNames,
       monthlyPrice: parseFloat(formData.monthlyPrice.toString()),
       yearlyPrice: parseFloat(formData.yearlyPrice.toString()),
       maxFileSize: parseInt(formData.maxFileSize.toString()),
@@ -165,9 +243,7 @@ function SubscriptionPlanForm({
       creditsAllowed: parseInt(formData.creditsAllowed.toString()),
       maxSocialAccounts: parseInt(formData.maxSocialAccounts.toString()),
       minutesAllowed: parseInt(formData.minutesAllowed.toString()) || 60,
-      planFeatures: Object.entries(featureToggles)
-        .filter(([_, enabled]) => enabled)
-        .map(([key]) => ({ key, enabled: true }))
+      planFeatures: selectedPlanFeatures
     };
 
     try {
@@ -178,7 +254,7 @@ function SubscriptionPlanForm({
   };
 
   const getCategories = () => {
-    const categories = FEATURE_DEFINITIONS.reduce((acc: string[], f) => {
+    const categories = registryFeatures.reduce((acc: string[], f) => {
       const cat = f.category || 'Uncategorized';
       if (!acc.includes(cat)) acc.push(cat);
       return acc;
@@ -290,16 +366,29 @@ function SubscriptionPlanForm({
             <div key={category} className="mb-6">
               <h5 className="font-semibold mb-3 text-gray-800">{category}</h5>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {FEATURE_DEFINITIONS.filter((f) => f.category === category).map((f) => (
-                  <div key={f.key} className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                      <Label className="text-base font-medium">{f.name}</Label>
-                      <p className="text-sm text-gray-500">{f.description}</p>
+                {registryFeatures.filter((f) => f.category === category).map((f) => (
+                  <div key={f.key} className="space-y-3 p-4 border rounded-lg">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <Label className="text-base font-medium">{f.name}</Label>
+                        <p className="text-sm text-gray-500">{f.description}</p>
+                      </div>
+                      <Switch
+                        checked={planFeatures[f.key]?.enabled || false}
+                        onCheckedChange={() => handleFeatureToggle(f.key)}
+                      />
                     </div>
-                    <Switch
-                      checked={featureToggles[f.key] || false}
-                      onCheckedChange={() => handleFeatureToggle(f.key)}
-                    />
+                    <div>
+                      <Label htmlFor={`${f.key}-config`} className="text-sm text-gray-600">Config (JSON, optional)</Label>
+                      <Textarea
+                        id={`${f.key}-config`}
+                        placeholder="{\n  \"limit\": 10\n}"
+                        value={planFeatures[f.key]?.config || ''}
+                        onChange={(e) => handleFeatureConfigChange(f.key, e.target.value)}
+                        className="mt-1"
+                        rows={3}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -318,11 +407,6 @@ function SubscriptionPlanForm({
               <Input id="maxConcurrentRequests" name="maxConcurrentRequests" type="number" min="1" value={formData.maxConcurrentRequests} onChange={handleChange} required className="mt-1" />
             </div>
           </div>
-        </div>
-        <div>
-          <Label htmlFor="features">Additional Features (Optional)</Label>
-          <Textarea id="features" name="features" value={formData.features} onChange={handleChange} placeholder="List additional features, one per line" rows={4} className="mt-1" />
-          <div className="text-sm text-gray-500 mt-1">These will be displayed as bullet points in the plan details.</div>
         </div>
         <div className="flex items-center justify-between p-4 border rounded-lg">
           <div>
