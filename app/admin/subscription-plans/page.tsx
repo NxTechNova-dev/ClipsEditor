@@ -270,12 +270,12 @@ function SubscriptionPlanForm({
         const stepTitles = ["Basic Info", "Credits & Pricing", "Features & Settings"];
         return (
           <div key={step} className="flex items-center">
-            <div className={`flex flex-col items-center`}>
+            <div className="flex flex-col items-center">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium border-2 ${
-                isCompleted 
-                  ? 'bg-purple-600 text-white border-purple-600' 
-                  : isActive 
-                  ? 'border-purple-600 text-purple-600 bg-white' 
+                isCompleted
+                  ? 'bg-purple-600 text-white border-purple-600'
+                  : isActive
+                  ? 'border-purple-600 text-purple-600 bg-white'
                   : 'border-gray-300 text-gray-400 bg-white'
               }`}>
                 {isCompleted ? '✓' : step}
