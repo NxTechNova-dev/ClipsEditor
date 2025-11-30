@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
-import { FeatureKey } from "@/data/featureRegistry";
+import { FeatureKey, FEATURE_DEFINITION_MAP } from "@/data/featureRegistry";
 import { syncFeaturesToDb } from "@/lib/features/sync";
 
 // Force this route to be treated as a server-side route, not Edge
@@ -100,7 +100,18 @@ export async function PUT(
     const planFeatures: { key: FeatureKey; enabled?: boolean; config?: any }[] =
       Array.isArray(data.planFeatures) ? data.planFeatures : [];
 
+    if (planFeatures.length === 0) {
+      return NextResponse.json(
+        { error: "At least one feature is required" },
+        { status: 400 }
+      );
+    }
+
     // Credit-based system fields
+    if (data.features === undefined && planFeatures.length > 0) {
+      updateData.features = planFeatures.map((feature) => FEATURE_DEFINITION_MAP.get(feature.key)?.name || feature.key);
+    }
+
     if (data.creditsAllowed !== undefined) updateData.creditsAllowed = parseInt(data.creditsAllowed);
     if (data.maxSocialAccounts !== undefined) updateData.maxSocialAccounts = parseInt(data.maxSocialAccounts);
     if (data.autoCaptions !== undefined) updateData.autoCaptions = data.autoCaptions;

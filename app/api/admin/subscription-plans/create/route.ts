@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
-import { FeatureKey } from "@/data/featureRegistry";
+import { FeatureKey, FEATURE_DEFINITION_MAP } from "@/data/featureRegistry";
 import { syncFeaturesToDb } from "@/lib/features/sync";
 
 // Force this route to be treated as a server-side route, not Edge
@@ -75,8 +75,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Description is required" }, { status: 400 });
     }
     
-    if (features.length === 0) {
+    if (planFeatures.length === 0) {
       return NextResponse.json({ error: "At least one feature is required" }, { status: 400 });
+    }
+
+    if (features.length === 0) {
+      const registryNames = planFeatures.map((feature) => FEATURE_DEFINITION_MAP.get(feature.key)?.name || feature.key);
+      features = registryNames;
     }
     
     // Insert the new plan using Prisma model API instead of raw SQL
