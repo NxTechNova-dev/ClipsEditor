@@ -7,10 +7,128 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import { PlusIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+// Feature pricing options with predefined units
+interface FeaturePricingOption {
+  key: string;
+  name: string;
+  description: string;
+  unit: string;
+  category: string;
+}
+
+const FEATURE_PRICING_OPTIONS: FeaturePricingOption[] = [
+  {
+    key: 'storage_management',
+    name: 'Additional Storage',
+    description: 'Increase your storage capacity beyond plan limits',
+    unit: 'GB',
+    category: 'Storage'
+  },
+  {
+    key: 'ai_clip_generation',
+    name: 'AI Clip Generation',
+    description: 'Generate additional video clips beyond plan limits',
+    unit: 'clips',
+    category: 'Video Processing'
+  },
+  {
+    key: 'short_to_short',
+    name: 'Short-to-Short Editing',
+    description: 'Additional short video editing sessions',
+    unit: 'videos',
+    category: 'Video Processing'
+  },
+  {
+    key: 'faceless_video',
+    name: 'Faceless Video Generation',
+    description: 'Generate additional faceless videos',
+    unit: 'videos',
+    category: 'Video Processing'
+  },
+  {
+    key: 'auto_broll',
+    name: 'Auto B-roll Suggestions',
+    description: 'Additional B-roll suggestions for videos',
+    unit: 'videos',
+    category: 'Enhancement'
+  },
+  {
+    key: 'direct_publishing',
+    name: 'Direct Publishing',
+    description: 'Additional direct publishing actions',
+    unit: 'posts',
+    category: 'Publishing'
+  },
+  {
+    key: 'social_accounts',
+    name: 'Additional Social Accounts',
+    description: 'Connect additional social media accounts',
+    unit: 'accounts',
+    category: 'Publishing'
+  },
+  {
+    key: 'schedule_publishing',
+    name: 'Advanced Scheduling',
+    description: 'Schedule additional posts beyond plan limits',
+    unit: 'posts',
+    category: 'Publishing'
+  },
+  {
+    key: 'analytics_dashboard',
+    name: 'Advanced Analytics',
+    description: 'Extended analytics data retention',
+    unit: 'months',
+    category: 'Analytics'
+  },
+  {
+    key: 'templates_library',
+    name: 'Premium Templates',
+    description: 'Access to premium template library',
+    unit: 'month',
+    category: 'Templates'
+  },
+  {
+    key: 'api_access',
+    name: 'API Access Upgrade',
+    description: 'Increase API rate limits and quotas',
+    unit: 'requests',
+    category: 'API'
+  },
+  {
+    key: 'priority_support',
+    name: 'Priority Support',
+    description: 'Get faster response times and priority support',
+    unit: 'month',
+    category: 'Support'
+  },
+  {
+    key: 'credits',
+    name: 'Additional Video Credits',
+    description: 'Purchase additional credits for video processing',
+    unit: 'credits',
+    category: 'Credits'
+  },
+  {
+    key: 'concurrent_processing',
+    name: 'Concurrent Processing',
+    description: 'Process multiple videos simultaneously',
+    unit: 'slots',
+    category: 'Processing'
+  },
+  {
+    key: 'video_length',
+    name: 'Extended Video Length',
+    description: 'Support for longer video processing',
+    unit: 'minutes',
+    category: 'Video Processing'
+  }
+];
 
 interface FeaturePricing {
   id: string;
@@ -63,6 +181,24 @@ export default function FeaturePricingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!formData.featureKey.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Please select a feature"
+      });
+      return;
+    }
+
+    if (!formData.name.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Display name is required"
+      });
+      return;
+    }
+
     try {
       const url = selectedPricing
         ? `/api/admin/feature-pricing/${selectedPricing.id}`
@@ -102,18 +238,6 @@ export default function FeaturePricingPage() {
     }
   };
 
-  const handleEdit = (pricing: FeaturePricing) => {
-    setSelectedPricing(pricing);
-    setFormData({
-      featureKey: pricing.featureKey,
-      name: pricing.name,
-      description: pricing.description || '',
-      price: pricing.price,
-      unit: pricing.unit,
-      isActive: pricing.isActive
-    });
-    setIsDialogOpen(true);
-  };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this feature pricing?')) return;
@@ -154,6 +278,43 @@ export default function FeaturePricingPage() {
       unit: 'GB',
       isActive: true
     });
+  };
+
+  const handleEdit = (pricing: FeaturePricing) => {
+    // For editing, we need to find the corresponding option or use the saved data
+    const selectedOption = FEATURE_PRICING_OPTIONS.find(option => option.key === pricing.featureKey);
+
+    setSelectedPricing(pricing);
+    setFormData({
+      featureKey: pricing.featureKey,
+      name: selectedOption?.name || pricing.name,
+      description: selectedOption?.description || pricing.description || '',
+      price: pricing.price,
+      unit: selectedOption?.unit || pricing.unit,
+      isActive: pricing.isActive
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleFeatureKeyChange = (featureKey: string) => {
+    const selectedOption = FEATURE_PRICING_OPTIONS.find(option => option.key === featureKey);
+    if (selectedOption) {
+      setFormData({
+        ...formData,
+        featureKey: selectedOption.key,
+        name: selectedOption.name,
+        description: selectedOption.description,
+        unit: selectedOption.unit
+      });
+    } else {
+      setFormData({
+        ...formData,
+        featureKey: '',
+        name: '',
+        description: '',
+        unit: 'GB'
+      });
+    }
   };
 
   const handleOpenCreateDialog = () => {
@@ -261,14 +422,25 @@ export default function FeaturePricingPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="featureKey">Feature Key *</Label>
-              <Input
-                id="featureKey"
+              <Label htmlFor="featureKey">Feature *</Label>
+              <Select
                 value={formData.featureKey}
-                onChange={(e) => setFormData({ ...formData, featureKey: e.target.value })}
-                placeholder="e.g., storage_management"
-                required
-              />
+                onValueChange={handleFeatureKeyChange}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a feature to price" />
+                </SelectTrigger>
+                <SelectContent>
+                  {FEATURE_PRICING_OPTIONS.map((option) => (
+                    <SelectItem key={option.key} value={option.key}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{option.name}</span>
+                        <span className="text-xs text-gray-500">{option.category} • {option.unit}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
@@ -277,8 +449,9 @@ export default function FeaturePricingPage() {
                 id="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Additional Storage"
+                placeholder="Display name will auto-populate when feature is selected"
                 required
+                disabled={!!formData.featureKey} // Disable when auto-populated
               />
             </div>
 
@@ -288,7 +461,8 @@ export default function FeaturePricingPage() {
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Brief description of the feature"
+                placeholder="Description will auto-populate when feature is selected"
+                disabled={!!formData.featureKey} // Disable when auto-populated
               />
             </div>
 
@@ -307,19 +481,29 @@ export default function FeaturePricingPage() {
               </div>
 
               <div>
-                <Label htmlFor="unit">Unit</Label>
-                <select
-                  id="unit"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                <Label htmlFor="unit">Unit *</Label>
+                <Select
                   value={formData.unit}
-                  onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
+                  onValueChange={(value) => setFormData({ ...formData, unit: value })}
+                  disabled={!!formData.featureKey} // Disable when auto-populated
                 >
-                  <option value="GB">GB (Storage)</option>
-                  <option value="credits">Credits</option>
-                  <option value="accounts">Accounts</option>
-                  <option value="videos">Videos</option>
-                  <option value="month">Per Month</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select unit" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="GB">GB (Storage)</SelectItem>
+                    <SelectItem value="credits">Credits</SelectItem>
+                    <SelectItem value="accounts">Accounts</SelectItem>
+                    <SelectItem value="videos">Videos</SelectItem>
+                    <SelectItem value="clips">Clips</SelectItem>
+                    <SelectItem value="posts">Posts</SelectItem>
+                    <SelectItem value="requests">Requests</SelectItem>
+                    <SelectItem value="month">Per Month</SelectItem>
+                    <SelectItem value="months">Months</SelectItem>
+                    <SelectItem value="minutes">Minutes</SelectItem>
+                    <SelectItem value="slots">Slots</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
