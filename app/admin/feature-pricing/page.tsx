@@ -9,9 +9,11 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
-import { PlusIcon, Pencil1Icon, TrashIcon } from '@radix-ui/react-icons';
+import { PlusIcon, Pencil1Icon, TrashIcon, ShoppingCartIcon } from '@radix-ui/react-icons';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 // Feature pricing options with predefined units
 interface FeaturePricingOption {
@@ -24,109 +26,88 @@ interface FeaturePricingOption {
 
 const FEATURE_PRICING_OPTIONS: FeaturePricingOption[] = [
   {
-    key: 'storage_management',
+    key: 'storage_upgrade',
     name: 'Additional Storage',
-    description: 'Increase your storage capacity beyond plan limits',
+    description: 'Purchase additional cloud storage capacity beyond your plan limits',
     unit: 'GB',
     category: 'Storage'
   },
   {
-    key: 'ai_clip_generation',
-    name: 'AI Clip Generation',
-    description: 'Generate additional video clips beyond plan limits',
-    unit: 'clips',
-    category: 'Video Processing'
+    key: 'video_credits',
+    name: 'Video Processing Credits',
+    description: 'Purchase additional credits for video editing, clip generation, and processing',
+    unit: 'credits',
+    category: 'Credits'
   },
   {
-    key: 'short_to_short',
-    name: 'Short-to-Short Editing',
-    description: 'Additional short video editing sessions',
-    unit: 'videos',
-    category: 'Video Processing'
+    key: 'ai_clip_credits',
+    name: 'AI Clip Generation Credits',
+    description: 'Credits specifically for AI-powered video clip generation from long-form content',
+    unit: 'credits',
+    category: 'Credits'
   },
   {
-    key: 'faceless_video',
-    name: 'Faceless Video Generation',
-    description: 'Generate additional faceless videos',
-    unit: 'videos',
-    category: 'Video Processing'
+    key: 'faceless_credits',
+    name: 'Faceless Video Credits',
+    description: 'Credits for generating faceless videos with AI avatars and voice synthesis',
+    unit: 'credits',
+    category: 'Credits'
   },
   {
-    key: 'auto_broll',
-    name: 'Auto B-roll Suggestions',
-    description: 'Additional B-roll suggestions for videos',
-    unit: 'videos',
-    category: 'Enhancement'
+    key: 'publishing_credits',
+    name: 'Social Publishing Credits',
+    description: 'Credits for publishing videos directly to social media platforms',
+    unit: 'credits',
+    category: 'Credits'
   },
   {
-    key: 'direct_publishing',
-    name: 'Direct Publishing',
-    description: 'Additional direct publishing actions',
-    unit: 'posts',
-    category: 'Publishing'
+    key: 'scheduling_credits',
+    name: 'Advanced Scheduling Credits',
+    description: 'Credits for scheduling posts and automated publishing',
+    unit: 'credits',
+    category: 'Credits'
   },
   {
-    key: 'social_accounts',
-    name: 'Additional Social Accounts',
-    description: 'Connect additional social media accounts',
-    unit: 'accounts',
-    category: 'Publishing'
-  },
-  {
-    key: 'schedule_publishing',
-    name: 'Advanced Scheduling',
-    description: 'Schedule additional posts beyond plan limits',
-    unit: 'posts',
-    category: 'Publishing'
-  },
-  {
-    key: 'analytics_dashboard',
-    name: 'Advanced Analytics',
-    description: 'Extended analytics data retention',
-    unit: 'months',
+    key: 'analytics_premium',
+    name: 'Premium Analytics',
+    description: 'Extended analytics data retention and advanced reporting features',
+    unit: 'month',
     category: 'Analytics'
   },
   {
-    key: 'templates_library',
-    name: 'Premium Templates',
-    description: 'Access to premium template library',
+    key: 'templates_premium',
+    name: 'Premium Templates Access',
+    description: 'Access to premium video templates and customization options',
     unit: 'month',
     category: 'Templates'
   },
   {
-    key: 'api_access',
-    name: 'API Access Upgrade',
-    description: 'Increase API rate limits and quotas',
+    key: 'api_rate_upgrade',
+    name: 'API Rate Limit Upgrade',
+    description: 'Increase your API request limits and processing capacity',
     unit: 'requests',
     category: 'API'
   },
   {
     key: 'priority_support',
-    name: 'Priority Support',
-    description: 'Get faster response times and priority support',
+    name: 'Priority Support Plan',
+    description: 'Premium support with faster response times and dedicated assistance',
     unit: 'month',
     category: 'Support'
   },
   {
-    key: 'credits',
-    name: 'Additional Video Credits',
-    description: 'Purchase additional credits for video processing',
-    unit: 'credits',
-    category: 'Credits'
-  },
-  {
-    key: 'concurrent_processing',
-    name: 'Concurrent Processing',
-    description: 'Process multiple videos simultaneously',
+    key: 'concurrent_slots',
+    name: 'Concurrent Processing Slots',
+    description: 'Increase the number of videos you can process simultaneously',
     unit: 'slots',
     category: 'Processing'
   },
   {
-    key: 'video_length',
-    name: 'Extended Video Length',
-    description: 'Support for longer video processing',
+    key: 'extended_processing',
+    name: 'Extended Video Processing',
+    description: 'Support for processing longer videos beyond standard limits',
     unit: 'minutes',
-    category: 'Video Processing'
+    category: 'Processing'
   }
 ];
 
@@ -145,6 +126,12 @@ export default function FeaturePricingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedPricing, setSelectedPricing] = useState<FeaturePricing | null>(null);
+  const [isPurchaseDialogOpen, setIsPurchaseDialogOpen] = useState(false);
+  const [purchaseData, setPurchaseData] = useState({
+    featureKey: '',
+    quantity: 1
+  });
+  const router = useRouter();
   const [formData, setFormData] = useState({
     featureKey: '',
     name: '',
@@ -258,6 +245,45 @@ export default function FeaturePricingPage() {
           variant: "destructive",
           title: "Error",
           description: "Failed to delete feature pricing"
+        });
+      }
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Network error occurred"
+      });
+    }
+  };
+
+  const handlePurchaseClick = (pricing: FeaturePricing) => {
+    setPurchaseData({
+      featureKey: pricing.featureKey,
+      quantity: 1
+    });
+    setIsPurchaseDialogOpen(true);
+  };
+
+  const handlePurchase = async () => {
+    try {
+      const response = await fetch('/api/admin/feature-pricing/purchase', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(purchaseData),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Redirect to Stripe checkout
+        window.location.href = data.checkoutUrl;
+      } else {
+        const error = await response.json();
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: error.error || "Failed to create checkout"
         });
       }
     } catch (error) {
@@ -391,6 +417,14 @@ export default function FeaturePricingPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handlePurchaseClick(pricing)}
+                              title="Test Purchase"
+                            >
+                              <ShoppingCartIcon className="h-4 w-4" />
+                            </Button>
                             <Button variant="ghost" size="icon" onClick={() => handleEdit(pricing)}>
                               <Pencil1Icon className="h-4 w-4" />
                             </Button>
@@ -525,6 +559,62 @@ export default function FeaturePricingPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Purchase Dialog */}
+      <Dialog open={isPurchaseDialogOpen} onOpenChange={setIsPurchaseDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Test Feature Purchase</DialogTitle>
+            <DialogDescription>
+              This allows you to test the purchase flow for feature add-ons. Credits will be added to your admin account.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="quantity">Quantity</Label>
+              <Input
+                id="quantity"
+                type="number"
+                min="1"
+                value={purchaseData.quantity}
+                onChange={(e) => setPurchaseData({
+                  ...purchaseData,
+                  quantity: parseInt(e.target.value) || 1
+                })}
+              />
+            </div>
+
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <div className="text-sm text-gray-600">
+                <div>Feature: <strong>{FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.name}</strong></div>
+                <div>Unit: <strong>{FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.unit}</strong></div>
+                <div>Price per unit: <strong>${FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.price || 0}</strong></div>
+                <div className="mt-2 pt-2 border-t">
+                  Total: <strong>${(FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.price || 0) * purchaseData.quantity}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <div className="text-sm text-blue-800">
+                <strong>Note:</strong> This will redirect to Stripe checkout. After successful payment,
+                credits will be automatically added to your account.
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsPurchaseDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handlePurchase}>
+              <ShoppingCartIcon className="h-4 w-4 mr-2" />
+              Proceed to Checkout
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
