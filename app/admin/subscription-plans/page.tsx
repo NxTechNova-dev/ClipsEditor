@@ -86,6 +86,8 @@ function SubscriptionPlanForm({
     description: plan?.description || "",
     monthlyPrice: plan?.monthlyPrice || 0,
     yearlyPrice: plan?.yearlyPrice || 0,
+    lifetimePrice: plan?.lifetimePrice || 0,
+    isLifetime: plan?.isLifetime || false,
     creditsAllowed: plan?.creditsAllowed || 1000,
     maxSocialAccounts: plan?.maxSocialAccounts || 1,
     minutesAllowed: plan?.minutesAllowed || 60,
@@ -256,6 +258,8 @@ function SubscriptionPlanForm({
       features: selectedFeatureNames,
       monthlyPrice: parseFloat(formData.monthlyPrice.toString()),
       yearlyPrice: parseFloat(formData.yearlyPrice.toString()),
+      lifetimePrice: formData.isLifetime ? parseFloat(formData.lifetimePrice.toString()) : null,
+      isLifetime: formData.isLifetime,
       maxFileSize: parseInt(formData.maxFileSize.toString()),
       maxConcurrentRequests: parseInt(formData.maxConcurrentRequests.toString()),
       storageLimit: parseInt(formData.storageLimit.toString()),
@@ -347,16 +351,35 @@ function SubscriptionPlanForm({
           <Input id="creditsAllowed" name="creditsAllowed" type="number" min="1" value={formData.creditsAllowed} onChange={handleChange} required placeholder="1000" className="mt-1" />
           <div className="text-sm text-gray-500 mt-1">{formatCreditConversion(creditConversion)}</div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="flex items-center justify-between p-4 border rounded-lg">
           <div>
-            <Label htmlFor="monthlyPrice">Monthly Price ($) *</Label>
-            <Input id="monthlyPrice" name="monthlyPrice" type="number" min="0" step="0.01" value={formData.monthlyPrice} onChange={handleChange} required className="mt-1" />
+            <Label className="text-base font-medium">Lifetime Plan</Label>
+            <p className="text-sm text-gray-500">One-time payment, never expires</p>
           </div>
-          <div>
-            <Label htmlFor="yearlyPrice">Yearly Price ($) *</Label>
-            <Input id="yearlyPrice" name="yearlyPrice" type="number" min="0" step="0.01" value={formData.yearlyPrice} onChange={handleChange} required className="mt-1" />
-          </div>
+          <Switch
+            checked={formData.isLifetime}
+            onCheckedChange={(checked) => handleSwitchChange(checked, 'isLifetime')}
+          />
         </div>
+
+        {formData.isLifetime ? (
+          <div>
+            <Label htmlFor="lifetimePrice">Lifetime Price ($) *</Label>
+            <Input id="lifetimePrice" name="lifetimePrice" type="number" min="0" step="0.01" value={formData.lifetimePrice} onChange={handleChange} required placeholder="299" className="mt-1" />
+            <div className="text-sm text-gray-500 mt-1">One-time payment for lifetime access</div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="monthlyPrice">Monthly Price ($) *</Label>
+              <Input id="monthlyPrice" name="monthlyPrice" type="number" min="0" step="0.01" value={formData.monthlyPrice} onChange={handleChange} required className="mt-1" />
+            </div>
+            <div>
+              <Label htmlFor="yearlyPrice">Yearly Price ($) *</Label>
+              <Input id="yearlyPrice" name="yearlyPrice" type="number" min="0" step="0.01" value={formData.yearlyPrice} onChange={handleChange} required className="mt-1" />
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label htmlFor="maxSocialAccounts">Social Platforms Limit *</Label>

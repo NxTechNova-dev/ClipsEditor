@@ -65,12 +65,16 @@ export async function POST(req: NextRequest) {
     const planFeatures: { key: FeatureKey; enabled?: boolean; config?: any }[] = Array.isArray(data.planFeatures)
       ? data.planFeatures
       : [];
+
+    // Handle lifetime vs recurring pricing
+    const monthlyPrice = data.isLifetime ? 0 : parseFloat(data.monthlyPrice || 0);
+    const yearlyPrice = data.isLifetime ? 0 : parseFloat(data.yearlyPrice || 0);
+    const lifetimePrice = data.isLifetime ? parseFloat(data.lifetimePrice || 0) : null;
+    const isLifetime = data.isLifetime || false;
     
     // Validate and prepare data for credit-based system
     const name = data.name?.trim() || '';
     const description = data.description?.trim() || '';
-    const monthlyPrice = parseFloat(data.monthlyPrice || 0);
-    const yearlyPrice = parseFloat(data.yearlyPrice || 0);
     
     // New credit-based fields
     const creditsAllowed = parseInt(data.creditsAllowed || 1000);
@@ -118,6 +122,8 @@ export async function POST(req: NextRequest) {
             description,
             monthlyPrice,
             yearlyPrice,
+            lifetimePrice,
+            isLifetime,
             features,
 
             // New credit-based system

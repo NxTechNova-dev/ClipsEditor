@@ -1,18 +1,19 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Users, 
-  CreditCard, 
-  Film, 
-  Settings, 
+import {
+  LayoutDashboard,
+  Users,
+  CreditCard,
+  Film,
+  Settings,
   LogOut,
   Home,
   ChevronLeft,
   ChevronRight,
   Menu,
-  X
+  X,
+  DollarSign
 } from "lucide-react";
 import { loginOut } from "@/lib/auth";
 import { useState, useEffect } from "react";
@@ -23,8 +24,9 @@ const sidebarItems = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
+  { name: "Subscription Plans", href: "/admin/subscription-plans", icon: CreditCard },
+  { name: "Feature Pricing", href: "/admin/feature-pricing", icon: DollarSign },
   { name: "Videos", href: "/admin/content", icon: Film },
-  { name: "Navbar Features", href: "/admin/navbar-features", icon: Menu },
   { name: "Settings", href: "/admin/settings", icon: Settings },
 ];
 

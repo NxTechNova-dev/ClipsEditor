@@ -32,6 +32,7 @@ model User {
   scheduledPosts         ScheduledPost[]
   creditTransactions     CreditTransaction[]
   apiClients             ApiClient[]
+  featurePurchases       UserFeaturePurchase[]
 }
 
 model Subscription {
@@ -65,6 +66,8 @@ model SubscriptionPlan {
   description           String
   monthlyPrice          Float
   yearlyPrice           Float
+  lifetimePrice         Float?         // One-time payment for lifetime access
+  isLifetime            Boolean        @default(false)
   features              String[]
 
   minutesAllowed        Int            @default(60)
@@ -83,6 +86,7 @@ model SubscriptionPlan {
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
   stripePriceId         String?
+  stripeLifetimePriceId String?        // Stripe price ID for lifetime purchase
   subscriptions         Subscription[]
   planFeatures          PlanFeature[]
 }
@@ -495,6 +499,38 @@ model ApiCreditTransaction {
   @@index([clientId])
   @@index([type])
   @@index([createdAt])
+}
+
+model FeaturePricing {
+  id          String   @id @default(cuid())
+  featureKey  String   @unique // References Feature.key
+  name        String   // Display name
+  description String?
+  price       Float    // Price per unit
+  unit        String   // "GB", "credits", "accounts", etc.
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([featureKey])
+  @@index([isActive])
+}
+
+model UserFeaturePurchase {
+  id          String   @id @default(cuid())
+  userId      String
+  featureKey  String   // Feature being purchased
+  quantity    Int      // Amount purchased (e.g., 5 GB, 1000 credits)
+  totalPrice  Float    // Total cost paid
+  stripePaymentId String? // Stripe payment ID
+  purchasedAt DateTime @default(now())
+  expiresAt   DateTime? // For expirable purchases
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([featureKey])
+  @@index([purchasedAt])
 }
 
 model WebhookDelivery {
