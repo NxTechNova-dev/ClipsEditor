@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
           yearlyPrice: true,
           lifetimePrice: true,
           isLifetime: true,
+          isFree: true,
           features: true,
           minutesAllowed: true,
           creditsAllowed: true,

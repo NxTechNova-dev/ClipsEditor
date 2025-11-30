@@ -67,11 +67,12 @@ export async function POST(req: NextRequest) {
       ? data.planFeatures
       : [];
 
-    // Handle lifetime vs recurring pricing
-    const monthlyPrice = data.isLifetime ? 0 : parseFloat(data.monthlyPrice || 0);
-    const yearlyPrice = data.isLifetime ? 0 : parseFloat(data.yearlyPrice || 0);
-    const lifetimePrice = data.isLifetime ? parseFloat(data.lifetimePrice || 0) : null;
+    // Handle pricing logic based on plan type
+    const isFree = data.isFree || false;
     const isLifetime = data.isLifetime || false;
+    const monthlyPrice = isFree || isLifetime ? 0 : parseFloat(data.monthlyPrice || 0);
+    const yearlyPrice = isFree || isLifetime ? 0 : parseFloat(data.yearlyPrice || 0);
+    const lifetimePrice = isLifetime ? parseFloat(data.lifetimePrice || 0) : null;
     
     // Validate and prepare data for credit-based system
     const name = data.name?.trim() || '';
@@ -125,6 +126,7 @@ export async function POST(req: NextRequest) {
             yearlyPrice,
             lifetimePrice,
             isLifetime,
+            isFree,
             features,
 
             // New credit-based system

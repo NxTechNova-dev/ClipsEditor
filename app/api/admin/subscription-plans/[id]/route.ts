@@ -117,6 +117,7 @@ export async function PUT(
     if (data.yearlyPrice !== undefined) updateData.yearlyPrice = parseFloat(data.yearlyPrice);
     if (data.lifetimePrice !== undefined) updateData.lifetimePrice = data.lifetimePrice ? parseFloat(data.lifetimePrice) : null;
     if (data.isLifetime !== undefined) updateData.isLifetime = data.isLifetime;
+    if (data.isFree !== undefined) updateData.isFree = data.isFree;
     if (data.features !== undefined) {
       const featuresArray = Array.isArray(data.features) ? data.features : [data.features];
       updateData.features = featuresArray;

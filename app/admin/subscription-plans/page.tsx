@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
 import { PlusIcon, Pencil1Icon, TrashIcon } from "@radix-ui/react-icons";
-import { CreditCard, Package, Settings, Users } from "lucide-react";
+import { CreditCard, Package, Settings, Users, CheckCircle } from "lucide-react";
 import { convertCreditsToLimits, formatCreditConversion } from "@/lib/credit-utils";
 import { FEATURE_DEFINITIONS, type FeatureDefinition } from "@/data/featureRegistry";
 
@@ -88,6 +88,7 @@ function SubscriptionPlanForm({
     yearlyPrice: plan?.yearlyPrice || 0,
     lifetimePrice: plan?.lifetimePrice || 0,
     isLifetime: plan?.isLifetime || false,
+    isFree: plan?.isFree || false,
     creditsAllowed: plan?.creditsAllowed || 1000,
     maxSocialAccounts: plan?.maxSocialAccounts || 1,
     minutesAllowed: plan?.minutesAllowed || 60,
@@ -256,10 +257,11 @@ function SubscriptionPlanForm({
     const submitData = {
       ...formData,
       features: selectedFeatureNames,
-      monthlyPrice: parseFloat(formData.monthlyPrice.toString()),
-      yearlyPrice: parseFloat(formData.yearlyPrice.toString()),
+      monthlyPrice: formData.isFree ? 0 : parseFloat(formData.monthlyPrice.toString()),
+      yearlyPrice: formData.isFree ? 0 : parseFloat(formData.yearlyPrice.toString()),
       lifetimePrice: formData.isLifetime ? parseFloat(formData.lifetimePrice.toString()) : null,
       isLifetime: formData.isLifetime,
+      isFree: formData.isFree,
       maxFileSize: parseInt(formData.maxFileSize.toString()),
       maxConcurrentRequests: parseInt(formData.maxConcurrentRequests.toString()),
       storageLimit: parseInt(formData.storageLimit.toString()),
@@ -353,16 +355,38 @@ function SubscriptionPlanForm({
         </div>
         <div className="flex items-center justify-between p-4 border rounded-lg">
           <div>
+            <Label className="text-base font-medium">Free Plan</Label>
+            <p className="text-sm text-gray-500">No payment required, users get this automatically</p>
+          </div>
+          <Switch
+            checked={formData.isFree}
+            onCheckedChange={(checked) => handleSwitchChange(checked, 'isFree')}
+          />
+        </div>
+
+        <div className="flex items-center justify-between p-4 border rounded-lg">
+          <div>
             <Label className="text-base font-medium">Lifetime Plan</Label>
             <p className="text-sm text-gray-500">One-time payment, never expires</p>
           </div>
           <Switch
             checked={formData.isLifetime}
             onCheckedChange={(checked) => handleSwitchChange(checked, 'isLifetime')}
+            disabled={formData.isFree} // Can't be both free and lifetime
           />
         </div>
 
-        {formData.isLifetime ? (
+        {formData.isFree ? (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div className="flex items-center gap-2 text-green-700 font-medium">
+              <CheckCircle className="h-5 w-5" />
+              Free Plan - No Payment Required
+            </div>
+            <p className="text-sm text-green-600 mt-1">
+              Users will get this plan automatically without going through checkout
+            </p>
+          </div>
+        ) : formData.isLifetime ? (
           <div>
             <Label htmlFor="lifetimePrice">Lifetime Price ($) *</Label>
             <Input id="lifetimePrice" name="lifetimePrice" type="number" min="0" step="0.01" value={formData.lifetimePrice} onChange={handleChange} required placeholder="299" className="mt-1" />

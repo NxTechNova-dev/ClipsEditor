@@ -68,6 +68,7 @@ model SubscriptionPlan {
   yearlyPrice           Float
   lifetimePrice         Float?         // One-time payment for lifetime access
   isLifetime            Boolean        @default(false)
+  isFree                Boolean        @default(false) // Free plans don't require checkout
   features              String[]
 
   minutesAllowed        Int            @default(60)
