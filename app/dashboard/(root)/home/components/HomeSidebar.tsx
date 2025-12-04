@@ -166,11 +166,11 @@ export default function HomeSidebar() {
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const messageRef = useRef<HTMLDivElement | null>(null);
   const videoIdRef = useRef<string>(""); // Store videoId in ref for latest value access
-  
+
   // Credit states
   const [userCredits, setUserCredits] = useState<number>(0);
   const [estimatedCredits, setEstimatedCredits] = useState<number>(0);
-  
+
   // Feature settings states
   const [featureSettings, setFeatureSettings] = useState<Map<FeatureKey, FeatureAccess>>(new Map());
   const [featuresLoading, setFeaturesLoading] = useState(true);
@@ -271,7 +271,7 @@ export default function HomeSidebar() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    
+
     // Validate form
     if (
       formData.description.length < 100 ||
@@ -335,7 +335,7 @@ export default function HomeSidebar() {
 
       // Optionally start polling for status
       // You can add status polling logic here if needed
-      
+
     } catch (error: any) {
       console.error("Faceless video generation error:", error);
       toast({
@@ -368,7 +368,7 @@ export default function HomeSidebar() {
     "pixar-art",
   ];
   const voices = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"];
-  
+
   // Fetch user credits on component mount
   useEffect(() => {
     const fetchUserCredits = async () => {
@@ -382,12 +382,12 @@ export default function HomeSidebar() {
         console.error('Error fetching user credits:', error);
       }
     };
-    
+
     if (session?.user?.id) {
       fetchUserCredits();
     }
   }, [session]);
-  
+
   // Fetch user feature settings
   useEffect(() => {
     const fetchFeatureSettings = async () => {
@@ -421,7 +421,7 @@ export default function HomeSidebar() {
       }
     }
   }, [searchParams, featureSettings]);
-  
+
   // Calculate estimated credits when file is selected
   const calculateEstimatedCredits = (file: File) => {
     return new Promise<void>((resolve) => {
@@ -524,33 +524,32 @@ export default function HomeSidebar() {
           dbResponse.status,
           errorData
         );
-        
+
         // Handle insufficient credits error (402)
         if (dbResponse.status === 402) {
           setUploadedVideo((prev) => ({
             ...prev,
             status: "idle",
           }));
-          
+
           toast({
             title: "Insufficient Credits",
             description: errorData.details?.message || `You need ${errorData.details?.required || 'more'} credits but only have ${errorData.details?.available || 0} available. Please purchase more credits to continue.`,
             variant: "destructive",
           });
-          
+
           // Optional: Redirect to pricing page after a delay
           setTimeout(() => {
             if (confirm('Would you like to view our pricing plans to get more credits?')) {
               router.push('/pricing');
             }
           }, 2000);
-          
+
           return; // Stop upload process
         }
-        
+
         throw new Error(
-          `Failed to save video to database: ${
-            errorData.error || "Unknown error"
+          `Failed to save video to database: ${errorData.error || "Unknown error"
           }`
         );
       }
@@ -625,7 +624,7 @@ export default function HomeSidebar() {
           clearInterval(pollInterval);
           setJobProgress(100);
           setUploadStatus("Processing completed!");
-          
+
           // Save clips to database
           if (statusData.clips && statusData.clips.length > 0) {
             // Transform clips for database
@@ -689,7 +688,7 @@ export default function HomeSidebar() {
                     description: errorData.details?.message || `You need ${errorData.details?.required || 'more'} credits to generate these clips, but only have ${errorData.details?.available || 0} available.`,
                     variant: "destructive",
                   });
-                  
+
                   // Optional: Redirect to pricing
                   setTimeout(() => {
                     if (confirm('Would you like to view our pricing plans to get more credits?')) {
@@ -1052,16 +1051,20 @@ export default function HomeSidebar() {
             {createBtns.map((btn, index) => {
               const featureSetting = btn.key ? featureSettings.get(btn.key) : null;
               const isEnabled = featureSetting ? featureSetting.enabled : false;
-              
+
               return (
                 <div key={index} className="relative text-center overflow-hidden">
                   <motion.button
                     whileHover={isEnabled ? { scale: 1.05 } : {}}
-                    onClick={isEnabled ? btn.onClickHandler : undefined}
-                    disabled={!isEnabled}
-                    className={`relative px-10 py-1 bg-bgWhite rounded-lg shadow-lg shadow-gray-700/10 border text-center overflow-hidden h-36 w-64 ${
-                      !isEnabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                    }`}
+                    onClick={() => {
+                      if (isEnabled) {
+                        btn.onClickHandler();
+                      } else {
+                        router.push('/pricing');
+                      }
+                    }}
+                    className={`relative px-10 py-1 bg-bgWhite rounded-lg shadow-lg shadow-gray-700/10 border text-center overflow-hidden h-36 w-64 cursor-pointer transition-all duration-200 ${!isEnabled ? 'hover:ring-2 hover:ring-purple-500 hover:scale-105' : ''
+                      }`}
                   >
                     {isEnabled && (
                       <motion.p
@@ -1074,8 +1077,14 @@ export default function HomeSidebar() {
                     )}
                     {btn.image}
                     {!isEnabled && (
-                      <div className="absolute top-2 right-2 px-2 py-0.5 text-xs bg-yellow-100 text-yellow-700 rounded-full font-medium">
-                        Upcoming
+                      <div className="absolute inset-0 bg-black/5 flex flex-col items-center justify-center backdrop-blur-[1px]">
+                        <div className="absolute top-2 right-2 px-2 py-0.5 text-xs bg-purple-100 text-purple-700 rounded-full font-medium flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+                          Upgrade
+                        </div>
+                        <div className="bg-white/90 px-3 py-1 rounded-full shadow-sm text-xs font-medium text-gray-800 mt-8">
+                          Click to Unlock
+                        </div>
                       </div>
                     )}
                   </motion.button>
@@ -1093,121 +1102,121 @@ export default function HomeSidebar() {
             <div className="bg-white rounded-lg w-full max-w-lg md:max-w-xl mx-auto shadow-xl 
                             max-h-[85vh] overflow-y-auto">
               <div className="p-6 sm:p-8">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold">Upload Settings</h3>
-                <button
-                  onClick={() => setShowUploadSettings(false)}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="space-y-6">
-                {/* Credit Balance Display */}
-                <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-4 border border-purple-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span className="font-semibold text-gray-700">Your Credits</span>
-                    </div>
-                    <span className="text-2xl font-bold text-purple-600">{userCredits}</span>
-                  </div>
-                  {estimatedCredits > 0 && (
-                    <div className="mt-3 pt-3 border-t border-purple-200">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-600">Estimated cost:</span>
-                        <span className="font-semibold text-gray-800">{estimatedCredits} credits</span>
-                      </div>
-                      {userCredits < estimatedCredits && (
-                        <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-                          ⚠️ Insufficient credits. Please <a href="/pricing" className="underline font-semibold">purchase more</a>.
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Number of Clips Selection */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Number of Clips
-                  </label>
-                  <select
-                    value={numClips}
-                    onChange={(e) => setNumClips(parseInt(e.target.value))}
-                    className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-xl font-semibold">Upload Settings</h3>
+                  <button
+                    onClick={() => setShowUploadSettings(false)}
+                    className="text-gray-500 hover:text-gray-700"
                   >
-                    {numClipsOptions.map((num) => (
-                      <option key={num} value={num}>
-                        {num} clip{num > 1 ? "s" : ""}
-                      </option>
-                    ))}
-                  </select>
+                    <X size={20} />
+                  </button>
                 </div>
 
-                {/* Aspect Ratio Selection */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Aspect Ratio
-                  </label>
-                  <div className="space-y-2">
-                    {aspectRatioOptions.map((option) => (
-                      <label
-                        key={option.value}
-                        className="flex items-start space-x-3"
-                      >
-                        <input
-                          type="radio"
-                          name="aspectRatio"
-                          value={option.value}
-                          checked={aspectRatio === option.value}
-                          onChange={(e) => setAspectRatio(e.target.value)}
-                          className="mt-1"
-                        />
-                        <div>
-                          <div className="font-medium">{option.label}</div>
-                          <div className="text-sm text-gray-500">
-                            {option.description}
-                          </div>
+                <div className="space-y-6">
+                  {/* Credit Balance Display */}
+                  <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-4 border border-purple-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span className="font-semibold text-gray-700">Your Credits</span>
+                      </div>
+                      <span className="text-2xl font-bold text-purple-600">{userCredits}</span>
+                    </div>
+                    {estimatedCredits > 0 && (
+                      <div className="mt-3 pt-3 border-t border-purple-200">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-gray-600">Estimated cost:</span>
+                          <span className="font-semibold text-gray-800">{estimatedCredits} credits</span>
                         </div>
-                      </label>
-                    ))}
+                        {userCredits < estimatedCredits && (
+                          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+                            ⚠️ Insufficient credits. Please <a href="/pricing" className="underline font-semibold">purchase more</a>.
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                {/* Noise Reduction */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">Audio Noise Reduction</label>
-                  <div className="flex items-center gap-3 mb-2">
-                    <input
-                      id="nr-toggle"
-                      type="checkbox"
-                      checked={noiseReduction}
-                      onChange={(e) => setNoiseReduction(e.target.checked)}
-                      className="h-4 w-4"
-                    />
-                    <label htmlFor="nr-toggle" className="text-sm text-gray-700">Reduce background noise.</label>
-                  </div>
-                  <div className={`mt-2 ${noiseReduction ? '' : 'opacity-50'}`}>
-                    <label className="block text-xs font-medium mb-1">Method</label>
+                  {/* Number of Clips Selection */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Number of Clips
+                    </label>
                     <select
-                      value={nrMethod}
-                      onChange={(e) => setNrMethod(e.target.value)}
-                      disabled={!noiseReduction}
-                      className="w-full p-2 border rounded text-sm"
+                      value={numClips}
+                      onChange={(e) => setNumClips(parseInt(e.target.value))}
+                      className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     >
-                      <option value="afftdn">Standard (fast)</option>
-                      <option value="arnndn">RNNoise (higher quality)</option>
+                      {numClipsOptions.map((num) => (
+                        <option key={num} value={num}>
+                          {num} clip{num > 1 ? "s" : ""}
+                        </option>
+                      ))}
                     </select>
                   </div>
-                </div>
 
-                {/* Upload Button */}
-                <div className="space-y-3">
-                  {/* <button
+                  {/* Aspect Ratio Selection */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Aspect Ratio
+                    </label>
+                    <div className="space-y-2">
+                      {aspectRatioOptions.map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex items-start space-x-3"
+                        >
+                          <input
+                            type="radio"
+                            name="aspectRatio"
+                            value={option.value}
+                            checked={aspectRatio === option.value}
+                            onChange={(e) => setAspectRatio(e.target.value)}
+                            className="mt-1"
+                          />
+                          <div>
+                            <div className="font-medium">{option.label}</div>
+                            <div className="text-sm text-gray-500">
+                              {option.description}
+                            </div>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Noise Reduction */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Audio Noise Reduction</label>
+                    <div className="flex items-center gap-3 mb-2">
+                      <input
+                        id="nr-toggle"
+                        type="checkbox"
+                        checked={noiseReduction}
+                        onChange={(e) => setNoiseReduction(e.target.checked)}
+                        className="h-4 w-4"
+                      />
+                      <label htmlFor="nr-toggle" className="text-sm text-gray-700">Reduce background noise.</label>
+                    </div>
+                    <div className={`mt-2 ${noiseReduction ? '' : 'opacity-50'}`}>
+                      <label className="block text-xs font-medium mb-1">Method</label>
+                      <select
+                        value={nrMethod}
+                        onChange={(e) => setNrMethod(e.target.value)}
+                        disabled={!noiseReduction}
+                        className="w-full p-2 border rounded text-sm"
+                      >
+                        <option value="afftdn">Standard (fast)</option>
+                        <option value="arnndn">RNNoise (higher quality)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Upload Button */}
+                  <div className="space-y-3">
+                    {/* <button
                     onClick={() => {
                       setShowUploadSettings(false);
                       // Trigger file upload
@@ -1218,46 +1227,45 @@ export default function HomeSidebar() {
                     Choose Video File
                   </button> */}
 
-                  {/* Hidden file input */}
-                  <input
-                    id="file-upload"
-                    type="file"
-                    accept="video/*"
-                    onChange={async (e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        await calculateEstimatedCredits(e.target.files[0]);
-                        uploadVideo(e.target.files[0]);
-                      }
-                    }}
-                    className="hidden"
-                  />
-
-                  <div className="text-center">
-                    <span className="text-gray-500">or</span>
-                  </div>
-
-                  {/* Drag and Drop Area */}
-                  <div
-                    {...getRootProps()}
-                    className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                      isDragActive
-                        ? "border-purple-500 bg-purple-50"
-                        : "border-gray-300 hover:border-purple-400"
-                    }`}
-                  >
-                    <input {...getInputProps()} />
-                    <UploadCloud
-                      className="mx-auto mb-2 text-gray-400"
-                      size={32}
+                    {/* Hidden file input */}
+                    <input
+                      id="file-upload"
+                      type="file"
+                      accept="video/*"
+                      onChange={async (e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          await calculateEstimatedCredits(e.target.files[0]);
+                          uploadVideo(e.target.files[0]);
+                        }
+                      }}
+                      className="hidden"
                     />
-                    <p className="text-sm text-gray-600">
-                      {isDragActive
-                        ? "Drop the video here"
-                        : "Drag & drop a video here"}
-                    </p>
+
+                    <div className="text-center">
+                      <span className="text-gray-500">or</span>
+                    </div>
+
+                    {/* Drag and Drop Area */}
+                    <div
+                      {...getRootProps()}
+                      className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${isDragActive
+                          ? "border-purple-500 bg-purple-50"
+                          : "border-gray-300 hover:border-purple-400"
+                        }`}
+                    >
+                      <input {...getInputProps()} />
+                      <UploadCloud
+                        className="mx-auto mb-2 text-gray-400"
+                        size={32}
+                      />
+                      <p className="text-sm text-gray-600">
+                        {isDragActive
+                          ? "Drop the video here"
+                          : "Drag & drop a video here"}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
               </div>
             </div>
           </div>
@@ -1357,8 +1365,8 @@ export default function HomeSidebar() {
                         }}
                       >
                         {categories.map((cat) => (
-                          <option 
-                            key={cat} 
+                          <option
+                            key={cat}
                             value={cat}
                             className="py-2 px-3 text-xs text-gray-800 bg-white hover:bg-gray-50"
                           >
@@ -1384,8 +1392,8 @@ export default function HomeSidebar() {
                         }}
                       >
                         {styles.map((style) => (
-                          <option 
-                            key={style} 
+                          <option
+                            key={style}
                             value={style}
                             className="py-2 px-3 text-xs text-gray-800 bg-white hover:bg-gray-50"
                           >
@@ -1412,8 +1420,8 @@ export default function HomeSidebar() {
                       }}
                     >
                       {voices.map((voice) => (
-                        <option 
-                          key={voice} 
+                        <option
+                          key={voice}
                           value={voice}
                           className="py-2 px-3 text-xs text-gray-800 bg-white hover:bg-gray-50"
                         >
@@ -1608,15 +1616,14 @@ export default function HomeSidebar() {
                         </p>
                       </div>
                       <div
-                        className={`text-xs px-2 py-1 rounded ${
-                          video.status === "completed"
+                        className={`text-xs px-2 py-1 rounded ${video.status === "completed"
                             ? "bg-green-100 text-green-700"
                             : video.status === "processing"
-                            ? "bg-yellow-100 text-yellow-700"
-                            : video.status === "failed"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-gray-100 text-gray-700"
-                        }`}
+                              ? "bg-yellow-100 text-yellow-700"
+                              : video.status === "failed"
+                                ? "bg-red-100 text-red-700"
+                                : "bg-gray-100 text-gray-700"
+                          }`}
                       >
                         {video.status}
                       </div>
@@ -1702,22 +1709,22 @@ export default function HomeSidebar() {
         {/* Upload Progress Indicator */}
         {(uploadedVideo.status === "uploading" ||
           uploadedVideo.status === "processing") && (
-          <div className="fixed bottom-4 right-4 bg-white border border-gray-300 rounded-lg shadow-lg p-4 max-w-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">{uploadedVideo.name}</p>
-                <p className="text-xs text-gray-500">{uploadStatus}</p>
-                <div className="w-full bg-gray-200 rounded-full h-1 mt-1">
-                  <div
-                    className="bg-purple-600 h-1 rounded-full transition-all duration-300"
-                    style={{ width: `${jobProgress}%` }}
-                  ></div>
+            <div className="fixed bottom-4 right-4 bg-white border border-gray-300 rounded-lg shadow-lg p-4 max-w-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium">{uploadedVideo.name}</p>
+                  <p className="text-xs text-gray-500">{uploadStatus}</p>
+                  <div className="w-full bg-gray-200 rounded-full h-1 mt-1">
+                    <div
+                      className="bg-purple-600 h-1 rounded-full transition-all duration-300"
+                      style={{ width: `${jobProgress}%` }}
+                    ></div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
       </main>
     </div>
   );
