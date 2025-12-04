@@ -12,7 +12,7 @@ export async function GET() {
 
     // Get credit balance
     const creditBalance = await getUserCreditBalance(session.user.id);
-
+    
     // Get user subscription for additional limits
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
@@ -20,7 +20,7 @@ export async function GET() {
         subscription: true
       }
     });
-
+    
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }

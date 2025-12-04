@@ -305,10 +305,10 @@ function SubscriptionPlanForm({
           <div key={step} className="flex items-center">
             <div className="flex flex-col items-center">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium border-2 ${
-                isCompleted
-                  ? 'bg-purple-600 text-white border-purple-600'
-                  : isActive
-                  ? 'border-purple-600 text-purple-600 bg-white'
+                isCompleted 
+                  ? 'bg-purple-600 text-white border-purple-600' 
+                  : isActive 
+                  ? 'border-purple-600 text-purple-600 bg-white' 
                   : 'border-gray-300 text-gray-400 bg-white'
               }`}>
                 {isCompleted ? '✓' : step}
@@ -402,15 +402,15 @@ function SubscriptionPlanForm({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="monthlyPrice">Monthly Price ($) *</Label>
-              <Input id="monthlyPrice" name="monthlyPrice" type="number" min="0" step="0.01" value={formData.monthlyPrice} onChange={handleChange} required className="mt-1" />
-            </div>
-            <div>
-              <Label htmlFor="yearlyPrice">Yearly Price ($) *</Label>
-              <Input id="yearlyPrice" name="yearlyPrice" type="number" min="0" step="0.01" value={formData.yearlyPrice} onChange={handleChange} required className="mt-1" />
-            </div>
+          <div>
+            <Label htmlFor="monthlyPrice">Monthly Price ($) *</Label>
+            <Input id="monthlyPrice" name="monthlyPrice" type="number" min="0" step="0.01" value={formData.monthlyPrice} onChange={handleChange} required className="mt-1" />
           </div>
+          <div>
+            <Label htmlFor="yearlyPrice">Yearly Price ($) *</Label>
+            <Input id="yearlyPrice" name="yearlyPrice" type="number" min="0" step="0.01" value={formData.yearlyPrice} onChange={handleChange} required className="mt-1" />
+          </div>
+        </div>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -481,15 +481,15 @@ function SubscriptionPlanForm({
                   return (
                     <div key={f.key} className="space-y-3 p-4 border rounded-lg">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <Label className="text-base font-medium">{f.name}</Label>
-                          <p className="text-sm text-gray-500">{f.description}</p>
-                        </div>
-                        <Switch
+                    <div>
+                      <Label className="text-base font-medium">{f.name}</Label>
+                      <p className="text-sm text-gray-500">{f.description}</p>
+                    </div>
+                    <Switch
                           checked={planFeatures[f.key]?.enabled || false}
-                          onCheckedChange={() => handleFeatureToggle(f.key)}
-                        />
-                      </div>
+                      onCheckedChange={() => handleFeatureToggle(f.key)}
+                    />
+                  </div>
                       {hasLimit && planFeatures[f.key]?.enabled && (
                         <div>
                           <Label htmlFor={`${f.key}-limit`} className="text-sm text-gray-600">

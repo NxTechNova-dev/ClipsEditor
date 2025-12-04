@@ -44,7 +44,7 @@ export default function StoragePage() {
   const fetchStorageData = async () => {
     try {
       setIsLoading(true);
-
+      
       const response = await fetch('/api/user/storage');
       if (!response.ok) {
         throw new Error('Failed to fetch storage data');

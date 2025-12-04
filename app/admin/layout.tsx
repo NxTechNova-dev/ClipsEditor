@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Users,
-  CreditCard,
-  Film,
-  Settings,
+import { 
+  LayoutDashboard, 
+  Users, 
+  CreditCard, 
+  Film, 
+  Settings, 
   LogOut,
   Home,
   ChevronLeft,

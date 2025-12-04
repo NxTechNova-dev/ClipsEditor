@@ -130,13 +130,26 @@ export const signUpWithCredentials = async (name: string, email: string, passwor
         
         // Create user
         try {
-            await prisma.user.create({
+            const user = await prisma.user.create({
                 data: {
                     name,
                     email,
                     password: hashedPassword,
+                    credits: 100, // Give new users 100 free credits
                     createdAt: new Date(),
                     updatedAt: new Date()
+                }
+            })
+
+            // Create initial credit transaction record
+            await prisma.creditTransaction.create({
+                data: {
+                    userId: user.id,
+                    type: 'FREE_SIGNUP',
+                    amount: 100,
+                    description: 'Welcome bonus - 100 free credits',
+                    balanceBefore: 0,
+                    balanceAfter: 100
                 }
             })
         } catch (createError: any) {

@@ -44,6 +44,21 @@ export async function getUserCreditBalance(userId: string): Promise<{
       throw new Error('User not found');
     }
 
+    // If user has no transactions but has credits in the user table (legacy users), use that
+    if (user.creditTransactions.length === 0 && user.credits > 0) {
+      return {
+        totalCredits: user.credits,
+        trialCredits: 0,
+        planCredits: 0,
+        additionalCredits: user.credits,
+        hasActiveSubscription: Boolean(
+          user.isSubscribed &&
+          user.stripeCurrentPeriodEnd &&
+          user.stripeCurrentPeriodEnd > new Date()
+        )
+      };
+    }
+
     // Calculate credits from transactions
     let trialCredits = 0;
     let planCredits = 0;
@@ -58,6 +73,9 @@ export async function getUserCreditBalance(userId: string): Promise<{
           planCredits += transaction.amount;
           break;
         case 'PURCHASE':
+          additionalCredits += transaction.amount;
+          break;
+        case 'FREE_SIGNUP':
           additionalCredits += transaction.amount;
           break;
         case 'INPUT':

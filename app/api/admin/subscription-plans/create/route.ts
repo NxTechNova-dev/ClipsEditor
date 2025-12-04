@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
 
     // Get data from request
     const data = await req.json();
-
+    
     // Parse feature lines
     let features = [];
     if (typeof data.features === 'string') {

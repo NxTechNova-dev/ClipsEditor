@@ -113,13 +113,13 @@ export async function GET() {
       // Check if user has exceeded their credit allowance
       const totalCredits = (user.subscription?.creditsAllowed || 0) + (user.subscription?.additionalCredits || 0);
       const usedCredits = user.subscription?.creditsUsed || 0;
-
+      
       if (
-        user.subscription &&
+        user.subscription && 
         usedCredits >= totalCredits
       ) {
         return NextResponse.json({
-          allowed: false,
+          allowed: false, 
           message: `You've reached your ${totalCredits} credits limit. Please upgrade your plan for more.`,
           code: 'usage_limit_reached',
           usedCredits: usedCredits,

@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const lifetimeOnly = searchParams.get('lifetime') === 'true';
-
+    
     // Proceed with fetching plans
     try {
       // Only get active subscription plans and select specific fields using Prisma model API

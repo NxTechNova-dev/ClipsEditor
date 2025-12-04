@@ -210,7 +210,9 @@ export default function HomeSidebar() {
           className="w-32 h-24 object-cover mx-auto mb-2"
         />
       ),
-      onClickHandler: () => {
+      onClickHandler: async () => {
+        // Refresh credits before showing upload settings
+        await fetchUserCredits();
         setShowUploadSettings(true);
       },
     },
@@ -224,7 +226,9 @@ export default function HomeSidebar() {
           className="w-32 h-24 object-cover mx-auto mb-2"
         />
       ),
-      onClickHandler: () => {
+      onClickHandler: async () => {
+        // Refresh credits before showing upload settings
+        await fetchUserCredits();
         setShowUploadSettings(true);
       },
     },
@@ -369,20 +373,23 @@ export default function HomeSidebar() {
   ];
   const voices = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"];
 
+  // Function to fetch user credits
+  const fetchUserCredits = async () => {
+    try {
+      const response = await fetch('/api/user/credits');
+      if (response.ok) {
+        const data = await response.json();
+        setUserCredits(data.remainingCredits || 0);
+        return data.remainingCredits || 0;
+      }
+    } catch (error) {
+      console.error('Error fetching user credits:', error);
+    }
+    return 0;
+  };
+
   // Fetch user credits on component mount
   useEffect(() => {
-    const fetchUserCredits = async () => {
-      try {
-        const response = await fetch('/api/user/credits');
-        if (response.ok) {
-          const data = await response.json();
-          setUserCredits(data.remainingCredits || 0);
-        }
-      } catch (error) {
-        console.error('Error fetching user credits:', error);
-      }
-    };
-
     if (session?.user?.id) {
       fetchUserCredits();
     }
@@ -564,6 +571,9 @@ export default function HomeSidebar() {
         videoIdRef.current = capturedVideoId; // Also store in ref for polling function
         console.log("✅ Video saved to database with ID:", capturedVideoId);
         console.log("🔍 VideoId state and ref set to:", capturedVideoId);
+
+        // Refresh credits after successful upload (credits were deducted)
+        await fetchUserCredits();
       } else {
         console.error("❌ No video ID in database response:", dbResult);
         console.error("❌ Response structure:", {
@@ -675,6 +685,9 @@ export default function HomeSidebar() {
                     description: `${statusData.clips.length} clips saved to database!`,
                     variant: "default",
                   });
+
+                  // Refresh credits after successful clip generation (credits were deducted)
+                  await fetchUserCredits();
                 } else if (clipsResponse.status === 402) {
                   // Handle insufficient credits for clip generation
                   const errorData = await clipsResponse.json();
