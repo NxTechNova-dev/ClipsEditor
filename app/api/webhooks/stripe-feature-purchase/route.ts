@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     }
 
     const stripe = new Stripe(stripeKey, {
-      apiVersion: "2025-03-31.basil" as any, // Cast to any to avoid type errors with custom version
+      apiVersion: "2025-03-31.basil" as any,
     });
 
     const body = await request.text();

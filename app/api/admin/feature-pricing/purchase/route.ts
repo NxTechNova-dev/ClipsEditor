@@ -7,10 +7,6 @@ import Stripe from "stripe";
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2025-03-31.basil",
-});
-
 // Credit conversion rates for different add-ons
 const CREDIT_CONVERSION_RATES = {
   'video_credits': 1, // 1:1 ratio for general video credits
@@ -33,6 +29,16 @@ export async function POST(request: NextRequest) {
     if (!session?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    if (!stripeKey) {
+      console.error("Missing STRIPE_SECRET_KEY");
+      return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
+    }
+
+    const stripe = new Stripe(stripeKey, {
+      apiVersion: "2025-03-31.basil",
+    });
 
     const { featureKey, quantity } = await request.json();
 
