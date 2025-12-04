@@ -186,7 +186,18 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
             return true;
           }
         } catch (error) {
-          console.error("Error in Google Sign In DB operation:", error);
+          console.error("❌ Error in Google Sign In DB operation:", error);
+          console.error("Error details:", error instanceof Error ? error.message : String(error));
+
+          // Check if it's a connection error
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          if (errorMessage.includes("connect") || errorMessage.includes("ECONNREFUSED") || errorMessage.includes("database")) {
+            console.error("🔴 DATABASE CONNECTION FAILED - Please ensure:");
+            console.error("  1. PostgreSQL is running");
+            console.error("  2. DATABASE_URL is correct in .env");
+            console.error("  3. Database 'editur_ai' exists");
+          }
+
           // Return false to deny sign in if DB operation fails
           // This prevents creating a session with a user that doesn't exist in DB
           return false;
