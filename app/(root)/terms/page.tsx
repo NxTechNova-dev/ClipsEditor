@@ -13,7 +13,7 @@ const TermsOfServicePage = () => {
       <div className='relative items-center z-10'>
         <Navbar />
       </div>
-       
+
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-white">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -21,14 +21,14 @@ const TermsOfServicePage = () => {
           transition={{ duration: 0.5 }}
         >
           <h1 className="text-4xl md:text-5xl font-bold mb-8 text-center">Terms of Service</h1>
-          
+
           <div className="prose prose-lg prose-invert max-w-none">
             <p className="text-gray-300 mb-6">Last Updated: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">1. Introduction</h2>
               <p>
-                Welcome to Reels Creator. These Terms of Service ("Terms") govern your access to and use of our website, services,
+                Welcome to Editur AI. These Terms of Service ("Terms") govern your access to and use of our website, services,
                 and applications (collectively, the "Service"). By accessing or using our Service, you agree to be bound by these Terms.
               </p>
               <p>
@@ -39,11 +39,11 @@ const TermsOfServicePage = () => {
                 If you do not agree with any part of these Terms, you may not access or use our Service.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">2. Account Registration</h2>
               <p>
-                To access certain features of the Service, you must register for an account. You agree to provide accurate, current, 
+                To access certain features of the Service, you must register for an account. You agree to provide accurate, current,
                 and complete information during the registration process and to update such information to keep it accurate, current, and complete.
               </p>
               <p>
@@ -51,11 +51,11 @@ const TermsOfServicePage = () => {
                 We encourage you to use a strong password and to sign out from your account at the end of each session.
               </p>
               <p>
-                You agree not to disclose your password to any third party. You must notify us immediately upon becoming aware of any breach of security 
+                You agree not to disclose your password to any third party. You must notify us immediately upon becoming aware of any breach of security
                 or unauthorized use of your account.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">3. Subscription and Payment</h2>
               <p>
@@ -65,19 +65,19 @@ const TermsOfServicePage = () => {
                 All fees are exclusive of all taxes, levies, or duties imposed by taxing authorities. You are responsible for all taxes associated with your purchase.
               </p>
               <p>
-                Subscriptions automatically renew unless cancelled at least 24 hours before the end of the current billing period. You can cancel your subscription 
+                Subscriptions automatically renew unless cancelled at least 24 hours before the end of the current billing period. You can cancel your subscription
                 through your account settings or by contacting support.
               </p>
               <p>
                 No refunds will be provided for any subscription fees already paid, except as required by applicable law.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">4. User Content</h2>
               <p>
                 Our Service allows you to upload, edit, and share content, including videos, images, and text ("User Content").
-                You retain ownership of your User Content, but you grant us a worldwide, non-exclusive, royalty-free license to use, reproduce, modify, 
+                You retain ownership of your User Content, but you grant us a worldwide, non-exclusive, royalty-free license to use, reproduce, modify,
                 adapt, publish, translate, and distribute your User Content in connection with the Service.
               </p>
               <p>
@@ -92,7 +92,7 @@ const TermsOfServicePage = () => {
                 We reserve the right to remove any User Content that violates these Terms or that we find objectionable.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">5. Social Media Integration</h2>
               <p>
@@ -104,11 +104,11 @@ const TermsOfServicePage = () => {
                 We are not responsible for the availability or functionality of any social media platform.
               </p>
               <p>
-                We may store access tokens for the social media platforms you connect, but we will only use them to provide the requested services and 
+                We may store access tokens for the social media platforms you connect, but we will only use them to provide the requested services and
                 will handle them securely according to our Privacy Policy.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">6. Prohibited Uses</h2>
               <p>
@@ -125,20 +125,20 @@ const TermsOfServicePage = () => {
                 <li>To create or distribute content that promotes hate speech, discrimination, or violence</li>
               </ul>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">7. Intellectual Property</h2>
               <p>
-                The Service and its original content, features, and functionality are and will remain the exclusive property of Reels Creator and its licensors.
+                The Service and its original content, features, and functionality are and will remain the exclusive property of Editur AI and its licensors.
                 The Service is protected by copyright, trademark, and other laws of both the United States and foreign countries.
                 Our trademarks and trade dress may not be used in connection with any product or service without our prior written consent.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">8. AI Generated Content</h2>
               <p>
-                Our Service uses artificial intelligence to help generate and edit content. While we strive to provide high-quality AI-generated content, 
+                Our Service uses artificial intelligence to help generate and edit content. While we strive to provide high-quality AI-generated content,
                 we do not guarantee that such content will be error-free, complete, or suitable for your specific needs.
               </p>
               <p>
@@ -146,12 +146,12 @@ const TermsOfServicePage = () => {
                 We are not responsible for any consequences resulting from your use of AI-generated content.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">9. Limitation of Liability</h2>
               <p>
-                To the maximum extent permitted by law, in no event shall Reels Creator, its directors, employees, partners, agents, suppliers, 
-                or affiliates be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation, 
+                To the maximum extent permitted by law, in no event shall Editur AI, its directors, employees, partners, agents, suppliers,
+                or affiliates be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation,
                 loss of profits, data, use, goodwill, or other intangible losses, resulting from:
               </p>
               <ul className="list-disc pl-6 mb-4 text-gray-300">
@@ -162,19 +162,19 @@ const TermsOfServicePage = () => {
                 <li>The quality, accuracy, or reliability of AI-generated content</li>
               </ul>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">10. Termination</h2>
               <p>
-                We may terminate or suspend your account and access to the Service immediately, without prior notice or liability, 
+                We may terminate or suspend your account and access to the Service immediately, without prior notice or liability,
                 for any reason whatsoever, including without limitation if you breach these Terms.
               </p>
               <p>
-                Upon termination, your right to use the Service will immediately cease. If you wish to terminate your account, 
+                Upon termination, your right to use the Service will immediately cease. If you wish to terminate your account,
                 you may simply discontinue using the Service or contact us to request account deletion.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">11. Changes to Terms</h2>
               <p>
@@ -184,7 +184,7 @@ const TermsOfServicePage = () => {
                 By continuing to access or use our Service after those revisions become effective, you agree to be bound by the revised terms.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">12. Governing Law</h2>
               <p>
@@ -194,18 +194,18 @@ const TermsOfServicePage = () => {
                 Our failure to enforce any right or provision of these Terms will not be considered a waiver of those rights.
               </p>
             </section>
-            
+
             <section className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">13. Contact Us</h2>
               <p>
                 If you have any questions about these Terms, please contact us at:
               </p>
               <p className="mt-2">
-                <strong>Email:</strong> legal@reelscreator.com<br />
-                <strong>Address:</strong> 123 Creator Avenue, Suite 456, San Francisco, CA 94107
+                <strong>Email:</strong> legal@editur.ai<br />
+                <strong>Support:</strong> support@editur.ai
               </p>
             </section>
-            
+
             <div className="mt-12 border-t border-gray-700 pt-6">
               <p className="text-center text-gray-400">
                 By using our service, you acknowledge that you have read and understood these Terms of Service.
@@ -219,7 +219,7 @@ const TermsOfServicePage = () => {
           </div>
         </motion.div>
       </div>
-      
+
       <Footer />
     </div>
   );
