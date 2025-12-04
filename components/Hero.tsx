@@ -90,7 +90,7 @@ const Hero = () => {
                         transition={{ duration: 1, delay: 0.6 }}
                         className="space-y-4"
                     >
-                        <Link href="/dashboard">
+                        <Link href="/sign-up">
                             <button className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-semibold py-3 px-6 lg:py-4 lg:px-8 rounded-lg text-base lg:text-lg transition-all duration-300 hover:scale-105 shadow-lg">
                                 🚀 Start Creating Now
                             </button>
