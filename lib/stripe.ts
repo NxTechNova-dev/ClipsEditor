@@ -20,7 +20,7 @@ function createStripeInstance(apiKey: string): Stripe | null {
     console.warn('Stripe API key is not available, Stripe instance will not be created');
     return null;
   }
-  
+
   try {
     return new Stripe(apiKey, {
       apiVersion: '2023-10-16' as Stripe.LatestApiVersion,
@@ -44,7 +44,12 @@ export async function initializeStripe() {
   console.log('[Stripe Init] Starting initialization...');
   console.log('[Stripe Init] Env secret key available:', !!envSecretKey);
   console.log('[Stripe Init] Env webhook secret available:', !!envWebhookSecret);
-  
+
+  if (!process.env.DATABASE_URL) {
+    console.warn('[Stripe Init] DATABASE_URL is not defined. Skipping database initialization.');
+    return;
+  }
+
   try {
     // Get the latest app settings
     const settings = await prismaAny.appSettings.findFirst({
@@ -55,14 +60,14 @@ export async function initializeStripe() {
       console.log('[Stripe Init] AppSettings found');
       console.log('[Stripe Init] Has stripeSecretKey:', !!settings.stripeSecretKey);
       console.log('[Stripe Init] Has stripeWebhookSecret:', !!settings.stripeWebhookSecret);
-      
+
       // Use database settings if available
       if (settings.stripeSecretKey) {
         stripeSecretKey = settings.stripeSecretKey;
-        
+
         // Update the Stripe instance with the new key
         stripe = createStripeInstance(stripeSecretKey);
-        
+
         if (stripe) {
           console.log('[Stripe Init] ✓ Stripe client initialized with database settings');
         }
@@ -108,7 +113,7 @@ export async function initializeStripe() {
         console.error('[Stripe Init] ❌ No webhook secret available!');
       }
     }
-    
+
     // Final check
     console.log('[Stripe Init] Final webhook secret status:', !!webhookSecret);
     if (!webhookSecret || webhookSecret === '') {

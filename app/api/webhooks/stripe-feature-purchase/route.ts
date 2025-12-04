@@ -3,14 +3,20 @@ import { headers } from "next/headers";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2025-03-31.basil",
-});
-
-const endpointSecret = process.env.STRIPE_FEATURE_WEBHOOK_SECRET!;
-
 export async function POST(request: NextRequest) {
   try {
+    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    const endpointSecret = process.env.STRIPE_FEATURE_WEBHOOK_SECRET;
+
+    if (!stripeKey || !endpointSecret) {
+      console.error("Missing Stripe credentials");
+      return NextResponse.json({ error: "Configuration error" }, { status: 500 });
+    }
+
+    const stripe = new Stripe(stripeKey, {
+      apiVersion: "2025-03-31.basil" as any, // Cast to any to avoid type errors with custom version
+    });
+
     const body = await request.text();
     const headersList = await headers();
     const sig = headersList.get('stripe-signature');
