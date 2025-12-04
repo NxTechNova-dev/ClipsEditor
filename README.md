@@ -9,8 +9,12 @@ Editur.ai is a powerful video editing web application that allows users to impor
 - Video import and processing
 - AI-powered clip generation
 - Credit-based usage system
-- Subscription management
+- Subscription management (Free, Paid, Lifetime plans)
 - Social media scheduling
+- Lifetime access landing page
+- Add-on feature purchases
+- User dashboard with credits tracking
+- Admin panel for plan and feature management
 
 ### B2B API System
 - RESTful API for video processing
@@ -165,6 +169,48 @@ const response = await fetch('/api/v1/videos/process', {
 
 For complete API documentation, see [API_DOCUMENTATION.md](./API_DOCUMENTATION.md).
 
+## Lifetime Access Plans
+
+Editur.ai offers flexible pricing with lifetime access options for users who want unlimited, one-time access to all features.
+
+### Plan Types
+
+1. **Free Plan**
+   - Limited credits for basic features
+   - Core video editing capabilities
+   - Community support
+
+2. **Paid Plans (Monthly/Yearly)**
+   - Recurring subscription with base credits
+   - Higher credit allocations
+   - Priority support
+   - Advanced features
+
+3. **Lifetime Plans**
+   - One-time payment for perpetual access
+   - All features unlocked forever
+   - Unlimited credit potential (credits still consumed)
+   - Dedicated lifetime landing page (`/lifetime`)
+   - Premium support included
+
+### Lifetime Landing Page
+
+The dedicated lifetime access page (`/lifetime`) features:
+- High-converting design matching main site theme
+- Dynamic pricing loaded from admin-configured plans
+- Social proof and trust indicators
+- 60-day money-back guarantee
+- Mobile-responsive design
+- Seamless checkout integration
+
+### Add-on Feature System
+
+Users can purchase additional features and credits through the add-on system:
+- **Credit Packs**: Additional processing credits
+- **Storage Upgrades**: Increased cloud storage limits
+- **Premium Features**: Advanced AI capabilities
+- **Priority Support**: Enhanced customer service
+
 ### Admin Features
 
 Administrators can:
@@ -186,34 +232,78 @@ The B2B API system extends the existing database with new models:
 
 ## Technologies Used
 
-- **Frontend**: Next.js 15, React, TypeScript, Tailwind CSS
+- **Frontend**: Next.js 15, React, TypeScript, Tailwind CSS, Framer Motion
 - **Backend**: Next.js API Routes, Prisma ORM
-- **Database**: PostgreSQL
+- **Database**: PostgreSQL (Railway hosted)
 - **Authentication**: NextAuth.js (Google OAuth)
-- **Payments**: Stripe integration
-- **Deployment**: Railway
+- **Payments**: Stripe integration with webhooks
+- **Deployment**: Railway with Docker
 - **Video Processing**: External API integration (api.editur.ai)
 - **File Storage**: AWS S3 (configurable)
+- **UI Components**: Radix UI, Lucide React icons
+- **Build System**: Next.js with custom optimizations
 
 ## Architecture
 
 ### Frontend
 - Modern React with Next.js 15 App Router
 - TypeScript for type safety
-- Tailwind CSS for styling
+- Tailwind CSS for styling with dark theme
 - Framer Motion for animations
+- Responsive design with mobile-first approach
+- Component-based architecture with reusable UI elements
 
 ### Backend
 - API Routes for RESTful endpoints
-- Prisma for database management
-- Credit-based usage tracking
-- Webhook system for real-time notifications
+- Prisma ORM for database management
+- Credit-based usage tracking system
+- Webhook system for real-time notifications (Stripe, API events)
+- Multi-tenant architecture supporting free, paid, and lifetime plans
+- Add-on feature purchase system
+
+### Database Schema
+- **User Management**: Authentication, profiles, subscriptions
+- **Video Processing**: Upload, processing, clip generation
+- **Credit System**: Usage tracking, transactions, add-on purchases
+- **Plan Management**: Subscription plans, lifetime plans, feature overrides
+- **B2B API**: Client management, API keys, usage analytics
+- **Admin System**: Dashboard, analytics, configuration
 
 ### External Services
 - Video processing via api.editur.ai (AWS-hosted)
-- Stripe for payment processing
+- Stripe for payment processing and webhooks
 - Google OAuth for authentication
 - Railway for deployment and hosting
+- PostgreSQL database (Railway managed)
+
+## Recent Improvements
+
+### Lifetime Access System
+- Dedicated high-converting landing page with professional design
+- Dynamic pricing system loaded from admin-configured plans
+- Seamless integration with Stripe checkout
+- Mobile-responsive design matching main site theme
+- 60-day money-back guarantee prominently displayed
+
+### Enhanced User Experience
+- Dark purple/black theme for modern, professional appearance
+- Consistent navigation across all pages
+- Improved text contrast and readability
+- Responsive design for all device sizes
+- Streamlined user onboarding flow
+
+### Credit & Monetization System
+- Unified credit-based system for all video processing
+- Add-on feature purchases for flexible upgrades
+- Real-time credit tracking in user dashboard
+- Admin controls for pricing and feature management
+- Transparent usage analytics and reporting
+
+### Build & Performance
+- Docker-based deployment with FFmpeg support
+- Optimized build process with error-free compilation
+- Improved caching and asset loading
+- Enhanced error handling and logging
 
 ## Deployment
 
@@ -224,6 +314,14 @@ The application is deployed on Railway with automatic deployments from the main 
 - Database: Railway PostgreSQL
 - CDN: Railway static file serving
 - SSL: Automatic HTTPS
+- Build System: Docker with FFmpeg support
+
+### Key Features in Production
+- **Lifetime Landing Page**: `/lifetime` with high-converting design
+- **Dynamic Pricing**: Plans auto-loaded from admin configuration
+- **Credit System**: Real-time credit tracking and add-on purchases
+- **Admin Dashboard**: Complete plan and feature management
+- **B2B API**: Enterprise-grade API with credit-based pricing
 
 ### Environment Configuration
 Ensure all production environment variables are configured in Railway:
@@ -232,4 +330,11 @@ Ensure all production environment variables are configured in Railway:
 - Google OAuth credentials
 - External API endpoints
 - Webhook secrets
+- FFmpeg configuration for video processing
+
+### Build Requirements
+- Docker-based deployment with FFmpeg libass support
+- Node.js 20 with npm
+- PostgreSQL database
+- Automatic SSL certificate management
 

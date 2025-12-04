@@ -16,7 +16,7 @@ export async function GET() {
     });
 
     return NextResponse.json({ pricings });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error fetching feature pricing:", error);
     return NextResponse.json({ error: "Failed to fetch feature pricing" }, { status: 500 });
   }
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ pricing }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error creating feature pricing:", error);
     return NextResponse.json({ error: "Failed to create feature pricing" }, { status: 500 });
   }

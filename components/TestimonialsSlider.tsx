@@ -5,10 +5,10 @@ import { useState, useEffect } from "react";
 
 const testimonials = [
   {
-    name: "Alex Thompson",
-    role: "CEO",
-    company: "TechFlow Marketing",
-    avatar: "/azeeem.jpg",
+    name: "Alex Rivera",
+    role: "Video Editor",
+    company: "Creative Cuts",
+    avatar: "/user_avatar_1.png",
     followers: "2.1M Followers",
     revenue: "$18,400/month",
     quote: "EditurAI turned my 1-hour editing process into 60 seconds. I've 10x'd my content output!",
@@ -16,10 +16,10 @@ const testimonials = [
     verified: true
   },
   {
-    name: "Maria Garcia",
-    role: "Creative Director", 
-    company: "Digital Boost Agency",
-    avatar: "/hasnain.jpeg",
+    name: "Sarah Chen",
+    role: "Content Creator",
+    company: "Viral Vibes",
+    avatar: "/user_avatar_2.png",
     followers: "850K Followers",
     revenue: "$12,300/month",
     quote: "From 0 to 850K followers in 6 months. This AI is pure magic for viral content!",
@@ -27,10 +27,10 @@ const testimonials = [
     verified: true
   },
   {
-    name: "James Wilson",
-    role: "Founder",
+    name: "Marcus Johnson",
+    role: "Digital Marketer",
     company: "Growth Labs Inc",
-    avatar: "/uzair.jpeg", 
+    avatar: "/user_avatar_3.png",
     followers: "445K Followers",
     revenue: "$25,600/month",
     quote: "ROI was instant. Saved $3000/month on editors and tripled my content production.",
@@ -41,9 +41,9 @@ const testimonials = [
     name: "Sophie Chen",
     role: "VP Marketing",
     company: "FitTech Solutions",
-    avatar: "/azeem.png",
+    avatar: "/user_avatar_2.png", // Reusing avatar 2 for variety
     followers: "1.3M Followers",
-    revenue: "$22,100/month", 
+    revenue: "$22,100/month",
     quote: "I create 50+ videos per week now. My engagement rates have never been higher!",
     platform: "Instagram",
     verified: true
@@ -52,7 +52,7 @@ const testimonials = [
     name: "David Rodriguez",
     role: "Head of Content",
     company: "InnovateTech Media",
-    avatar: "/hasnain.jpg",
+    avatar: "/user_avatar_1.png", // Reusing avatar 1
     followers: "680K Followers",
     revenue: "$15,800/month",
     quote: "The AI understands exactly what goes viral. My videos hit the algorithm every time.",
@@ -130,11 +130,10 @@ const TestimonialsSlider = () => {
             <button
               key={index}
               onClick={() => setCurrentIndex(index)}
-              className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                index === currentIndex
+              className={`w-3 h-3 rounded-full transition-all duration-300 ${index === currentIndex
                   ? "bg-[#8B5CF6] scale-125"
                   : "bg-gray-600 hover:bg-gray-500"
-              }`}
+                }`}
             />
           ))}
         </div>

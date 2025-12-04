@@ -46,7 +46,7 @@ const Hero = () => {
         <section className="relative text-white px-4 sm:px-6 py-8 sm:py-12 pb-2">
             {/* Two Column Layout */}
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-                
+
                 {/* Left Column - Content */}
                 <div className="space-y-6 sm:space-y-8">
                     {/* Main Headline */}
@@ -56,7 +56,7 @@ const Hero = () => {
                         transition={{ duration: 1, delay: 0.2 }}
                         className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold leading-tight"
                     >
-                        <span className="text-[#FFD700] text-lg sm:text-xl lg:text-2xl" style={{fontFamily: 'Brush Script MT, cursive'}}>Create Engaging Clips in Seconds</span>
+                        <span className="bg-gradient-to-r from-yellow-300 via-yellow-400 to-yellow-500 bg-clip-text text-transparent text-lg sm:text-xl lg:text-2xl" style={{ fontFamily: 'Brush Script MT, cursive' }}>Create Engaging Clips in Seconds</span>
                         <br />
                         <span className="text-white">Turn your videos to</span>
                         <br />
@@ -95,7 +95,7 @@ const Hero = () => {
                                 🚀 Start Creating Now
                             </button>
                         </Link>
-                        
+
                         <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-6 text-xs sm:text-sm text-gray-400">
                             <span className="flex items-center"><span className="text-green-400 mr-2">✓</span> No Credit Card Required</span>
                             <span className="flex items-center"><span className="text-green-400 mr-2">✓</span> Cancel Anytime</span>
@@ -110,9 +110,9 @@ const Hero = () => {
                         className="flex flex-col sm:flex-row items-start sm:items-center space-y-3 sm:space-y-0 sm:space-x-4"
                     >
                         <div className="flex -space-x-2">
-                            <Image src="/azeeem.jpg" width={32} height={32} className="rounded-full border-2 border-[#8B5CF6]" alt="Creator 1" />
-                            <Image src="/hasnain.jpeg" width={32} height={32} className="rounded-full border-2 border-[#8B5CF6]" alt="Creator 2" />
-                            <Image src="/azeem.png" width={32} height={32} className="rounded-full border-2 border-[#8B5CF6]" alt="Creator 3" />
+                            <Image src="/user_avatar_1.png" width={32} height={32} className="rounded-full border-2 border-[#8B5CF6] object-cover" alt="Creator 1" />
+                            <Image src="/user_avatar_2.png" width={32} height={32} className="rounded-full border-2 border-[#8B5CF6] object-cover" alt="Creator 2" />
+                            <Image src="/user_avatar_3.png" width={32} height={32} className="rounded-full border-2 border-[#8B5CF6] object-cover" alt="Creator 3" />
                         </div>
                         <div>
                             <div className="flex text-[#FFD700] text-sm">
@@ -139,11 +139,11 @@ const Hero = () => {
                             playsInline
                             className="w-full h-auto"
                         ></video>
-                        
+
                         {/* Subtle overlay for better text contrast */}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none"></div>
                     </div>
-                    
+
                     {/* Video Caption */}
                     <p className="text-center text-gray-400 mt-4 text-sm">
                         on average creators save $10K+/month with our AI

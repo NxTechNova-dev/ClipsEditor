@@ -33,6 +33,10 @@ model User {
   creditTransactions     CreditTransaction[]
   apiClients             ApiClient[]
   featurePurchases       UserFeaturePurchase[]
+
+  credits                Int                  @default(0)
+  storageLimit           Int                  @default(0) // Extra storage in bytes
+  maxConcurrentRequests  Int                  @default(0) // Extra concurrent requests
 }
 
 model Subscription {

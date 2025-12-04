@@ -1,6 +1,7 @@
 // Define Role enum to match Prisma schema
 export enum Role {
   USER = "USER",
+  PRO = "PRO",
   ADMIN = "ADMIN",
 }
 

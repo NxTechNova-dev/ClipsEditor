@@ -6,6 +6,7 @@ import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscripti
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
 
     // Retrieve the checkout session from Stripe
     try {
-      const checkoutSession = await stripe.checkout.sessions.retrieve(session_id, {
+      const checkoutSession = await stripe.checkout.sessions.retrieve(session_id as string, {
         expand: ['subscription', 'customer']
       });
 
@@ -39,8 +40,8 @@ export async function POST(req: NextRequest) {
 
       // If the session is not completed, return the current status
       if (checkoutSession.status !== 'complete') {
-        return NextResponse.json({ 
-          success: false, 
+        return NextResponse.json({
+          success: false,
           status: checkoutSession.status,
           message: 'Checkout session is not complete'
         });
@@ -48,8 +49,8 @@ export async function POST(req: NextRequest) {
 
       // Check if we have a subscription
       if (!checkoutSession.subscription) {
-        return NextResponse.json({ 
-          success: false, 
+        return NextResponse.json({
+          success: false,
           message: 'No subscription found in checkout session'
         });
       }
@@ -72,10 +73,10 @@ export async function POST(req: NextRequest) {
 
       if (userRecord?.stripeSubscriptionId === subscription.id && userRecord.isSubscribed) {
         console.log('Subscription already recorded for user:', userId);
-        return NextResponse.json({ 
-          success: true, 
+        return NextResponse.json({
+          success: true,
           status: 'recorded',
-          message: 'Subscription is already properly recorded' 
+          message: 'Subscription is already properly recorded'
         });
       }
 
@@ -89,11 +90,11 @@ export async function POST(req: NextRequest) {
 
       const price_id = subscription.items.data[0]?.price.id;
       const periodEnd = (subscription as any).current_period_end;
-      
+
       // Get plan details from metadata
       let planId = checkoutSession.metadata?.planId || 'default';
       let minutesAllowed = 100; // Default
-      
+
       if (checkoutSession.metadata?.minutesAllowed) {
         minutesAllowed = parseInt(checkoutSession.metadata.minutesAllowed);
       } else if (checkoutSession.metadata?.planId) {
@@ -130,17 +131,19 @@ export async function POST(req: NextRequest) {
         subscriptionId: result.subscription.id
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       console.error('Error verifying checkout session:', error);
       return NextResponse.json(
-        { error: 'Failed to verify checkout session', details: error.message },
+        { error: 'Failed to verify checkout session', details: errorMessage },
         { status: 500 }
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error('Error in verify-session API:', error);
     return NextResponse.json(
-      { error: 'Failed to verify session', details: error.message },
+      { error: 'Failed to verify session', details: errorMessage },
       { status: 500 }
     );
   }

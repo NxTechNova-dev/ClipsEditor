@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { Role } from "@/lib/constants";
 import Stripe from "stripe";
 
+// Force dynamic rendering to avoid build-time errors
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2024-12-18.acacia",
+  apiVersion: "2025-03-31.basil",
 });
 
 // Credit conversion rates for different add-ons
@@ -31,7 +34,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { featureKey, quantity, stripePriceId } = await request.json();
+    const { featureKey, quantity } = await request.json();
 
     if (!featureKey || !quantity || quantity <= 0) {
       return NextResponse.json({ error: "Invalid request data" }, { status: 400 });
@@ -45,9 +48,6 @@ export async function POST(request: NextRequest) {
     if (!featurePricing) {
       return NextResponse.json({ error: "Feature pricing not found" }, { status: 404 });
     }
-
-    // Calculate total cost
-    const totalCost = featurePricing.price * quantity;
 
     // Get or create Stripe customer
     let stripeCustomerId = session.user.stripeCustomerId;
@@ -68,9 +68,14 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Ensure stripeCustomerId is defined
+    if (!stripeCustomerId) {
+      return NextResponse.json({ error: "Failed to create customer" }, { status: 500 });
+    }
+
     // Create Stripe checkout session
-    const checkoutSession = await stripe.checkout.sessions.create({
-      customer: stripeCustomerId,
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
+      customer: stripeCustomerId!,
       payment_method_types: ['card'],
       line_items: [
         {
@@ -78,7 +83,7 @@ export async function POST(request: NextRequest) {
             currency: 'usd',
             product_data: {
               name: `${featurePricing.name} (${quantity} ${featurePricing.unit})`,
-              description: featurePricing.description,
+              description: featurePricing.description || undefined,
             },
             unit_amount: Math.round(featurePricing.price * 100), // Convert to cents
           },
@@ -94,14 +99,16 @@ export async function POST(request: NextRequest) {
         quantity: quantity.toString(),
         creditsToAdd: (CREDIT_CONVERSION_RATES[featureKey as keyof typeof CREDIT_CONVERSION_RATES] * quantity).toString(),
       },
-    });
+    };
+
+    const checkoutSession = await stripe.checkout.sessions.create(sessionParams);
 
     return NextResponse.json({
       checkoutUrl: checkoutSession.url,
       sessionId: checkoutSession.id
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error creating feature purchase checkout:", error);
     return NextResponse.json({ error: "Failed to create checkout session" }, { status: 500 });
   }

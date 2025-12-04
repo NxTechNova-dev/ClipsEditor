@@ -589,11 +589,11 @@ export default function FeaturePricingPage() {
 
             <div className="bg-gray-50 p-4 rounded-lg">
               <div className="text-sm text-gray-600">
-                <div>Feature: <strong>{FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.name}</strong></div>
-                <div>Unit: <strong>{FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.unit}</strong></div>
-                <div>Price per unit: <strong>${FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.price || 0}</strong></div>
+                <div>Feature: <strong>{featurePricings.find(f => f.featureKey === purchaseData.featureKey)?.name}</strong></div>
+                <div>Unit: <strong>{featurePricings.find(f => f.featureKey === purchaseData.featureKey)?.unit}</strong></div>
+                <div>Price per unit: <strong>${featurePricings.find(f => f.featureKey === purchaseData.featureKey)?.price || 0}</strong></div>
                 <div className="mt-2 pt-2 border-t">
-                  Total: <strong>${(FEATURE_PRICING_OPTIONS.find(f => f.key === purchaseData.featureKey)?.price || 0) * purchaseData.quantity}</strong>
+                  Total: <strong>${(featurePricings.find(f => f.featureKey === purchaseData.featureKey)?.price || 0) * purchaseData.quantity}</strong>
                 </div>
               </div>
             </div>

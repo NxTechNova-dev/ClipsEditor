@@ -5,7 +5,7 @@ Welcome to the EditurAI B2B API! This documentation will help you integrate our 
 ## Base URL
 
 ```
-https://your-editur-app.railway.app/api/v1
+https://editur.ai/api/v1
 ```
 
 ## Authentication

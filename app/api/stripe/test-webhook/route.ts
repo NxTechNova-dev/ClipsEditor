@@ -6,6 +6,7 @@ import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscripti
 
 // Force this route to be treated as a server-side route, not Edge
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
  * Test endpoint to manually trigger subscription creation
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
     }
 
     const { userId, planId } = await req.json();
-    
+
     if (!userId || !planId) {
       return NextResponse.json({ error: 'userId and planId are required' }, { status: 400 });
     }
@@ -139,9 +140,9 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error('Test webhook error:', error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Test webhook failed', 
+      {
+        success: false,
+        error: 'Test webhook failed',
         details: error.message,
         stack: error.stack
       },

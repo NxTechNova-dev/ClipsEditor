@@ -6,7 +6,7 @@ import { Role } from "@/lib/constants";
 // PUT - Update feature pricing
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -14,7 +14,7 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = params.id;
+    const { id } = await params;
     const data = await request.json();
 
     const pricing = await prisma.featurePricing.update({
@@ -30,7 +30,7 @@ export async function PUT(
     });
 
     return NextResponse.json({ pricing });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error updating feature pricing:", error);
     return NextResponse.json({ error: "Failed to update feature pricing" }, { status: 500 });
   }
@@ -39,7 +39,7 @@ export async function PUT(
 // DELETE - Delete feature pricing
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -47,14 +47,14 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = params.id;
+    const { id } = await params;
 
     await prisma.featurePricing.delete({
       where: { id }
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error deleting feature pricing:", error);
     return NextResponse.json({ error: "Failed to delete feature pricing" }, { status: 500 });
   }
