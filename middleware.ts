@@ -62,6 +62,7 @@ export async function middleware(request: NextRequest) {
     '/login',
     '/sign-up',
     '/unauthorized',
+    '/auth-error',
     '/',
     '/pricing',
     '/guides',

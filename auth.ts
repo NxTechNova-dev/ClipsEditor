@@ -278,7 +278,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: '/login',
-    error: '/unauthorized',
+    error: '/auth-error',
   },
   session: {
     strategy: "jwt",
