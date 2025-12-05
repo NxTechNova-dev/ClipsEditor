@@ -27,13 +27,14 @@ echo "🔄 Starting background database setup..."
     echo "⚙️ Generating Prisma client..."
     npx prisma generate
     
-    # Deploy migrations (don't reset in production)
+    # Deploy migrations (safely in production - NEVER reset)
     echo "🚀 Deploying migrations..."
-    npx prisma migrate deploy || {
-        echo "❌ Migration deploy failed, trying reset..."
-        npx prisma migrate reset --force --skip-seed --skip-generate
-        npx prisma migrate deploy
-    }
+    if npx prisma migrate deploy; then
+        echo "✅ Migrations deployed successfully"
+    else
+        echo "❌ Migration deploy failed - continuing without migrations"
+        echo "⚠️  WARNING: Database schema may be out of sync"
+    fi
     
     # Seed the database
     echo "🌱 Seeding database..."

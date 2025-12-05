@@ -69,16 +69,19 @@ const createProdSafePrismaClient = () => {
     },
   });
   
-  // Warmup connection to avoid cold starts
-  (async () => {
-    try {
-      // Connect to the database to verify connection works
-      await client.$connect();
-      console.log('Database connection established successfully');
-    } catch (err) {
-      console.error('Failed to establish database connection on startup:', err);
-    }
-  })();
+  // Warmup connection to avoid cold starts (only in production and non-failing)
+  if (process.env.NODE_ENV === 'production') {
+    setTimeout(async () => {
+      try {
+        // Connect to the database to verify connection works
+        await client.$connect();
+        console.log('Database connection established successfully');
+      } catch (err) {
+        console.error('Failed to establish database connection on startup:', err);
+        // Don't crash the app, just log the error
+      }
+    }, 5000); // Delay warmup to avoid startup issues
+  }
   
   // Wrap it in error-handling proxy
   const handler = {
