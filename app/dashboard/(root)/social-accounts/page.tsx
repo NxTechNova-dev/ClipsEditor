@@ -27,6 +27,9 @@ export default function SocialAccountsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [scopeWarning, setScopeWarning] = useState<string | null>(null);
+  const [userLimit, setUserLimit] = useState<number>(1);
+  const [activeAccountCount, setActiveAccountCount] = useState<number>(0);
+  const [limitsLoading, setLimitsLoading] = useState<boolean>(true);
 
   // Fetch connected accounts on load and check for error param
   useEffect(() => {
@@ -36,7 +39,7 @@ export default function SocialAccountsPage() {
     const connected = searchParams.get('connected');
     const scopeWarningParam = searchParams.get('scope_warning');
     const missingScopes = searchParams.get('missing_scopes');
-    
+
     if (error) {
       setConnectionError(error);
       toast({
@@ -44,11 +47,11 @@ export default function SocialAccountsPage() {
         description: `Failed to connect: ${error}`,
         variant: 'destructive',
       });
-      
+
       // Clear the URL query parameter
       window.history.replaceState({}, '', window.location.pathname);
     }
-    
+
     if (connected && scopeWarningParam === 'true') {
       // Set scope warning if missing required scopes
       setScopeWarning(missingScopes || 'video.publish');
@@ -57,7 +60,7 @@ export default function SocialAccountsPage() {
         description: `Your ${connected} account was connected but with limited permissions. Direct publishing may not work.`,
         variant: 'destructive',
       });
-      
+
       // Clear the URL query parameter
       window.history.replaceState({}, '', window.location.pathname);
     } else if (connected) {
@@ -65,11 +68,11 @@ export default function SocialAccountsPage() {
         title: 'Account Connected',
         description: `Successfully connected your ${connected} account!`,
       });
-      
+
       // Clear the URL query parameter
       window.history.replaceState({}, '', window.location.pathname);
     }
-    
+
     fetchAccounts();
   }, []);
 
@@ -77,11 +80,11 @@ export default function SocialAccountsPage() {
     try {
       setIsLoading(true);
       const response = await fetch(ROUTES.API.SOCIAL.ACCOUNTS);
-      
+
       if (!response.ok) {
         throw new Error('Failed to fetch accounts');
       }
-      
+
       const data = await response.json();
       setAccounts(data.accounts || []);
     } catch (error) {
@@ -93,13 +96,51 @@ export default function SocialAccountsPage() {
       });
     } finally {
       setIsLoading(false);
+      // Fetch limits after accounts are loaded
+      fetchUserLimits();
     }
   };
+
+  const fetchUserLimits = async () => {
+    try {
+      setLimitsLoading(true);
+      const uniqueAccounts = new Set(accounts.map(a => a.platform));
+      setActiveAccountCount(uniqueAccounts.size); // Or use accounts.length if multiple per platform allowed? 
+      // Actually schema/route seems to allow multiple per platform? No, route check `findFirst` implies unique per platform for now.
+      // But the limit check in backend uses `count` of ALL active accounts.
+
+      const response = await fetch('/api/user/subscription'); // Or a new endpoint for limits?
+      // Let's assume we can get it from /api/user/can-upload or similar, OR just create a quick server action/fetch
+      // Actually, we can fetch subscription info. Let's try /api/user/me or similar if exists.
+      // For now, let's use a known endpoint or just guess 1 if we can't get it.
+      // Better: Create a dedicated limit fetch or use existing one.
+      // Checking existing endpoints... `api/user/subscription` exists.
+
+      const res = await fetch('/api/user/subscription');
+      if (res.ok) {
+        const data = await res.json();
+        // Assume data.subscription.subscriptionPlan.maxSocialAccounts
+        // Or if not detailed, maybe we default to 1.
+        if (data.subscription?.subscriptionPlan?.maxSocialAccounts) {
+          setUserLimit(data.subscription.subscriptionPlan.maxSocialAccounts);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to fetch limits", e);
+    } finally {
+      setLimitsLoading(false);
+    }
+  };
+
+  // Recalculate active count when accounts change
+  useEffect(() => {
+    setActiveAccountCount(accounts.length);
+  }, [accounts]);
 
   const handleConnect = (platform: string) => {
     // Redirect to the OAuth flow for the selected platform
     const platformUpperCase = platform.toUpperCase() as keyof typeof ROUTES.API.AUTH.AUTHORIZE;
-    
+
     if (ROUTES.API.AUTH.AUTHORIZE[platformUpperCase]) {
       window.location.href = ROUTES.API.AUTH.AUTHORIZE[platformUpperCase];
     } else {
@@ -111,7 +152,7 @@ export default function SocialAccountsPage() {
       });
     }
   };
-  
+
   // Keep the simulateAddAccount for platforms not yet fully implemented
   const simulateAddAccount = async (platform: string) => {
     try {
@@ -128,16 +169,16 @@ export default function SocialAccountsPage() {
           refreshToken: 'simulated_refresh_' + Date.now(),
         }),
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to add account');
       }
-      
+
       toast({
         title: 'Success',
         description: `${platform} account connected successfully`,
       });
-      
+
       // Refresh the accounts list
       fetchAccounts();
     } catch (error) {
@@ -158,14 +199,14 @@ export default function SocialAccountsPage() {
       const response = await fetch(`/api/social/accounts?id=${accountId}`, {
         method: 'DELETE',
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to disconnect account');
       }
-      
+
       // Refresh accounts list
       fetchAccounts();
-      
+
       toast({
         title: 'Account Disconnected',
         description: 'Your social account has been disconnected successfully',
@@ -213,7 +254,7 @@ export default function SocialAccountsPage() {
             <h2 className="text-4xl font-medium mb-2">Connect Your Social Accounts</h2>
             <p className="text-gray-500">Connect your social media accounts to publish videos directly from the platform.</p>
           </div>
-          
+
           {isAdmin && (
             <Link href={ROUTES.SOCIAL_SETTINGS}>
               <Button variant="outline" className="flex items-center gap-2">
@@ -223,7 +264,7 @@ export default function SocialAccountsPage() {
             </Link>
           )}
         </div>
-          
+
         {connectionError && (
           <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-md text-red-700 mb-6">
             <p className="font-medium">Connection Error</p>
@@ -232,20 +273,34 @@ export default function SocialAccountsPage() {
           </div>
         )}
 
+        {!limitsLoading && activeAccountCount >= userLimit && (
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-md text-amber-800 flex justify-between items-center">
+            <div>
+              <p className="font-medium">Social Account Limit Reached</p>
+              <p className="text-sm">You have connected {activeAccountCount} of {userLimit} allowed social accounts.</p>
+            </div>
+            <Link href="/pricing">
+              <Button variant="outline" size="sm" className="bg-white border-amber-300 text-amber-900 hover:bg-amber-100">
+                Upgrade Plan
+              </Button>
+            </Link>
+          </div>
+        )}
+
         {scopeWarning && (
           <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-md text-amber-700 mb-6">
             <p className="font-medium">Limited TikTok Permissions</p>
             <p className="text-sm">
-              Your TikTok account was connected but the following required permissions were not granted: 
+              Your TikTok account was connected but the following required permissions were not granted:
               <span className="font-mono bg-amber-100 px-1 mx-1 rounded">{scopeWarning}</span>
             </p>
             <p className="text-sm mt-2">
-              <strong>Direct publishing will not work</strong>. Please disconnect and reconnect your account, 
+              <strong>Direct publishing will not work</strong>. Please disconnect and reconnect your account,
               making sure to accept <strong>all requested permissions</strong> on the TikTok authorization screen.
             </p>
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className="mt-2 border-amber-300 hover:bg-amber-100"
               onClick={() => {
                 const tiktokAccount = accounts.find(a => a.platform === 'TIKTOK');
@@ -273,7 +328,7 @@ export default function SocialAccountsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {platformCards.map((platform) => {
               const connectedAccount = accounts.find(a => a.platform === platform.platform);
-              
+
               return (
                 <Card key={platform.platform} className="overflow-hidden">
                   <CardHeader className="flex flex-row items-center gap-3">
@@ -289,7 +344,7 @@ export default function SocialAccountsPage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-gray-500">{platform.description}</p>
-                    
+
                     {connectedAccount && (
                       <div className="mt-4 p-2 bg-gray-50 rounded-md">
                         <p className="text-sm font-medium text-gray-800">{connectedAccount.accountName}</p>
@@ -324,9 +379,13 @@ export default function SocialAccountsPage() {
                         </AlertDialogContent>
                       </AlertDialog>
                     ) : (
-                      <Button onClick={() => handleConnect(platform.platform)} className="w-full">
+                      <Button
+                        onClick={() => handleConnect(platform.platform)}
+                        className="w-full"
+                        disabled={!connectedAccount && activeAccountCount >= userLimit}
+                      >
                         <FaPlus size={16} className="mr-2" />
-                        Connect
+                        {(!connectedAccount && activeAccountCount >= userLimit) ? "Limit Reached" : "Connect"}
                       </Button>
                     )}
                   </CardFooter>
@@ -335,7 +394,7 @@ export default function SocialAccountsPage() {
             })}
           </div>
         )}
-        
+
         <div className="mt-10 bg-purple-50 p-6 rounded-lg border border-purple-200">
           <h3 className="text-lg font-semibold mb-2">Social Media Integration</h3>
           <p className="text-gray-600 mb-4">

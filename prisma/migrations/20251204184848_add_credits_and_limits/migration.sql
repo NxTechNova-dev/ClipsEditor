@@ -1,4 +1,3 @@
 -- AlterTable
-ALTER TABLE "User" ADD COLUMN     "credits" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "storageLimit" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "maxConcurrentRequests" INTEGER NOT NULL DEFAULT 0;
+-- Removed duplicate columns: credits, storageLimit, maxConcurrentRequests already exist
+SELECT 1;

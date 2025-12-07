@@ -48,6 +48,7 @@ import { UserCredits } from "@/components/user-credits";
 import { calculateInputCredits } from "@/lib/credits";
 import { FeatureKey } from "@/data/featureRegistry";
 import { FeatureAccess } from "@/lib/features/service";
+import { StorageLimitModal } from "@/components/modals/StorageLimitModal";
 
 // API endpoint from environment variable
 const API_ENDPOINT = process.env.NEXT_PUBLIC_API_ENDPOINT;
@@ -174,6 +175,12 @@ export default function HomeSidebar() {
   // Feature settings states
   const [featureSettings, setFeatureSettings] = useState<Map<FeatureKey, FeatureAccess>>(new Map());
   const [featuresLoading, setFeaturesLoading] = useState(true);
+
+  // Storage Limit Modal State
+  const [showStorageModal, setShowStorageModal] = useState(false);
+  const [storageModalMessage, setStorageModalMessage] = useState("");
+  const [storageRedirect, setStorageRedirect] = useState("/pricing");
+
   const searchParams = useSearchParams();
 
   // Aspect ratio options
@@ -457,6 +464,26 @@ export default function HomeSidebar() {
         variant: "destructive",
       });
       return;
+    }
+
+    // Check storage limits
+    try {
+      const storageCheckResponse = await fetch('/api/user/can-upload');
+      if (storageCheckResponse.ok) {
+        const storageData = await storageCheckResponse.json();
+
+        if (!storageData.allowed) {
+          // If explicitly denied due to limits
+          setStorageModalMessage(storageData.message || "You have reached your storage or plan limits.");
+          setStorageRedirect(storageData.redirectTo || "/pricing");
+          setShowStorageModal(true);
+          return;
+        }
+      }
+    } catch (error) {
+      console.error("Error checking storage limits:", error);
+      // We continue on error to not block users if the check service is down, 
+      // but ideally we should handle this better.
     }
 
     try {
@@ -1262,8 +1289,8 @@ export default function HomeSidebar() {
                     <div
                       {...getRootProps()}
                       className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${isDragActive
-                          ? "border-purple-500 bg-purple-50"
-                          : "border-gray-300 hover:border-purple-400"
+                        ? "border-purple-500 bg-purple-50"
+                        : "border-gray-300 hover:border-purple-400"
                         }`}
                     >
                       <input {...getInputProps()} />
@@ -1630,12 +1657,12 @@ export default function HomeSidebar() {
                       </div>
                       <div
                         className={`text-xs px-2 py-1 rounded ${video.status === "completed"
-                            ? "bg-green-100 text-green-700"
-                            : video.status === "processing"
-                              ? "bg-yellow-100 text-yellow-700"
-                              : video.status === "failed"
-                                ? "bg-red-100 text-red-700"
-                                : "bg-gray-100 text-gray-700"
+                          ? "bg-green-100 text-green-700"
+                          : video.status === "processing"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : video.status === "failed"
+                              ? "bg-red-100 text-red-700"
+                              : "bg-gray-100 text-gray-700"
                           }`}
                       >
                         {video.status}
@@ -1739,6 +1766,12 @@ export default function HomeSidebar() {
             </div>
           )}
       </main>
+      <StorageLimitModal
+        isOpen={showStorageModal}
+        onClose={() => setShowStorageModal(false)}
+        message={storageModalMessage}
+        redirectTo={storageRedirect}
+      />
     </div>
   );
 }

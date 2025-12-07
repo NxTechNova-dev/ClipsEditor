@@ -47,11 +47,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate file size (max 500MB)
-    const maxSize = 500 * 1024 * 1024; // 500MB
-    if (file.size > maxSize) {
+    // Get user's plan limits
+    const userWithLimits = await prisma.user.findUnique({
+      where: { id: client.userId },
+      include: {
+        subscription: {
+          include: {
+            subscriptionPlan: true
+          }
+        }
+      }
+    });
+
+    // Default limits (fallback to Free tier logic if everything fails)
+    // 100MB size, 5 mins duration, 2 concurrent
+    let maxFileSize = 100 * 1024 * 1024;
+    let minutesAllowed = 5;
+    let maxConcurrent = 2;
+
+    if (userWithLimits?.subscription?.subscriptionPlan) {
+      const plan = userWithLimits.subscription.subscriptionPlan;
+      // Convert MB to Bytes for comparison
+      maxFileSize = plan.maxFileSize * 1024 * 1024;
+      minutesAllowed = plan.minutesAllowed;
+      maxConcurrent = plan.maxConcurrentRequests + (userWithLimits.maxConcurrentRequests || 0);
+    }
+
+    // Validate file size against PLAN LIMIT
+    if (file.size > maxFileSize) {
       return NextResponse.json(
-        { error: 'File size too large. Maximum size is 500MB.' },
+        {
+          error: 'File size limit exceeded',
+          details: `Your plan allows details files up to ${Math.round(maxFileSize / (1024 * 1024))}MB. This file is ${Math.round(file.size / (1024 * 1024))}MB.`
+        },
         { status: 400 }
       );
     }
@@ -60,7 +88,18 @@ export async function POST(request: NextRequest) {
     // This is a rough estimate - in production, you'd want to get actual duration
     const estimatedDurationSeconds = Math.max(60, file.size / (1024 * 1024)); // Rough estimate
     const estimatedMinutes = Math.ceil(estimatedDurationSeconds / 60);
-    
+
+    // Validate duration against PLAN LIMIT
+    if (estimatedMinutes > minutesAllowed) {
+      return NextResponse.json(
+        {
+          error: 'Video duration limit exceeded',
+          details: `Your plan allows videos up to ${minutesAllowed} minutes. This video is estimated to be ${estimatedMinutes} minutes.`
+        },
+        { status: 400 }
+      );
+    }
+
     // Calculate required credits
     const uploadCredits = estimatedMinutes * API_CREDIT_COSTS.VIDEO_UPLOAD_PER_MINUTE;
     const clipsCredits = numClips * estimatedMinutes * API_CREDIT_COSTS.CLIP_GENERATION_PER_MINUTE;
@@ -79,6 +118,27 @@ export async function POST(request: NextRequest) {
           }
         }
       }, { status: 402 }); // Payment Required
+    }
+
+    // Check concurrent processing limits
+    const activeJobsCount = await prisma.video.count({
+      where: {
+        userId: client.userId,
+        status: {
+          in: ['UPLOADING', 'PROCESSING']
+        }
+      }
+    });
+
+    if (activeJobsCount >= maxConcurrent) {
+      return NextResponse.json({
+        error: 'Concurrent processing limit reached',
+        details: {
+          activeJobs: activeJobsCount,
+          limit: maxConcurrent,
+          message: `You have ${activeJobsCount} active jobs. Your plan allows ${maxConcurrent} concurrent jobs. Please wait for a job to finish.`
+        }
+      }, { status: 429 }); // Too Many Requests
     }
 
     // Create processing job in database
@@ -126,9 +186,9 @@ export async function POST(request: NextRequest) {
           requestPayloadSize: file.size,
           statusCode: 202, // Accepted
           videoId: video.id,
-          ipAddress: request.headers.get('x-forwarded-for') || 
-                     request.headers.get('x-real-ip') || 
-                     'unknown',
+          ipAddress: request.headers.get('x-forwarded-for') ||
+            request.headers.get('x-real-ip') ||
+            'unknown',
           userAgent: request.headers.get('user-agent') || 'unknown'
         }
       });
@@ -172,7 +232,7 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('Video processing error:', error);
-    
+
     // If it's a credit-related error, return payment required
     if (error instanceof Error && error.message.includes('credit')) {
       return NextResponse.json(

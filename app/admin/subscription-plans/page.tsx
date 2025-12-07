@@ -9,22 +9,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -59,7 +59,11 @@ interface SubscriptionPlan {
   maxFileSize: number;
   storageLimit: number;
   maxConcurrentRequests: number;
+  maxScheduledPosts: number;
   isActive: boolean;
+  isLifetime: boolean;
+  lifetimePrice: number | null;
+  isFree?: boolean;
   createdAt: string;
   updatedAt: string;
   planFeatures?: Array<{
@@ -95,13 +99,14 @@ function SubscriptionPlanForm({
     maxFileSize: plan?.maxFileSize || 100,
     storageLimit: plan?.storageLimit || 1,
     maxConcurrentRequests: plan?.maxConcurrentRequests || 2,
+    maxScheduledPosts: plan?.maxScheduledPosts || 5,
     autoCaptions: plan?.autoCaptions || false,
     premiumTemplates: plan?.premiumTemplates || false,
     noWatermark: plan?.noWatermark || false,
     isActive: plan?.isActive !== undefined ? plan.isActive : true
   });
   const [registryFeatures, setRegistryFeatures] = useState<FeatureDefinition[]>(FEATURE_DEFINITIONS);
-  const [planFeatures, setPlanFeatures] = useState<Record<string, { enabled: boolean; limit?: number }>>({});
+  const [planFeatures, setPlanFeatures] = useState<Record<string, { enabled: boolean; limit?: number; config?: any }>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const totalSteps = 3;
 
@@ -267,6 +272,7 @@ function SubscriptionPlanForm({
       storageLimit: parseInt(formData.storageLimit.toString()),
       creditsAllowed: parseInt(formData.creditsAllowed.toString()),
       maxSocialAccounts: parseInt(formData.maxSocialAccounts.toString()),
+      maxScheduledPosts: parseInt(formData.maxScheduledPosts.toString()),
       minutesAllowed: parseInt(formData.minutesAllowed.toString()) || 60,
       planFeatures: [
         ...selectedPlanFeatures,
@@ -304,25 +310,22 @@ function SubscriptionPlanForm({
         return (
           <div key={step} className="flex items-center">
             <div className="flex flex-col items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium border-2 ${
-                isCompleted 
-                  ? 'bg-purple-600 text-white border-purple-600' 
-                  : isActive 
-                  ? 'border-purple-600 text-purple-600 bg-white' 
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium border-2 ${isCompleted
+                ? 'bg-purple-600 text-white border-purple-600'
+                : isActive
+                  ? 'border-purple-600 text-purple-600 bg-white'
                   : 'border-gray-300 text-gray-400 bg-white'
-              }`}>
+                }`}>
                 {isCompleted ? '✓' : step}
               </div>
-              <div className={`mt-2 text-xs font-medium ${
-                isActive ? 'text-purple-600' : 'text-gray-500'
-              }`}>
+              <div className={`mt-2 text-xs font-medium ${isActive ? 'text-purple-600' : 'text-gray-500'
+                }`}>
                 {stepTitles[step - 1]}
               </div>
             </div>
             {step < 3 && (
-              <div className={`w-16 h-0.5 mx-4 ${
-                currentStep > step ? 'bg-purple-600' : 'bg-gray-300'
-              }`} />
+              <div className={`w-16 h-0.5 mx-4 ${currentStep > step ? 'bg-purple-600' : 'bg-gray-300'
+                }`} />
             )}
           </div>
         );
@@ -402,15 +405,15 @@ function SubscriptionPlanForm({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="monthlyPrice">Monthly Price ($) *</Label>
-            <Input id="monthlyPrice" name="monthlyPrice" type="number" min="0" step="0.01" value={formData.monthlyPrice} onChange={handleChange} required className="mt-1" />
+            <div>
+              <Label htmlFor="monthlyPrice">Monthly Price ($) *</Label>
+              <Input id="monthlyPrice" name="monthlyPrice" type="number" min="0" step="0.01" value={formData.monthlyPrice} onChange={handleChange} required className="mt-1" />
+            </div>
+            <div>
+              <Label htmlFor="yearlyPrice">Yearly Price ($) *</Label>
+              <Input id="yearlyPrice" name="yearlyPrice" type="number" min="0" step="0.01" value={formData.yearlyPrice} onChange={handleChange} required className="mt-1" />
+            </div>
           </div>
-          <div>
-            <Label htmlFor="yearlyPrice">Yearly Price ($) *</Label>
-            <Input id="yearlyPrice" name="yearlyPrice" type="number" min="0" step="0.01" value={formData.yearlyPrice} onChange={handleChange} required className="mt-1" />
-          </div>
-        </div>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -421,6 +424,11 @@ function SubscriptionPlanForm({
           <div>
             <Label htmlFor="maxFileSize">Max File Size (MB) *</Label>
             <Input id="maxFileSize" name="maxFileSize" type="number" min="1" value={formData.maxFileSize} onChange={handleChange} required className="mt-1" />
+          </div>
+          <div>
+            <Label htmlFor="maxScheduledPosts">Max Scheduled Posts *</Label>
+            <Input id="maxScheduledPosts" name="maxScheduledPosts" type="number" min="0" value={formData.maxScheduledPosts} onChange={handleChange} required className="mt-1" />
+            <div className="text-sm text-gray-500 mt-1">Total posts that can be scheduled at once</div>
           </div>
         </div>
       </div>
@@ -481,15 +489,15 @@ function SubscriptionPlanForm({
                   return (
                     <div key={f.key} className="space-y-3 p-4 border rounded-lg">
                       <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <Label className="text-base font-medium">{f.name}</Label>
-                      <p className="text-sm text-gray-500">{f.description}</p>
-                    </div>
-                    <Switch
+                        <div>
+                          <Label className="text-base font-medium">{f.name}</Label>
+                          <p className="text-sm text-gray-500">{f.description}</p>
+                        </div>
+                        <Switch
                           checked={planFeatures[f.key]?.enabled || false}
-                      onCheckedChange={() => handleFeatureToggle(f.key)}
-                    />
-                  </div>
+                          onCheckedChange={() => handleFeatureToggle(f.key)}
+                        />
+                      </div>
                       {hasLimit && planFeatures[f.key]?.enabled && (
                         <div>
                           <Label htmlFor={`${f.key}-limit`} className="text-sm text-gray-600">
