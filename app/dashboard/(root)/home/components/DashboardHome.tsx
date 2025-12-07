@@ -1,0 +1,271 @@
+"use client";
+
+import { useSession } from "next-auth/react";
+import Link from "next/link";
+import {
+    Lightbulb,
+    User,
+    Ghost,
+    Megaphone,
+    Film,
+    Scissors,
+    Bot,
+    Crop,
+    Edit3,
+    Music,
+    Mic,
+    Sparkles,
+    ArrowRight,
+    Clock,
+    Video
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { useState, useEffect } from "react";
+import HomeHeader from "@/components/HomeHeader";
+
+export default function DashboardHome() {
+    const { data: session } = useSession();
+    const [recentVideos, setRecentVideos] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchRecentVideos = async () => {
+            try {
+                const response = await fetch("/api/videos");
+                if (response.ok) {
+                    const data = await response.json();
+                    setRecentVideos(data.videos?.slice(0, 5) || []);
+                }
+            } catch (error) {
+                console.error("Error fetching videos:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        if (session?.user) {
+            fetchRecentVideos();
+        }
+    }, [session]);
+
+    const HeroTile = ({ title, icon: Icon, description, subOptions, gradient, href, highlight }: any) => (
+        <div className={`relative group overflow-hidden rounded-3xl p-1 ${highlight ? 'ring-2 ring-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.4)]' : ''}`}>
+            <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-20 group-hover:opacity-30 transition-opacity`} />
+            <div className="absolute inset-0 backdrop-blur-3xl" />
+
+            <div className="relative h-full bg-[#130720]/80 backdrop-blur-md rounded-[20px] p-6 flex flex-col justify-between border border-white/5 group-hover:border-purple-500/30 transition-all">
+                <div>
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 bg-gradient-to-br ${gradient}`}>
+                        <Icon className="text-white w-6 h-6" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-white mb-2">{title}</h3>
+                    <p className="text-gray-400 text-sm mb-4 min-h-[40px]">{description}</p>
+                </div>
+
+                {/* Sub-options revealed on hover */}
+                <div className="space-y-2 opacity-80 group-hover:opacity-100 transition-opacity">
+                    {subOptions.map((opt: any, idx: number) => (
+                        <Link key={idx} href={opt.href} className="flex items-center text-sm text-gray-300 hover:text-white hover:translate-x-1 transition-all group/link">
+                            <div className="w-1.5 h-1.5 rounded-full bg-purple-500 mr-2 group-hover/link:bg-white transition-colors" />
+                            {opt.label}
+                        </Link>
+                    ))}
+                </div>
+
+                <Link href={href} className="absolute inset-0 z-0" aria-label={`Go to ${title}`} />
+            </div>
+        </div>
+    );
+
+    return (
+        <div className="min-h-screen bg-[#0a0118] text-white font-sans p-6 md:p-8 space-y-10">
+            <HomeHeader pageName="Dashboard" />
+
+            {/* 🌟 HERO CATEGORIES */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                {/* 1️⃣ Create New */}
+                <HeroTile
+                    title="Create New"
+                    icon={Lightbulb}
+                    description="Start from scratch with AI. Turn ideas into videos instantly."
+                    gradient="from-blue-500 to-cyan-500"
+                    href="/dashboard/create/idea"
+                    subOptions={[
+                        { label: "Video from Idea", href: "/dashboard/create/idea" },
+                        { label: "Talking Head (AI Avatar)", href: "/dashboard/create/talking-head" },
+                        { label: "Faceless Video", href: "/dashboard/create/faceless" },
+                        { label: "Ads / Script-to-Scenes", href: "/dashboard/create/ads" },
+                        { label: "B-Roll Generator", href: "/dashboard/create/b-roll" },
+                    ]}
+                />
+
+                {/* 2️⃣ Repurpose (Highlighted) */}
+                <HeroTile
+                    title="Repurpose"
+                    icon={Scissors}
+                    description="Turn long content into viral shorts. The ultimate growth hack."
+                    gradient="from-purple-600 to-pink-600"
+                    highlight={true}
+                    href="/dashboard/repurpose/clips"
+                    subOptions={[
+                        { label: "Long → Short (AI Clipper)", href: "/dashboard/repurpose/clips" },
+                        { label: "Auto-Caption", href: "/dashboard/repurpose/captions" },
+                        { label: "AI Clips", href: "/dashboard/repurpose/clips" },
+                        { label: "Social Resizing", href: "/dashboard/repurpose/resize" },
+                    ]}
+                />
+
+                {/* 3️⃣ Edit & Enhance */}
+                <HeroTile
+                    title="Edit & Enhance"
+                    icon={Edit3}
+                    description="Polish your content with pro tools and AI enhancements."
+                    gradient="from-emerald-500 to-teal-500"
+                    href="/dashboard/edit"
+                    subOptions={[
+                        { label: "Open Editor", href: "/dashboard/edit" },
+                        { label: "Audio Cleanup", href: "/dashboard/enhance/audio" },
+                        { label: "Add Music", href: "/dashboard/enhance/music" },
+                        { label: "Auto-Caption", href: "/dashboard/repurpose/captions" },
+                    ]}
+                />
+            </div>
+
+            {/* 🎬 Quick Actions */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                    { label: "Create Script", icon: Mic, href: "/dashboard/create/ads" },
+                    { label: "Upload Footage", icon: Film, href: "/dashboard/media" },
+                    { label: "Generate AI Scene", icon: Ghost, href: "/dashboard/create/faceless" },
+                    { label: "Start with Template", icon: Crop, href: "/dashboard/templates" },
+                ].map((action, idx) => (
+                    <Link key={idx} href={action.href}>
+                        <div className="bg-[#1f1035] hover:bg-[#2d1b4e] border border-white/5 rounded-xl p-4 flex items-center justify-center gap-3 transition-colors cursor-pointer group">
+                            <action.icon className="w-5 h-5 text-gray-400 group-hover:text-white" />
+                            <span className="font-medium text-gray-300 group-hover:text-white">{action.label}</span>
+                        </div>
+                    </Link>
+                ))}
+            </div>
+
+            {/* 📁 Recent Projects */}
+            <div className="space-y-4">
+                <h2 className="text-xl font-bold text-gray-200 flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-purple-400" />
+                    Recent Projects
+                </h2>
+
+                {isLoading ? (
+                    <div className="flex gap-4 overflow-x-auto pb-4">
+                        {[1, 2, 3].map(i => <Skeleton key={i} className="min-w-[250px] h-40 rounded-xl bg-[#1f1035]" />)}
+                    </div>
+                ) : recentVideos.length > 0 ? (
+                    <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-purple-900 scrollbar-track-transparent">
+                        {recentVideos.map((video) => (
+                            <Link key={video.id} href={`/dashboard/edit?videoUrl=${encodeURIComponent(video.url)}`} className="min-w-[280px] group">
+                                <div className="bg-[#1f1035] border border-white/5 rounded-xl overflow-hidden hover:border-purple-500/50 transition-all">
+                                    <div className="aspect-video bg-black/50 relative flex items-center justify-center group-hover:bg-black/40">
+                                        <Video className="w-8 h-8 text-gray-600 group-hover:text-white transition-colors" />
+                                        <Badge className="absolute top-2 right-2 bg-black/60 backdrop-blur-md text-xs">{video.status}</Badge>
+                                    </div>
+                                    <div className="p-3">
+                                        <h4 className="font-medium text-white truncate">{video.title || "Untitled Project"}</h4>
+                                        <p className="text-xs text-gray-500 mt-1">{new Date(video.createdAt).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="text-center py-10 bg-[#1f1035]/50 rounded-xl border border-dashed border-gray-700">
+                        <p className="text-gray-400">No recent projects found.</p>
+                    </div>
+                )}
+            </div>
+
+            {/* 📂 Subcategories */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-6 border-t border-white/5">
+
+                {/* AI Creation */}
+                <div className="space-y-4">
+                    <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">AI Creation</h3>
+                    <div className="space-y-2">
+                        <Link href="/dashboard/create/talking-head" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-blue-500/20 rounded-lg"><User className="w-4 h-4 text-blue-400" /></div>
+                                <div>
+                                    <div className="font-medium text-gray-200">Talking Head</div>
+                                    <div className="text-xs text-gray-500">Create AI Avatars</div>
+                                </div>
+                            </div>
+                        </Link>
+                        <Link href="/dashboard/create/faceless" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-purple-500/20 rounded-lg"><Ghost className="w-4 h-4 text-purple-400" /></div>
+                                <div>
+                                    <div className="font-medium text-gray-200">Faceless Creator</div>
+                                    <div className="text-xs text-gray-500">Auto-generate scenes</div>
+                                </div>
+                            </div>
+                        </Link>
+                    </div>
+                </div>
+
+                {/* AI Repurposing */}
+                <div className="space-y-4">
+                    <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">AI Repurposing</h3>
+                    <div className="space-y-2">
+                        <Link href="/dashboard/repurpose/clips" className="block p-3 rounded-lg bg-gradient-to-r from-purple-900/20 to-transparent border border-purple-500/20">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-purple-500 rounded-lg"><Scissors className="w-4 h-4 text-white" /></div>
+                                <div>
+                                    <div className="font-medium text-white">Long → Short</div>
+                                    <div className="text-xs text-purple-300">Viral AI Clips</div>
+                                </div>
+                            </div>
+                        </Link>
+                        <Link href="/dashboard/repurpose/captions" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-pink-500/20 rounded-lg"><Bot className="w-4 h-4 text-pink-400" /></div>
+                                <div>
+                                    <div className="font-medium text-gray-200">Auto Captions</div>
+                                    <div className="text-xs text-gray-500">Add subtitles instantly</div>
+                                </div>
+                            </div>
+                        </Link>
+                    </div>
+                </div>
+
+                {/* Enhancement Tools */}
+                <div className="space-y-4">
+                    <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Enhancement Tools</h3>
+                    <div className="space-y-2">
+                        <Link href="/dashboard/enhance/music" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-emerald-500/20 rounded-lg"><Music className="w-4 h-4 text-emerald-400" /></div>
+                                <div>
+                                    <div className="font-medium text-gray-200">Music & Voice</div>
+                                    <div className="text-xs text-gray-500">Enhance audio</div>
+                                </div>
+                            </div>
+                        </Link>
+                        <Link href="/dashboard/edit" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-yellow-500/20 rounded-lg"><Sparkles className="w-4 h-4 text-yellow-400" /></div>
+                                <div>
+                                    <div className="font-medium text-gray-200">Motion Effects</div>
+                                    <div className="text-xs text-gray-500">Add professionalism</div>
+                                </div>
+                            </div>
+                        </Link>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    );
+}

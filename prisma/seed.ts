@@ -167,20 +167,59 @@ async function main() {
     ]
   )
 
-  console.log('Created plans:', basicPlan.name, advancedPlan.name, expertPlan.name)
+  const lifetimePlan = await upsertPlan(
+    'lifetime',
+    {
+      name: 'Lifetime Admin',
+      description: 'Unlimited access for administrators',
+      monthlyPrice: 0,
+      yearlyPrice: 0,
+      lifetimePrice: 0,
+      isLifetime: true,
+      features: [
+        'Unlimited credits',
+        'Unlimited processing',
+        'All features enabled',
+        'Priority support',
+        'Admin access'
+      ],
+      minutesAllowed: 999999,
+      creditsAllowed: 999999,
+      maxFileSize: 10000,
+      maxConcurrentRequests: 50,
+      storageLimit: 1000,
+      isActive: true,
+    },
+    [
+      { key: 'ai_clip_generation', config: { max_clips_per_month: 99999 } },
+      { key: 'short_to_short', config: { max_edits_per_month: 99999 } },
+      { key: 'faceless_video', config: { max_per_week: 99999 } },
+      { key: 'direct_publishing', enabled: true },
+      { key: 'schedule_publishing', enabled: true },
+      { key: 'analytics_dashboard', enabled: true },
+      { key: 'templates_library', config: { tier: 'premium' } },
+      { key: 'storage_management', config: { storage_gb: 1000, max_file_size_mb: 10000 } },
+      { key: 'social_accounts', config: { max_social_accounts: 100 } },
+      { key: 'auto_broll', enabled: true },
+      { key: 'api_access', enabled: true },
+      { key: 'priority_support', enabled: true },
+    ]
+  )
+
+  console.log('Created plans:', basicPlan.name, advancedPlan.name, expertPlan.name, lifetimePlan.name)
 
   console.log('Creating admin user...')
 
   const hashedPassword = await bcrypt.hash('123456789', 10)
 
-  const existingAdmin = await prisma.user.findUnique({
+  let adminUser = await prisma.user.findUnique({
     where: {
       email: 'admin@admin.com'
     }
   })
 
-  if (!existingAdmin) {
-    await prisma.user.create({
+  if (!adminUser) {
+    adminUser = await prisma.user.create({
       data: {
         name: 'admin',
         email: 'admin@admin.com',
@@ -193,6 +232,54 @@ async function main() {
     console.log('Admin user created successfully')
   } else {
     console.log('Admin user already exists')
+  }
+
+  // Assign Lifetime Subscription to Admin
+  const existingSub = await prisma.subscription.findUnique({
+    where: { userId: adminUser.id }
+  })
+
+  if (!existingSub) {
+    await prisma.subscription.create({
+      data: {
+        userId: adminUser.id,
+        planId: lifetimePlan.id,
+        plan: lifetimePlan.name,
+        status: 'active',
+        startDate: new Date(),
+        minutesAllowed: lifetimePlan.minutesAllowed,
+        creditsAllowed: lifetimePlan.creditsAllowed || 999999,
+        stripeCustomerId: 'admin_cust_id', // Mock ID
+        stripeSubscriptionId: 'admin_sub_id', // Mock ID
+        stripePriceId: 'price_lifetime',
+        stripeCurrentPeriodEnd: new Date('2099-12-31')
+      }
+    })
+    console.log('Assigned Lifetime Admin subscription to admin user')
+
+    // Update user subscription status
+    await prisma.user.update({
+      where: { id: adminUser.id },
+      data: {
+        isSubscribed: true,
+        credits: 999999
+      }
+    })
+  } else {
+    // Ensure it's pointing to lifetime plan
+    if (existingSub.planId !== lifetimePlan.id) {
+      await prisma.subscription.update({
+        where: { id: existingSub.id },
+        data: {
+          planId: lifetimePlan.id,
+          plan: lifetimePlan.name,
+          status: 'active',
+          minutesAllowed: lifetimePlan.minutesAllowed,
+          creditsAllowed: lifetimePlan.creditsAllowed
+        }
+      })
+      console.log('Updated admin subscription to Lifetime Admin plan')
+    }
   }
 
   console.log('Creating test trial user...')

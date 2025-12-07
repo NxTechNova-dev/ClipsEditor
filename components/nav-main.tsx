@@ -2,6 +2,7 @@
 
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -22,8 +23,10 @@ type NavItem = {
 
 export function NavMain({
   items,
+  label,
 }: {
   items: NavItem[]
+  label?: string
 }) {
   const [featureAccess, setFeatureAccess] = useState<FeatureAccessMap>({});
   const [loading, setLoading] = useState(true);
@@ -66,25 +69,28 @@ export function NavMain({
 
   const visibleItems = items.filter(shouldShowItem);
 
+  if (visibleItems.length === 0) return null;
+
   return (
     <SidebarGroup>
+      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarMenu>
         {visibleItems.map((item) => {
           const enabled = isItemEnabled(item);
-          
+
           return (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton asChild>
-                <a 
+                <a
                   href={enabled ? item.url : "#"}
                   className={cn(
                     "flex items-center gap-3 px-4 py-3 rounded-md transition-colors relative",
                     !enabled && "opacity-50 cursor-not-allowed",
                     item.isActive && enabled
-                      ? "bg-purple-100 text-purple-600" 
+                      ? "bg-purple-100 text-purple-600"
                       : enabled
-                      ? "hover:bg-gray-100 dark:hover:bg-gray-700"
-                      : "hover:bg-gray-50"
+                        ? "hover:bg-gray-100 dark:hover:bg-gray-700"
+                        : "hover:bg-gray-50"
                   )}
                   onClick={(e) => !enabled && e.preventDefault()}
                 >

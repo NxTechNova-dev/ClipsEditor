@@ -13,6 +13,7 @@ import { Upload, Save, Check, AlertCircle, Loader2, EyeIcon, EyeOffIcon } from "
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import BrandingTest from "@/components/branding-test";
 import { toast } from "@/hooks/use-toast";
+import { AiSettings } from "./components/AiSettings";
 
 // Define a type for branding settings
 type BrandingSettings = {
@@ -1455,7 +1456,12 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* AI Settings */}
+        <TabsContent value="ai">
+          <AiSettings />
+        </TabsContent>
       </Tabs>
     </div>
   );
-} 
+}

@@ -69,25 +69,25 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="flex justify-center items-center w-full py-[1.7rem] mt-4 md:mt-2 sm:mt-4">
+    <nav className="flex justify-center items-center w-full py-[1.7rem] mt-4 md:mt-2 sm:mt-4 relative z-50">
       <div className="flex items-center justify-between w-[22rem] sm:w-[30rem] md:w-[56rem] max-w-[56rem] px-1 py-1 rounded-full bg-white shadow-lg">
         {/* Logo */}
         <Link href={"/"} className="flex items-center gap-2 pl-4">
-          <Image 
-            src={branding.logoUrl || "/editurLogo.png"} 
-            alt={branding.siteName} 
-            className="text-white" 
-            width={130} 
-            height={40} 
+          <Image
+            src={branding.logoUrl || "/editurLogo.png"}
+            alt={branding.siteName}
+            className="text-white"
+            width={130}
+            height={40}
           />
           {/* <h1 className="text-white text-lg font-semibold">{branding.siteName}</h1> */}
         </Link>
 
         {/* Nav Links */}
         <ul className="hidden md:flex items-center gap-6 text-black text-sm">
-          <li className="flex items-center gap-1 cursor-pointer hover:bg-gray-100/25 rounded-lg p-2 px-3 font-medium text-base" 
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}>
+          <li className="flex items-center gap-1 cursor-pointer hover:bg-gray-100/25 rounded-lg p-2 px-3 font-medium text-base"
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}>
             Our Product <FaChevronDown size={12} />
           </li>
           <Link href={"/api"} className="cursor-pointer font-medium text-base hover:bg-gray-100/25 rounded-lg p-2 px-3">API</Link>
@@ -105,35 +105,40 @@ const Navbar = () => {
         </div>
 
         {/* ✅ Mobile Menu Toggle */}
-      <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="md:hidden text-black text-2xl pr-4">
-        {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
-      </button>
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="md:hidden text-black text-2xl pr-4">
+          {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
+        </button>
 
-       {/* ✅ Mobile Menu */}
-       {isMobileMenuOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          className="absolute top-24 w-[22rem] sm:w-[30rem] max-w-[30rem] bg-[#1F0936] py-8 flex flex-col items-center rounded-lg shadow-md z-50"
-        >
-          <ul className="flex flex-col items-center gap-6 text-white text-lg">
-            <li className="flex items-center gap-1 cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
-              Our Product <FaChevronDown size={14} />
-            </li>
-            <Link href={"/api"}>API</Link>
-            <Link href={"/pricing"}>Pricing</Link>
-            <Link href={"/guides"}>Guides</Link>
-            <Link href={"/login"}>Log in</Link>
-          </ul>
-          <Link
-            href={"/sign-up"}
-            className="mt-6 bg-gradient-to-r from-yellow to-[#dba00be6] text-black font-bold px-6 py-3 rounded-full shadow-md"
+        {/* ✅ Mobile Menu */}
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed top-0 left-0 w-full h-screen bg-[#010C0A] py-24 flex flex-col items-center z-[100]"
           >
-            Try for free
-          </Link>
-        </motion.div>
-      )}
+            <button onClick={() => setIsMobileMenuOpen(false)} className="absolute top-6 right-6 text-white text-2xl">
+              <FaTimes />
+            </button>
+
+            <ul className="flex flex-col items-center gap-8 text-white text-xl">
+              <li className="flex items-center gap-1 cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
+                Our Product <FaChevronDown size={14} />
+              </li>
+              <Link href={"/api"} onClick={() => setIsMobileMenuOpen(false)}>API</Link>
+              <Link href={"/pricing"} onClick={() => setIsMobileMenuOpen(false)}>Pricing</Link>
+              <Link href={"/guides"} onClick={() => setIsMobileMenuOpen(false)}>Guides</Link>
+              <Link href={"/login"} onClick={() => setIsMobileMenuOpen(false)}>Log in</Link>
+            </ul>
+            <Link
+              href={"/sign-up"}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="mt-8 bg-gradient-to-r from-yellow to-[#dba00be6] text-black font-bold px-8 py-4 rounded-full shadow-md text-lg"
+            >
+              Try for free
+            </Link>
+          </motion.div>
+        )}
 
         {/* Dropdown Menu */}
         {isOpen && (
@@ -149,12 +154,12 @@ const Navbar = () => {
             <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-3 gap-4 border-b-2 border-gray-800/80 pb-2">
               {dropdownList.map((list, index) => (
                 <FeatureItem
-                key={index}
-                icon={list.icon}
-                title={list.title}
-                description={list.description}
-                link={list.link}
-              />
+                  key={index}
+                  icon={list.icon}
+                  title={list.title}
+                  description={list.description}
+                  link={list.link}
+                />
               ))}
 
             </div>

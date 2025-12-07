@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { useState, useEffect } from "react";
+import { Star } from "lucide-react";
 
 const testimonials = [
   {
@@ -74,51 +75,73 @@ const TestimonialsSlider = () => {
   const currentTestimonial = testimonials[currentIndex];
 
   return (
-    <section className="text-white py-20 px-4 sm:px-12 text-center bg-gradient-to-r from-gray-900/50 to-gray-800/50">
-      <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1 }}
-        className="text-3xl sm:text-5xl font-bold mb-16"
-      >
-        <span className="text-white">Real Businesses </span>
-        <span className="bg-white text-purple-600 px-4 py-2 rounded-xl font-bold">Real disruptions</span>
-      </motion.h2>
+    <section className="text-white py-20 px-4 sm:px-12 text-center bg-[#050505] relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
 
-      <div className="max-w-4xl mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8 }}
+        className="relative z-10 mb-16"
+      >
+        <h2 className="text-3xl sm:text-5xl font-bold tracking-tight">
+          <span className="text-white">Real Businesses, </span>
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
+            Real Disruptions
+          </span>
+        </h2>
+        <p className="mt-4 text-gray-400 max-w-2xl mx-auto">
+          Join thousands of creators who are scaling their content production automatically.
+        </p>
+      </motion.div>
+
+      <div className="max-w-4xl mx-auto relative z-10">
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0, x: 50 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -50 }}
-          transition={{ duration: 0.5 }}
-          className="bg-gradient-to-br from-[#8B5CF6]/20 to-[#7C3AED]/20 border border-[#8B5CF6]/30 rounded-3xl p-8 sm:p-12"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          transition={{ duration: 0.4 }}
+          className="bg-gray-900/50 backdrop-blur-sm border border-white/10 rounded-3xl p-8 sm:p-12 shadow-2xl"
         >
           {/* Quote */}
-          <blockquote className="text-xl sm:text-2xl text-gray-200 italic leading-relaxed mb-8">
+          <blockquote className="text-xl sm:text-2xl text-gray-200 font-light leading-relaxed mb-8">
             "{currentTestimonial.quote}"
           </blockquote>
 
           {/* Creator Info */}
           <div className="flex flex-col items-center justify-center">
-            <div className="flex items-center gap-4 mb-4">
+            <div className="flex flex-col items-center gap-4">
               {/* Star Rating */}
-              <div className="flex text-[#8B5CF6] text-lg">
-                ⭐⭐⭐⭐⭐
+              <div className="flex gap-1">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-5 h-5 fill-yellow-500 text-yellow-500" />
+                ))}
               </div>
-              <Image
-                src={currentTestimonial.avatar}
-                width={60}
-                height={60}
-                className="rounded-full border-3 border-[#8B5CF6]"
-                alt={currentTestimonial.name}
-              />
-              <div className="text-left">
-                <h4 className="text-lg font-semibold text-white">
-                  {currentTestimonial.name}
-                </h4>
-                <p className="text-gray-400 text-sm">{currentTestimonial.role}</p>
-                <p className="text-gray-500 text-xs">{currentTestimonial.company}</p>
+
+              <div className="flex items-center gap-4 mt-2">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-purple-600 rounded-full blur-sm opacity-50"></div>
+                  <Image
+                    src={currentTestimonial.avatar}
+                    width={60}
+                    height={60}
+                    className="rounded-full border-2 border-purple-500/50 relative z-10"
+                    alt={currentTestimonial.name}
+                  />
+                </div>
+                <div className="text-left">
+                  <h4 className="text-lg font-semibold text-white">
+                    {currentTestimonial.name}
+                  </h4>
+                  <div className="flex items-center gap-2 text-sm text-gray-400">
+                    <span>{currentTestimonial.role}</span>
+                    <span className="w-1 h-1 rounded-full bg-gray-600"></span>
+                    <span>{currentTestimonial.company}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -130,38 +153,36 @@ const TestimonialsSlider = () => {
             <button
               key={index}
               onClick={() => setCurrentIndex(index)}
-              className={`w-3 h-3 rounded-full transition-all duration-300 ${index === currentIndex
-                  ? "bg-[#8B5CF6] scale-125"
-                  : "bg-gray-600 hover:bg-gray-500"
+              className={`w-2 h-2 rounded-full transition-all duration-300 ${index === currentIndex
+                ? "w-8 bg-purple-500"
+                : "bg-gray-700 hover:bg-gray-600"
                 }`}
+              aria-label={`Go to testimonial ${index + 1}`}
             />
           ))}
         </div>
 
         {/* Social Proof Numbers */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.5 }}
-          className="mt-16 grid grid-cols-2 sm:grid-cols-4 gap-8"
+        <div
+          className="mt-20 grid grid-cols-2 lg:grid-cols-4 gap-8 border-t border-white/5 pt-12"
         >
           <div className="text-center">
-            <div className="text-3xl font-bold text-[#FFD700]">99.2%</div>
-            <div className="text-gray-400 text-sm">Success Rate</div>
+            <div className="text-3xl font-bold text-white mb-1">99.2%</div>
+            <div className="text-gray-500 text-sm font-medium uppercase tracking-wider">Success Rate</div>
           </div>
           <div className="text-center">
-            <div className="text-3xl font-bold text-[#FFD700]">3.2M+</div>
-            <div className="text-gray-400 text-sm">Total Followers</div>
+            <div className="text-3xl font-bold text-white mb-1">3.2M+</div>
+            <div className="text-gray-500 text-sm font-medium uppercase tracking-wider">Total Followers</div>
           </div>
           <div className="text-center">
-            <div className="text-3xl font-bold text-[#FFD700]">$847K</div>
-            <div className="text-gray-400 text-sm">Avg Monthly Revenue</div>
+            <div className="text-3xl font-bold text-white mb-1">$847K</div>
+            <div className="text-gray-500 text-sm font-medium uppercase tracking-wider">Avg Monthly Revenue</div>
           </div>
           <div className="text-center">
-            <div className="text-3xl font-bold text-[#FFD700]">72hrs</div>
-            <div className="text-gray-400 text-sm">To First Viral</div>
+            <div className="text-3xl font-bold text-white mb-1">72hrs</div>
+            <div className="text-gray-500 text-sm font-medium uppercase tracking-wider">To First Viral</div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

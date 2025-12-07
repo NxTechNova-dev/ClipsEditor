@@ -21,6 +21,8 @@ model User {
   stripeCustomerId       String?
   stripePriceId          String?
   stripeSubscriptionId   String?
+  cartAbandonedAt        DateTime?
+  events                 UserEvent[]
 
   trialCreditsUsed       Int                  @default(0)
   hasRequiredPayment     Boolean              @default(false)
@@ -585,4 +587,116 @@ enum WebhookStatus {
   DELIVERED
   FAILED
   CANCELLED
+}
+
+// --- CMS Models ---
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  company   String
+  quote     String
+  avatarUrl String
+  rating    Int      @default(5)
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([isActive])
+  @@index([order])
+}
+
+model FAQ {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String   @db.Text
+  category  String?  @default("General")
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([category])
+  @@index([order])
+}
+
+model UrgencyBanner {
+  id        String   @id @default(cuid())
+  title     String   // Internal name
+  text      String   // Display text
+  link      String?  // CTA link
+  btnText   String?  // CTA button text
+  isActive  Boolean  @default(false)
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+// --- AI & System Models ---
+
+model AiProvider {
+  id          String   @id @default(cuid())
+  name        String   // "OpenAI", "Anthropic", "Google", "OpenRouter"
+  slug        String   @unique // "openai", "anthropic"
+  apiKey      String   // Encrypted
+  baseUrl     String?
+  models      Json     // List of available models specific to this provider
+  isActive    Boolean  @default(true)
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Discount {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  type        DiscountType
+  value       Float         // Percentage (0-100) or Fixed Amount
+  validFrom   DateTime?
+  validUntil  DateTime?
+  maxUses     Int?
+  usedCount   Int           @default(0)
+  isActive    Boolean       @default(true)
+  planId      String?       // Specific plan restriction (optional)
+  isPublic    Boolean       @default(false) // If true, shows on pricing page
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([code])
+  @@index([isActive])
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+model AutomationRule {
+  id          String    @id @default(cuid())
+  name        String
+  triggerType String    // "ABANDON_CART", "VISIT_PAGE", "USER_SIGNUP"
+  actionType  String    // "SEND_EMAIL", "OFFER_DISCOUNT"
+  config      Json      // Configuration for trigger/action
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model UserEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType   String   // "VIEW_PRICING", "START_CHECKOUT", "PURCHASE", "ABANDON_RECOVERY_SENT"
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([eventType])
+  @@index([createdAt])
 }

@@ -44,6 +44,11 @@ interface SubscriptionPlan {
   maxConcurrentRequests: number;
   storageLimit: number;
   isActive: boolean;
+  activeDiscount?: {
+    code: string;
+    type: "PERCENTAGE" | "FIXED_AMOUNT";
+    value: number;
+  } | null;
 }
 
 const PricingPage = () => {
@@ -66,15 +71,35 @@ const PricingPage = () => {
         console.error('Error fetching session:', error);
       }
     };
-    
+
     fetchSession();
+  }, []);
+
+  // Function to track events
+  const trackEvent = async (eventType: string, metadata: any = {}) => {
+    try {
+      await fetch("/api/tracking/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventType, metadata })
+      });
+    } catch (e) {
+      // Ignore tracking errors
+      console.error("Tracking error", e);
+    }
+  };
+
+  useEffect(() => {
+    // Track page view
+    trackEvent("VIEW_PRICING");
   }, []);
 
   // Function to handle checkout
   const handleCheckout = async (planId: string) => {
     try {
+      trackEvent("START_CHECKOUT", { planId });
       setRedirectingPlanId(planId);
-      
+
       // Check if user is logged in
       if (!user) {
         // Redirect to login page with redirect URL to dashboard/pricing
@@ -82,7 +107,7 @@ const PricingPage = () => {
         router.push(loginUrl);
         return;
       }
-      
+
       // User is logged in, proceed with checkout
       const response = await fetch('/api/stripe/checkout', {
         method: 'POST',
@@ -117,11 +142,11 @@ const PricingPage = () => {
       try {
         setIsLoading(true);
         const response = await fetch('/api/subscription-plans');
-        
+
         if (!response.ok) {
           throw new Error('Failed to fetch subscription plans');
         }
-        
+
         const data = await response.json();
         // Only show active plans
         // const activePlans = data.subscriptionPlans.filter((plan: SubscriptionPlan) => plan.isActive);
@@ -133,7 +158,7 @@ const PricingPage = () => {
           title: "Error",
           description: "Failed to load subscription plans"
         });
-        
+
       } finally {
         setIsLoading(false);
       }
@@ -179,9 +204,9 @@ const PricingPage = () => {
       <div className='relative items-center z-10'>
         <Navbar />
       </div>
-      
+
       <div className="container relative mx-auto py-16 px-4 text-white">
-        <motion.div 
+        <motion.div
           initial="hidden"
           animate="visible"
           variants={fadeIn}
@@ -189,7 +214,7 @@ const PricingPage = () => {
           className="text-center mb-16"
         >
           <h1 className="text-4xl md:text-5xl font-bold mb-4">{branding.siteName} starts paying for itself from day 1</h1>
-          <motion.p 
+          <motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.2 }}
@@ -197,9 +222,9 @@ const PricingPage = () => {
           >
             Before it earns you more money, {branding.siteName} already pays for itself by saving you time, since you create 10x more content
           </motion.p>
-          
+
           <div className="flex flex-wrap justify-center mt-8 gap-6">
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4, delay: 0.3 }}
@@ -207,7 +232,7 @@ const PricingPage = () => {
             >
               <p className="font-semibold">Helps you earn more $$</p>
             </motion.div>
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4, delay: 0.4 }}
@@ -215,7 +240,7 @@ const PricingPage = () => {
             >
               <p className="font-semibold">You create 10x more content</p>
             </motion.div>
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4, delay: 0.5 }}
@@ -223,7 +248,7 @@ const PricingPage = () => {
             >
               <p className="font-semibold">Saves you time</p>
             </motion.div>
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4, delay: 0.6 }}
@@ -232,8 +257,8 @@ const PricingPage = () => {
               <p className="font-semibold">Makes you more productive</p>
             </motion.div>
           </div>
-          
-          <motion.p 
+
+          <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.7 }}
@@ -241,7 +266,7 @@ const PricingPage = () => {
           >
             trusted by
           </motion.p>
-          <motion.p 
+          <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.8 }}
@@ -250,9 +275,9 @@ const PricingPage = () => {
             1,000+ paying customers
           </motion.p>
         </motion.div>
-        
+
         {/* Billing Toggle */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.4 }}
@@ -261,23 +286,21 @@ const PricingPage = () => {
           <div className="bg-gray-900/50 p-1 rounded-full inline-flex border border-gray-700 gap-1">
             <button
               onClick={() => setBillingCycle('monthly')}
-              className={`px-6 py-2 rounded-full text-sm font-medium transition ${
-                billingCycle === 'monthly' ? 'bg-purple-600 text-white shadow-md' : 'text-gray-300'
-              }`}
+              className={`px-6 py-2 rounded-full text-sm font-medium transition ${billingCycle === 'monthly' ? 'bg-purple-600 text-white shadow-md' : 'text-gray-300'
+                }`}
             >
               Monthly
             </button>
             <button
               onClick={() => setBillingCycle('yearly')}
-              className={`px-6 py-2 rounded-full text-sm font-medium transition ${
-                billingCycle === 'yearly' ? 'bg-purple-600 text-white shadow-md' : 'text-gray-300'
-              }`}
+              className={`px-6 py-2 rounded-full text-sm font-medium transition ${billingCycle === 'yearly' ? 'bg-purple-600 text-white shadow-md' : 'text-gray-300'
+                }`}
             >
               Yearly (-20%)
             </button>
           </div>
         </motion.div>
-        
+
         {/* Loading state */}
         {isLoading ? (
           <div className="flex justify-center items-center py-20">
@@ -298,16 +321,49 @@ const PricingPage = () => {
                 <div className="p-8">
                   <h3 className="text-3xl font-bold mb-2 text-white">{plan.name}</h3>
                   <p className="text-gray-400 h-12">{plan.description}</p>
-                  
+
                   <div className="mt-6 mb-8">
                     <p className="text-sm text-gray-400">Starting from</p>
-                    <div className="flex items-baseline">
-                      <span className="text-4xl font-bold text-white">${billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice}</span>
-                      <span className="text-gray-400 ml-2">/ {billingCycle === 'monthly' ? 'month' : 'year'}</span>
+                    <div className="flex flex-col">
+                      {plan.activeDiscount ? (
+                        <>
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-lg text-gray-500 line-through decoration-red-500">
+                              ${billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice}
+                            </span>
+                            <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full border border-green-500/30">
+                              {plan.activeDiscount.type === "PERCENTAGE" ? `${plan.activeDiscount.value}% OFF` : `-$${plan.activeDiscount.value}`}
+                            </span>
+                          </div>
+                          <div className="flex items-baseline">
+                            <span className="text-4xl font-bold text-white">
+                              ${(() => {
+                                const originalPrice = billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice;
+                                let finalPrice = originalPrice;
+                                if (plan.activeDiscount.type === "PERCENTAGE") {
+                                  finalPrice = originalPrice * (1 - plan.activeDiscount.value / 100);
+                                } else {
+                                  finalPrice = Math.max(0, originalPrice - plan.activeDiscount.value);
+                                }
+                                return finalPrice.toFixed(2);
+                              })()}
+                            </span>
+                            <span className="text-gray-400 ml-2">/ {billingCycle === 'monthly' ? 'month' : 'year'}</span>
+                          </div>
+                          <p className="text-xs text-green-400 mt-1">
+                            Special Offer! Code: <span className="font-mono bg-white/10 px-1 rounded">{plan.activeDiscount.code}</span> applied
+                          </p>
+                        </>
+                      ) : (
+                        <div className="flex items-baseline">
+                          <span className="text-4xl font-bold text-white">${billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice}</span>
+                          <span className="text-gray-400 ml-2">/ {billingCycle === 'monthly' ? 'month' : 'year'}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  
-                  <button 
+
+                  <button
                     onClick={(e) => {
                       e.preventDefault();
                       handleCheckout(plan.id);
@@ -317,7 +373,7 @@ const PricingPage = () => {
                   >
                     {redirectingPlanId === plan.id ? 'Redirecting...' : 'Get Started'}
                   </button>
-                  
+
                   <div className="mt-8 space-y-4">
                     <p className="text-sm font-medium text-gray-300">Plan includes:</p>
                     <ul className="space-y-3">
@@ -329,7 +385,7 @@ const PricingPage = () => {
                       ))}
                     </ul>
                   </div>
-                  
+
                   <div className="mt-6 pt-6 border-t border-gray-700">
                     <div className="flex justify-between text-sm mb-2">
                       <span className="text-gray-400">Video length</span>
@@ -349,7 +405,7 @@ const PricingPage = () => {
             ))}
           </div>
         )}
-        
+
         {/* Competitor Comparison */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -358,7 +414,7 @@ const PricingPage = () => {
           className="mt-24 mb-16"
         >
           <h2 className="text-3xl font-bold text-center mb-12">How we compare to others</h2>
-          
+
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px]">
               <thead>
@@ -377,38 +433,38 @@ const PricingPage = () => {
                   <tr key={i} className="border-b border-gray-800">
                     <td className="py-4 px-4 text-left text-gray-300">{row.feature}</td>
                     <td className="py-4 px-4 text-center bg-purple-600/10">
-                      {row.ourProduct ? 
-                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> : 
+                      {row.ourProduct ?
+                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> :
                         <X className="h-5 w-5 text-gray-600 mx-auto" />
                       }
                     </td>
                     <td className="py-4 px-4 text-center">
-                      {row.opusClip ? 
-                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> : 
+                      {row.opusClip ?
+                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> :
                         <X className="h-5 w-5 text-gray-600 mx-auto" />
                       }
                     </td>
                     <td className="py-4 px-4 text-center">
-                      {row.submagic ? 
-                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> : 
+                      {row.submagic ?
+                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> :
                         <X className="h-5 w-5 text-gray-600 mx-auto" />
                       }
                     </td>
                     <td className="py-4 px-4 text-center">
-                      {row.klapApp ? 
-                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> : 
+                      {row.klapApp ?
+                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> :
                         <X className="h-5 w-5 text-gray-600 mx-auto" />
                       }
                     </td>
                     <td className="py-4 px-4 text-center">
-                      {row.autoShorts ? 
-                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> : 
+                      {row.autoShorts ?
+                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> :
                         <X className="h-5 w-5 text-gray-600 mx-auto" />
                       }
                     </td>
                     <td className="py-4 px-4 text-center">
-                      {row.invideo ? 
-                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> : 
+                      {row.invideo ?
+                        <CheckCircle className="h-5 w-5 text-green-400 mx-auto" /> :
                         <X className="h-5 w-5 text-gray-600 mx-auto" />
                       }
                     </td>
@@ -418,7 +474,7 @@ const PricingPage = () => {
             </table>
           </div>
         </motion.div>
-        
+
         {/* FAQ Section */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -427,30 +483,30 @@ const PricingPage = () => {
           className="max-w-4xl mx-auto mb-24"
         >
           <h2 className="text-3xl font-bold text-center mb-12">Frequently Asked Questions</h2>
-          
+
           <div className="space-y-8">
             <div className="bg-gray-900/30 p-6 rounded-xl border border-gray-700">
               <h3 className="text-xl font-semibold mb-3">Can I cancel my subscription anytime?</h3>
               <p className="text-gray-300">Yes, you can cancel your subscription at any time. If you cancel, you'll still have access to the features until the end of your billing period.</p>
             </div>
-            
+
             <div className="bg-gray-900/30 p-6 rounded-xl border border-gray-700">
               <h3 className="text-xl font-semibold mb-3">Do you offer a free trial?</h3>
               <p className="text-gray-300">Yes, you can try the basic features for free. We offer a limited number of shorts creation per month on the free plan.</p>
             </div>
-            
+
             <div className="bg-gray-900/30 p-6 rounded-xl border border-gray-700">
               <h3 className="text-xl font-semibold mb-3">Can I change my plan later?</h3>
               <p className="text-gray-300">Absolutely! You can upgrade or downgrade your plan at any time. When you upgrade, you'll be charged the prorated amount for the remainder of your billing cycle.</p>
             </div>
-            
+
             <div className="bg-gray-900/30 p-6 rounded-xl border border-gray-700">
               <h3 className="text-xl font-semibold mb-3">What payment methods do you accept?</h3>
               <p className="text-gray-300">We accept all major credit cards including Visa, Mastercard, and American Express. We also support PayPal for payments.</p>
             </div>
           </div>
         </motion.div>
-        
+
         {/* CTA Section */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
@@ -462,15 +518,15 @@ const PricingPage = () => {
           <p className="text-xl text-gray-300 mb-8 max-w-3xl mx-auto">
             Join thousands of content creators who are saving time and creating more engaging content
           </p>
-          <Link 
-            href="/auth/sign-up" 
+          <Link
+            href="/auth/sign-up"
             className="inline-block bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-8 rounded-lg text-lg transition-colors"
           >
             Get Started Today
           </Link>
         </motion.div>
       </div>
-      
+
       <Footer />
     </div>
   );

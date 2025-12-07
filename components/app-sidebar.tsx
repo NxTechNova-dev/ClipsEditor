@@ -25,7 +25,19 @@ import {
   Palette,
   User,
   HelpCircle,
-  Database
+  Database,
+  Lightbulb,
+  Ghost,
+  Megaphone,
+  Film,
+  Scissors,
+  Wand2,
+  Music,
+  Mic,
+  Clapperboard,
+  Crop,
+  Layers,
+  Sparkles
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -59,9 +71,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { branding } = useLogoContext()
   const [isAdmin, setIsAdmin] = useState(false)
   const router = useRouter()
-  
+
   const isCollapsed = state === "collapsed"
-  
+
   // Check if user is admin based on session data
   useEffect(() => {
     // Set admin status based on session rather than localStorage
@@ -70,10 +82,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     } else {
       setIsAdmin(false)
     }
-    
+
     // If session status is loading, don't do anything yet
     if (status === 'loading') return
-    
+
     // If not authenticated, redirect to login
     if (status === 'unauthenticated' && !pathname.includes('/login') && !pathname.includes('/sign-up')) {
       router.push('/login')
@@ -93,6 +105,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       name: branding.siteName,
       link: "/dashboard/home"
     },
+    // 1. Dashboard Main
     navMain: [
       {
         title: "Home",
@@ -102,6 +115,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         key: "home",
       },
       {
+        title: "Media Library",
+        url: "/dashboard/media",
+        icon: FolderOpen,
+        isActive: pathname === "/dashboard/media",
+        key: "media-library",
+      },
+      {
         title: "My Videos",
         url: "/dashboard/videos",
         icon: Video,
@@ -109,60 +129,101 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         key: "my-videos",
         featureKey: FeatureKey.ai_clip_generation,
       },
+    ],
+    // 2. Create New
+    createNew: [
+      {
+        title: "Video from Idea",
+        url: "/dashboard/create/idea",
+        icon: Lightbulb,
+        isActive: pathname === "/dashboard/create/idea",
+        key: "create-idea",
+      },
+      {
+        title: "Talking Head (AI)",
+        url: "/dashboard/create/talking-head",
+        icon: User,
+        isActive: pathname === "/dashboard/create/talking-head",
+        key: "create-talking-head",
+      },
+      {
+        title: "Faceless Video",
+        url: "/dashboard/create/faceless",
+        icon: Ghost,
+        isActive: pathname === "/dashboard/create/faceless",
+        key: "create-faceless",
+      },
+      {
+        title: "Ads / Scripts",
+        url: "/dashboard/create/ads",
+        icon: Megaphone,
+        isActive: pathname === "/dashboard/create/ads",
+        key: "create-ads",
+      },
+      {
+        title: "B-Roll Generator",
+        url: "/dashboard/create/b-roll",
+        icon: Film,
+        isActive: pathname === "/dashboard/create/b-roll",
+        key: "create-broll",
+      },
+    ],
+    // 3. Repurpose
+    repurpose: [
+      {
+        title: "Long → Short",
+        url: "/dashboard/repurpose/clips",
+        icon: Scissors,
+        isActive: pathname === "/dashboard/repurpose/clips",
+        key: "repurpose-clips",
+      },
+      {
+        title: "Auto-Caption",
+        url: "/dashboard/repurpose/captions",
+        icon: Bot,
+        isActive: pathname === "/dashboard/repurpose/captions",
+        key: "repurpose-captions",
+      },
+      {
+        title: "Social Resizing",
+        url: "/dashboard/repurpose/resize",
+        icon: Crop,
+        isActive: pathname === "/dashboard/repurpose/resize",
+        key: "repurpose-resize",
+      },
+    ],
+    // 4. Edit & Enhance
+    editEnhance: [
       {
         title: "Editor",
         url: "/dashboard/edit",
         icon: Edit3,
         isActive: pathname.startsWith("/dashboard/edit"),
         key: "editor",
-        featureKey: FeatureKey.ai_clip_generation,
       },
       {
-        title: "Faceless Video",
-        url: "/dashboard/home?feature=faceless",
-        icon: MdAutoFixNormal,
-        isActive: pathname === "/dashboard/home",
-        key: "faceless-video",
-        featureKey: FeatureKey.faceless_video,
+        title: "Add Music",
+        url: "/dashboard/enhance/music",
+        icon: Music,
+        isActive: pathname === "/dashboard/enhance/music",
+        key: "enhance-music",
       },
       {
-        title: "API",
-        url: ROUTES.API_DASHBOARD,
-        icon: Code2,
-        isActive: pathname === ROUTES.API_DASHBOARD,
-        key: "api",
-        featureKey: FeatureKey.api_access,
+        title: "Audio Cleanup",
+        url: "/dashboard/enhance/audio",
+        icon: Mic,
+        isActive: pathname === "/dashboard/enhance/audio",
+        key: "enhance-audio",
       },
+    ],
+    // 5. Data / Utils
+    utils: [
       {
-        title: "Publish & Schedule",
-        url: "/dashboard/schedule",
-        icon: GrSchedule,
-        isActive: pathname === "/dashboard/schedule",
-        key: "publish-schedule",
-        featureKey: FeatureKey.direct_publishing,
-      },
-      {
-        title: "Social Accounts",
-        url: "/dashboard/social-accounts",
-        icon: Share2,
-        isActive: pathname === "/dashboard/social-accounts",
-        key: "social-accounts",
-        featureKey: FeatureKey.social_accounts,
-      },
-      {
-        title: "Social Dashboard",
-        url: "/dashboard/social-dashboard",
-        icon: BarChart,
-        isActive: pathname === "/dashboard/social-dashboard",
-        key: "social-dashboard",
-        featureKey: FeatureKey.analytics_dashboard,
-      },
-      {
-        title: "Credits & Add-ons",
-        url: "/dashboard/credits",
-        icon: DollarSign,
-        isActive: pathname === "/dashboard/credits",
-        key: "credits",
+        title: "Templates",
+        url: "/dashboard/templates",
+        icon: Palette,
+        isActive: pathname === "/dashboard/templates",
+        key: "templates",
       },
       {
         title: "Analytics",
@@ -170,22 +231,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: BarChart3,
         isActive: pathname === "/dashboard/analytics",
         key: "analytics",
-        featureKey: FeatureKey.analytics_dashboard,
-      },
-      {
-        title: "Templates",
-        url: "/dashboard/templates",
-        icon: Palette,
-        isActive: pathname === "/dashboard/templates",
-        key: "templates",
-        featureKey: FeatureKey.templates_library,
-      },
-      {
-        title: "Account",
-        url: `/dashboard/account/${session?.user?.id || 'user-1'}`,
-        icon: User,
-        isActive: pathname.startsWith("/dashboard/account"),
-        key: "account",
       },
       {
         title: "Storage",
@@ -193,40 +238,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         icon: Database,
         isActive: pathname === "/dashboard/storage",
         key: "storage",
-        featureKey: FeatureKey.storage_management,
       },
-      {
-        title: "Help",
-        url: "/dashboard/help",
-        icon: HelpCircle,
-        isActive: pathname === "/dashboard/help",
-        key: "help",
-      },
-      {
-        title: "Subscription",
-        url: "/dashboard/pricing",
-        icon: DollarSign,
-        isActive: pathname === "/dashboard/pricing",
-        key: "subscription",
-      },
-    ],
-    projects: [
-      {
-        name: "Design Engineering",
-        url: "#",
-        icon: Frame,
-      },
-      {
-        name: "Sales & Marketing",
-        url: "#",
-        icon: PieChart,
-      },
-      {
-        name: "Travel",
-        url: "#",
-        icon: Map,
-      },
-    ],
+    ]
   }
 
   // Weather widget data
@@ -237,21 +250,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }
 
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar collapsible="icon" {...props} className="border-r border-border/50 bg-background">
       <div className="absolute top-5 right-3 hidden sm:block">
         <SidebarTrigger />
       </div>
       <SidebarHeader className="pt-4 pb-2">
         <CompanyLogo teams={data.logo} />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="gap-0">
         <NavMain items={data.navMain} />
+
+        <NavMain label="Create New" items={data.createNew} />
+        <NavMain label="Repurpose" items={data.repurpose} />
+        <NavMain label="Edit & Enhance" items={data.editEnhance} />
+
+        <NavMain label="Library & Data" items={data.utils} />
+
         {/* Admin Dashboard Button - Only visible on mobile for admin users */}
         {isAdmin && (
           <div className="px-4 py-2 sm:hidden">
             <h1 className="pl-1">Admin</h1>
             <Link href="/admin/dashboard" className="flex items-center gap-2 px-3 py-2 rounded-md ">
-              <LayoutDashboard size={20} className="mr-2"/>
+              <LayoutDashboard size={20} className="mr-2" />
               <span>Admin Dashboard</span>
             </Link>
           </div>
@@ -261,8 +281,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter className="flex flex-col gap-4">
         <UserCredits collapsed={isCollapsed} />
         <NavUser user={data?.user} />
-        
-        
+
+
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

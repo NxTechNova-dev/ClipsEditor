@@ -7,6 +7,7 @@ import Navbar from "@/components/edit/Navbar";
 import Timeline from "@/components/edit/Timeline";
 import VideoControls from "@/components/edit/VideoControls";
 import VideoPreview from "@/components/edit/VideoPreview";
+import RightPanel from "@/components/edit/RightPanel";
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, RefObject, Suspense } from "react";
 
@@ -61,7 +62,7 @@ function VideoEditorContent() {
   }, [videoUrl]);
 
   console.log("word timestamps in edit page: ", wordTimestampsUrl);
-  
+
   // Parse word timestamps JSON into the subtitle format needed by the UI
   const parseWordTimestamps = (data: any, preset?: CaptionPreset | null): Subtitle[] => {
     try {
@@ -72,25 +73,25 @@ function VideoEditorContent() {
 
       const subtitles: Subtitle[] = [];
       const wordsPerLine = preset?.wordsPerLine || 4; // Use preset setting or default to 4
-      
+
       // Process each segment
       data.segments.forEach((segment: any) => {
         // Only process if the segment has words array
         if (segment.words && Array.isArray(segment.words)) {
           const words = segment.words;
-          
+
           // Group words into chunks based on wordsPerLine setting
           for (let i = 0; i < words.length; i += wordsPerLine) {
             const wordChunk = words.slice(i, Math.min(i + wordsPerLine, words.length));
             if (wordChunk.length === 0) continue;
-            
+
             // Get start time from first word and end time from last word
             const startTime = wordChunk[0].start;
             const endTime = wordChunk[wordChunk.length - 1].end;
-            
+
             // Create text by joining the words
             const text = wordChunk.map((w: any) => w.word).join(' ');
-            
+
             // Add to subtitles array
             subtitles.push({
               startTime,
@@ -107,10 +108,10 @@ function VideoEditorContent() {
           });
         }
       });
-      
+
       // Sort subtitles by start time
       subtitles.sort((a, b) => a.startTime - b.startTime);
-      
+
       return subtitles;
     } catch (error) {
       console.error("Error parsing word timestamps:", error);
@@ -125,20 +126,20 @@ function VideoEditorContent() {
         console.log("No wordTimestampsUrl provided");
         return;
       }
-      
+
       try {
         const decodedUrl = decodeURIComponent(wordTimestampsUrl);
         console.log("Attempting to fetch word timestamps from:", decodedUrl);
-        
+
         const response = await fetch(decodedUrl);
         console.log("Word timestamps response status:", response.status);
-        
+
         const jsonData = await response.json();
         console.log("Received word timestamps data:", jsonData);
-        
+
         // Store the original word timestamps data
         setWordTimestampsData(jsonData);
-        
+
         // Parse word timestamps to the subtitle format using the selected preset
         const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
         console.log("Parsed subtitles from word timestamps:", parsedSubtitles);
@@ -147,24 +148,24 @@ function VideoEditorContent() {
         console.error("Error loading word timestamps:", error);
       }
     };
-    
+
     loadWordTimestamps();
   }, [wordTimestampsUrl, selectedPreset]);
 
   // Handle editing of subtitle text
   const handleSubtitleEdit = (index: number, newText: string) => {
     if (!wordTimestampsData || !subtitles[index]) return;
-    
+
     console.log(`Editing subtitle ${index} from "${subtitles[index].text}" to "${newText}"`);
-    
+
     // Create a deep copy of the data to avoid mutating state directly
     const updatedData = JSON.parse(JSON.stringify(wordTimestampsData));
-    
+
     // Find the matching segment and words in the JSON structure
     const subtitle = subtitles[index];
     const startTime = subtitle.startTime;
     const endTime = subtitle.endTime;
-    
+
     // Update the text in the wordTimestampsData
     for (const segment of updatedData.segments) {
       // Find words within this time range
@@ -172,20 +173,20 @@ function VideoEditorContent() {
         const wordsInRange = segment.words.filter(
           (word: any) => word.start >= startTime && word.end <= endTime
         );
-        
+
         if (wordsInRange.length > 0) {
           console.log(`Found ${wordsInRange.length} words to update in segment`);
-          
+
           // If this segment contains words in our subtitle range
           const words = newText.split(' ');
           const wordCount = Math.min(wordsInRange.length, words.length);
-          
+
           // Update words that match our range
           for (let i = 0; i < wordCount; i++) {
             console.log(`Updating word ${i} from "${wordsInRange[i].word}" to "${words[i]}"`);
             wordsInRange[i].word = words[i];
           }
-          
+
           // If fewer new words than original words
           if (words.length < wordsInRange.length) {
             // Set remaining words to empty
@@ -196,11 +197,11 @@ function VideoEditorContent() {
         }
       }
     }
-    
+
     // Update the wordTimestampsData state
     console.log("Setting updated word timestamps data", updatedData);
     setWordTimestampsData(updatedData);
-    
+
     // Also update the subtitles array to reflect changes immediately in the UI
     const updatedSubtitles = [...subtitles];
     updatedSubtitles[index] = {
@@ -214,7 +215,7 @@ function VideoEditorContent() {
   const handlePresetChange = (preset: CaptionPreset) => {
     console.log("Preset changed:", preset);
     setSelectedPreset(preset);
-    
+
     // If we have word timestamps data, reparse it with the new preset
     if (wordTimestampsData) {
       // Reparse with the new preset's wordsPerLine setting
@@ -229,9 +230,9 @@ function VideoEditorContent() {
   };
 
   return (
-    <div className="bg-slate50 h-screen flex flex-col">
-      <Navbar 
-        selectedTool={selectedTool} 
+    <div className="bg-slate50 h-screen flex flex-col overflow-hidden">
+      <Navbar
+        selectedTool={selectedTool}
         setSelectedTool={setSelectedTool}
         videoTitle={videoName || "Untitled Video"}
         videoSrc={videoSrc}
@@ -240,43 +241,56 @@ function VideoEditorContent() {
         wordTimestampsData={wordTimestampsData}
       />
 
-      <div className="flex h-[calc(100vh-4rem)]">
-        {/* Sidebar */}
-        <div className="w-1/3 p-4 bg-bgWhite border-r shadow-md overflow-y-auto">
-          {selectedTool === "crop" && <CropSection />}
-          {selectedTool === "caption" && (
-            <CaptionSection 
-              subtitles={subtitles} 
-              onSubtitleEdit={handleSubtitleEdit}
-            />
-          )}
-          {selectedTool === "style" && <EditSection onPresetChange={handlePresetChange} />}
-          {selectedTool === "translate" && <AutoTranslateSection />}
+      {/* Main Workspace (Middle Section) */}
+      <div className="flex flex-1 overflow-hidden relative">
+
+        {/* LEFT: Tools Sidebar */}
+        <div className="w-16 md:w-64 bg-bgWhite border-r shadow-sm flex-shrink-0 flex flex-col z-20">
+          {/* Tool selection logic here typically switching components */}
+          <div className="flex-1 overflow-y-auto p-2 md:p-4">
+            {selectedTool === "crop" && <CropSection />}
+            {selectedTool === "caption" && (
+              <CaptionSection
+                subtitles={subtitles}
+                onSubtitleEdit={handleSubtitleEdit}
+              />
+            )}
+            {selectedTool === "style" && <EditSection onPresetChange={handlePresetChange} />}
+            {selectedTool === "translate" && <AutoTranslateSection />}
+          </div>
         </div>
 
-        {/* Right side content */}
-        <div className="w-2/3 flex flex-col">
-          {/* Video Preview */}
-          <div className="flex-grow">
-            <VideoPreview 
-              videoUrl={videoSrc}
-              selectedPreset={selectedPreset || PRESET_OPTIONS.find((p: CaptionPreset) => p.id === 'basic')!}
-              wordTimestampsUrl={wordTimestampsUrl ? decodeURIComponent(wordTimestampsUrl) : undefined}
-              videoRef={videoRef}
-              wordTimestampsData={wordTimestampsData}
-            />
-          </div>
+        {/* CENTER: Preview Area */}
+        <div className="flex-1 bg-gray-900 flex items-center justify-center relative p-8">
+          <VideoPreview
+            videoUrl={videoSrc}
+            selectedPreset={selectedPreset || PRESET_OPTIONS.find((p: CaptionPreset) => p.id === 'basic')!}
+            wordTimestampsUrl={wordTimestampsUrl ? decodeURIComponent(wordTimestampsUrl) : undefined}
+            videoRef={videoRef}
+            wordTimestampsData={wordTimestampsData}
+          />
+        </div>
 
-          {/* Video Controls and Timeline */}
-          <div className="">
-            <VideoControls videoRef={videoRef} />
-            <Timeline 
-              videoUrl={videoSrc} 
-              subtitles={subtitles} 
-              onCutVideo={handleCutVideo} 
-              videoRef={videoRef} 
-            />
-          </div>
+        {/* RIGHT: Dynamic Properties Panel */}
+        <div className="w-0 md:w-72 bg-bgWhite border-l shadow-sm flex-shrink-0 z-20 hidden md:block">
+          {/* Logic to determine selected type (video/caption/audio) would go here. Defaulting to caption for now since that's the primary tool. 
+                Ideally need a 'selectedElement' state. */}
+          <RightPanel selectedType={selectedTool === 'caption' ? 'caption' : 'video'} />
+        </div>
+      </div>
+
+      {/* BOTTOM: Timeline */}
+      <div className="h-72 bg-bgWhite border-t z-30 flex-shrink-0 flex flex-col">
+        <div className="flex-none p-2 border-b bg-gray-50">
+          <VideoControls videoRef={videoRef} />
+        </div>
+        <div className="flex-1 overflow-hidden">
+          <Timeline
+            videoUrl={videoSrc}
+            subtitles={subtitles}
+            onCutVideo={handleCutVideo}
+            videoRef={videoRef}
+          />
         </div>
       </div>
     </div>

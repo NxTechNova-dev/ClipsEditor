@@ -1,19 +1,24 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Users, 
-  CreditCard, 
-  Film, 
-  Settings, 
+import {
+  LayoutDashboard,
+  Users,
+  CreditCard,
+  Film,
+  Settings,
   LogOut,
   Home,
   ChevronLeft,
   ChevronRight,
   Menu,
   X,
-  DollarSign
+  DollarSign,
+  Percent,
+  Zap,
+  MessageSquare,
+  HelpCircle,
+  AlertTriangle
 } from "lucide-react";
 import { loginOut } from "@/lib/auth";
 import { useState, useEffect } from "react";
@@ -27,6 +32,15 @@ const sidebarItems = [
   { name: "Subscription Plans", href: "/admin/subscription-plans", icon: CreditCard },
   { name: "Feature Pricing", href: "/admin/feature-pricing", icon: DollarSign },
   { name: "Videos", href: "/admin/content", icon: Film },
+  // Billing
+  { name: "Discounts", href: "/admin/billing/discounts", icon: Percent },
+  // CMS
+  { name: "Testimonials", href: "/admin/cms/testimonials", icon: MessageSquare },
+  { name: "FAQs", href: "/admin/cms/faqs", icon: HelpCircle },
+  { name: "Banners", href: "/admin/cms/urgency-banners", icon: AlertTriangle },
+  // Automations
+  { name: "Automations", href: "/admin/automations", icon: Zap },
+
   { name: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
@@ -61,7 +75,7 @@ export default function AdminLayout({
   const toggleSidebar = () => {
     setCollapsed(!collapsed);
   };
-  
+
   const toggleMobileSidebar = () => {
     setMobileOpen(!mobileOpen);
   };
@@ -82,7 +96,7 @@ export default function AdminLayout({
         setMobileOpen(false);
       }
     };
-    
+
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -98,7 +112,7 @@ export default function AdminLayout({
         if (!response.ok) {
           throw new Error('Failed to fetch branding settings');
         }
-        
+
         const data = await response.json();
         setBrandingSettings({
           siteName: data.siteName || "Editur AI",
@@ -115,14 +129,14 @@ export default function AdminLayout({
         setLoading(false);
       }
     };
-    
+
     fetchBrandingSettings();
   }, []);
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5]">
       {/* Desktop sidebar */}
-      <aside 
+      <aside
         className={`
           ${collapsed ? 'w-16' : 'w-64'} 
           bg-white border-r border-[#e0e0e0] shadow-sm transition-all duration-300 ease-in-out 
@@ -136,13 +150,13 @@ export default function AdminLayout({
           {!collapsed && (
             <div className="flex items-center">
               {brandingSettings.logoUrl ? (
-                <Image 
-                  src="/editurLogo.png" 
-                  width={140} 
-                  height={40} 
-                  alt={brandingSettings.siteName} 
+                <Image
+                  src="/editurLogo.png"
+                  width={140}
+                  height={40}
+                  alt={brandingSettings.siteName}
                   className="object-contain h-8"
-                  onError={() => setBrandingSettings(prev => ({...prev, logoUrl: "/editurLogo.png"}))}
+                  onError={() => setBrandingSettings(prev => ({ ...prev, logoUrl: "/editurLogo.png" }))}
                 />
               ) : (
                 <h2 className="text-xl font-bold" style={{ color: brandingSettings.primaryColor }}>
@@ -151,8 +165,8 @@ export default function AdminLayout({
               )}
             </div>
           )}
-          
-          <button 
+
+          <button
             onClick={toggleSidebar}
             className="p-1 rounded-md hover:bg-[#f5f5f5] text-[#343434]"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -160,26 +174,26 @@ export default function AdminLayout({
             {collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         </div>
-        
-        <SidebarContent 
-          collapsed={collapsed} 
-          pathname={pathname} 
-          brandingSettings={brandingSettings} 
+
+        <SidebarContent
+          collapsed={collapsed}
+          pathname={pathname}
+          brandingSettings={brandingSettings}
           handleLogout={handleLogout}
         />
       </aside>
-      
+
       {/* Mobile Sidebar Overlay */}
       {mobileOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black bg-opacity-50 z-20 lg:hidden"
           onClick={toggleMobileSidebar}
           aria-hidden="true"
         />
       )}
-      
+
       {/* Mobile Sidebar */}
-      <aside 
+      <aside
         className={`
           fixed top-0 left-0 z-30 h-full bg-white w-[280px] shadow-xl transform transition-transform duration-300 ease-in-out lg:hidden
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -188,13 +202,13 @@ export default function AdminLayout({
         <div className="p-4 border-b border-[#e0e0e0] flex justify-between items-center">
           <div className="flex items-center">
             {brandingSettings.logoUrl ? (
-              <Image 
-                src={brandingSettings.logoUrl} 
-                width={140} 
-                height={40} 
-                alt={brandingSettings.siteName} 
+              <Image
+                src={brandingSettings.logoUrl}
+                width={140}
+                height={40}
+                alt={brandingSettings.siteName}
                 className="object-contain h-8"
-                onError={() => setBrandingSettings(prev => ({...prev, logoUrl: "/branding/logo.png"}))}
+                onError={() => setBrandingSettings(prev => ({ ...prev, logoUrl: "/branding/logo.png" }))}
               />
             ) : (
               <h2 className="text-xl font-bold" style={{ color: brandingSettings.primaryColor }}>
@@ -202,8 +216,8 @@ export default function AdminLayout({
               </h2>
             )}
           </div>
-          
-          <button 
+
+          <button
             onClick={toggleMobileSidebar}
             className="p-1 rounded-md hover:bg-[#f5f5f5] text-[#343434]"
             aria-label="Close mobile sidebar"
@@ -211,15 +225,15 @@ export default function AdminLayout({
             <X size={20} />
           </button>
         </div>
-        
-        <SidebarContent 
-          collapsed={false} 
-          pathname={pathname} 
-          brandingSettings={brandingSettings} 
+
+        <SidebarContent
+          collapsed={false}
+          pathname={pathname}
+          brandingSettings={brandingSettings}
           handleLogout={handleLogout}
         />
       </aside>
-      
+
       {/* Mobile Menu Toggle Button */}
       <div className="fixed top-4 left-4 z-20 lg:hidden">
         <button
@@ -230,11 +244,10 @@ export default function AdminLayout({
           <Menu size={20} />
         </button>
       </div>
-      
+
       {/* Main content */}
-      <main className={`transition-all duration-300 ease-in-out flex-1 ${
-        collapsed ? 'lg:ml-16' : 'lg:ml-64'
-      } ml-0 pt-16 lg:pt-0`}>
+      <main className={`transition-all duration-300 ease-in-out flex-1 ${collapsed ? 'lg:ml-16' : 'lg:ml-64'
+        } ml-0 pt-16 lg:pt-0`}>
         <div className="p-4 sm:p-6 max-w-[1400px] mx-auto">
           {children}
         </div>
@@ -260,7 +273,7 @@ function SidebarContent({
       <ul className="space-y-2">
         {/* Home button - takes admin back to regular user home page */}
         <li>
-          <Link 
+          <Link
             href="/dashboard/home"
             className="flex items-center p-2 rounded-lg text-sm text-[#343434] hover:bg-[#f5f5f5]"
             title="Main Home"
@@ -269,25 +282,24 @@ function SidebarContent({
             {!collapsed && <span className="ml-3">Main Home</span>}
           </Link>
         </li>
-        
+
         {/* Divider */}
         <li className="py-2">
           <div className="border-t border-[#e0e0e0]"></div>
         </li>
-        
+
         {sidebarItems.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
-          
+
           return (
             <li key={item.name}>
-              <Link 
+              <Link
                 href={item.href}
-                className={`flex items-center p-2 rounded-lg text-sm ${
-                  isActive 
-                    ? "text-white" 
+                className={`flex items-center p-2 rounded-lg text-sm ${isActive
+                    ? "text-white"
                     : "text-[#343434] hover:bg-[#f5f5f5]"
-                }`}
+                  }`}
                 style={{
                   backgroundColor: isActive ? brandingSettings.primaryColor : 'transparent'
                 }}
@@ -299,7 +311,7 @@ function SidebarContent({
             </li>
           );
         })}
-        
+
         <li>
           <button
             onClick={handleLogout}
