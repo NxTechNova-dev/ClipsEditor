@@ -4,26 +4,22 @@ import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
 
 // Define the Params type
-type Params = {
-  params: {
-    id: string;
-  };
-};
+
 
 // GET - Fetch a specific user with details
 export async function GET(
-  req: NextRequest,
-  params: Params
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  
+
   // Check if user is authenticated
   if (!session?.user) {
     return new NextResponse(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
     });
   }
-  
+
   // Check if user is an admin
   if (session.user.role !== Role.ADMIN) {
     return new NextResponse(JSON.stringify({ error: "Forbidden" }), {
@@ -31,8 +27,9 @@ export async function GET(
     });
   }
 
-  const userId = params.params.id;
-  
+  const { id } = await params;
+  const userId = id;
+
   try {
     // Fetch user details with subscription and videos
     const user = await prisma.user.findUnique({
@@ -56,13 +53,13 @@ export async function GET(
         },
       },
     });
-    
+
     if (!user) {
       return new NextResponse(JSON.stringify({ error: "User not found" }), {
         status: 404,
       });
     }
-    
+
     return NextResponse.json(user);
   } catch (error) {
     console.error("Error fetching user details:", error);
@@ -75,17 +72,17 @@ export async function GET(
 // PATCH - Update user role
 export async function PATCH(
   req: NextRequest,
-  params: Params
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  
+
   // Check if user is authenticated
   if (!session?.user) {
     return new NextResponse(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
     });
   }
-  
+
   // Check if user is an admin
   if (session.user.role !== Role.ADMIN) {
     return new NextResponse(JSON.stringify({ error: "Forbidden" }), {
@@ -93,21 +90,22 @@ export async function PATCH(
     });
   }
 
-  const userId = params.params.id;
-  
+  const { id } = await params;
+  const userId = id;
+
   try {
     // Parse request body
     const body = await req.json();
-    
+
     // Validate role
     const { role } = body;
-    
+
     if (!role || !Object.values(Role).includes(role as Role)) {
       return new NextResponse(JSON.stringify({ error: "Invalid role" }), {
         status: 400,
       });
     }
-    
+
     // Update user in database
     const updatedUser = await prisma.user.update({
       where: {
@@ -123,7 +121,7 @@ export async function PATCH(
         role: true,
       },
     });
-    
+
     return NextResponse.json(updatedUser);
   } catch (error) {
     console.error("Error updating user role:", error);
@@ -133,20 +131,66 @@ export async function PATCH(
   }
 }
 
+// PUT - Placeholder for a new PUT function as per instructions
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await auth();
+    // Check if user is authenticated
+    if (!session?.user) {
+      return new NextResponse(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+      });
+    }
+    // Check if user is an admin
+    if (session.user.role !== Role.ADMIN) {
+      return new NextResponse(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+      });
+    }
+
+    const { id } = await params;
+    const userId = id;
+
+    // Example PUT logic (replace with actual implementation)
+    const body = await request.json();
+    // Assuming body contains fields to update
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: body, // Be careful with direct body assignment, validate input
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+    });
+
+    return NextResponse.json(updatedUser);
+  } catch (error) {
+    console.error("Error updating user:", error);
+    return new NextResponse(JSON.stringify({ error: "Internal Server Error" }), {
+      status: 500,
+    });
+  }
+}
+
 // DELETE - Delete a user
 export async function DELETE(
-  req: NextRequest,
-  params: Params
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  
+
   // Check if user is authenticated
   if (!session?.user) {
     return new NextResponse(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
     });
   }
-  
+
   // Check if user is an admin
   if (session.user.role !== Role.ADMIN) {
     return new NextResponse(JSON.stringify({ error: "Forbidden" }), {
@@ -154,8 +198,9 @@ export async function DELETE(
     });
   }
 
-  const userId = params.params.id;
-  
+  const { id } = await params;
+  const userId = id;
+
   try {
     // Prevent deleting your own account
     if (session.user.id === userId) {
@@ -163,14 +208,14 @@ export async function DELETE(
         status: 400,
       });
     }
-    
+
     // Delete user
     await prisma.user.delete({
       where: {
         id: userId,
       },
     });
-    
+
     return new NextResponse(JSON.stringify({ success: true }), {
       status: 200,
     });

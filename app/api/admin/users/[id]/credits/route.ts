@@ -6,11 +6,11 @@ import { Role } from '@/lib/constants';
 // POST: Add credits to a user
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
-    
+
     // Check if user is authenticated
     if (!session || !session.user) {
       return NextResponse.json(
@@ -27,7 +27,8 @@ export async function POST(
       );
     }
 
-    const userId = params.id;
+    const { id } = await params;
+    const userId = id;
     const body = await request.json();
     const { amount, description } = body;
 

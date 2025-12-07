@@ -5,25 +5,22 @@ import { prisma } from "@/lib/prisma";
 // DELETE request handler
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Get the user session
     const session = await auth();
 
     // Check if user is authenticated
-    if (!session || !session.user) {
-      return NextResponse.json(
-        { error: "Unauthorized access" },
-        { status: 401 }
-      );
+    if (!session?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const clipId = params.id;
-    
+    const { id } = await params;
+
     // Check if clip exists and get its video to verify ownership
     const clip = await prisma.clip.findUnique({
-      where: { id: clipId },
+      where: { id: id },
       include: {
         video: {
           select: {
@@ -50,7 +47,7 @@ export async function DELETE(
 
     // Delete the clip
     await prisma.clip.delete({
-      where: { id: clipId },
+      where: { id },
     });
 
     return NextResponse.json(

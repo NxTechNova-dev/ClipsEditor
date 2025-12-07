@@ -4,23 +4,24 @@ import { prisma } from "@/lib/prisma";
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Get the authenticated user
     const session = await auth();
     if (!session?.user) {
       return NextResponse.json(
-        { error: 'Authentication required' }, 
+        { error: 'Authentication required' },
         { status: 401 }
       );
     }
 
     // Get video ID from params
-    const videoId = params.id;
+    const { id } = await params;
+    const videoId = id;
     if (!videoId) {
       return NextResponse.json(
-        { error: 'Video ID is required' }, 
+        { error: 'Video ID is required' },
         { status: 400 }
       );
     }
@@ -33,7 +34,7 @@ export async function PATCH(
 
     if (!video) {
       return NextResponse.json(
-        { error: 'Video not found' }, 
+        { error: 'Video not found' },
         { status: 404 }
       );
     }
@@ -41,7 +42,7 @@ export async function PATCH(
     // Check if video belongs to the authenticated user
     if (video.userId !== session.user.id) {
       return NextResponse.json(
-        { error: 'You do not have permission to update this video' }, 
+        { error: 'You do not have permission to update this video' },
         { status: 403 }
       );
     }
@@ -54,7 +55,7 @@ export async function PATCH(
 
     if (!status) {
       return NextResponse.json(
-        { error: 'Status is required' }, 
+        { error: 'Status is required' },
         { status: 400 }
       );
     }
@@ -67,16 +68,16 @@ export async function PATCH(
         data: {
           status,
           // Set processedAt if status is 'completed' and it's not already set
-          ...(status === "completed" && !video.processedAt ? { 
-            processedAt: processedAt ? new Date(processedAt) : new Date() 
+          ...(status === "completed" && !video.processedAt ? {
+            processedAt: processedAt ? new Date(processedAt) : new Date()
           } : {}),
           // Update duration if final duration is provided and different
           ...(finalDuration && finalDuration !== video.duration ? {
             duration: finalDuration
           } : {}),
           // Add error message if status is 'failed'
-          ...(status === "failed" && errorMessage ? { 
-            error: errorMessage 
+          ...(status === "failed" && errorMessage ? {
+            error: errorMessage
           } : {})
         }
       });
@@ -87,12 +88,12 @@ export async function PATCH(
         // Get the difference in duration (if any)
         const initialDuration = video.duration;
         const durationDiff = finalDuration - initialDuration;
-        
+
         // Only update if there's a significant difference (more than 1 second)
         if (Math.abs(durationDiff) > 1) {
           // Convert seconds to minutes (rounded up)
           const minutesDiff = Math.ceil(durationDiff / 60);
-          
+
           console.log(`===== UPDATING SUBSCRIPTION MINUTES USED (STATUS UPDATE) =====`);
           console.log(`User ID: ${user.id}`);
           console.log(`Video ID: ${videoId}`);
@@ -100,7 +101,7 @@ export async function PATCH(
           console.log(`Final duration: ${finalDuration} seconds`);
           console.log(`Duration difference: ${durationDiff} seconds`);
           console.log(`Minutes to add/subtract: ${minutesDiff}`);
-          
+
           if (minutesDiff !== 0) {
             // Update subscription record with adjusted minutes
             await tx.subscription.update({
@@ -111,12 +112,12 @@ export async function PATCH(
                 }
               }
             });
-            
+
             console.log(`✅ Updated subscription minutes used with adjustment: ${minutesDiff}`);
           }
         }
       }
-      
+
       return { updatedVideo };
     });
 
@@ -127,9 +128,9 @@ export async function PATCH(
     });
   } catch (error: any) {
     console.error('Error updating video status:', error);
-    
+
     return NextResponse.json(
-      { error: 'Failed to update video status', details: error.message }, 
+      { error: 'Failed to update video status', details: error.message },
       { status: 500 }
     );
   }

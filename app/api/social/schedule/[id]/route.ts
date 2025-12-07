@@ -6,20 +6,20 @@ import { prisma } from "@/lib/prisma";
  * DELETE: Remove a scheduled post by ID
  */
 export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const postId = params.id;
-    
-    if (!postId) {
+    const { id } = await params;
+
+    if (!id) {
       console.error("No post ID provided");
       return NextResponse.json(
         { error: "Post ID is required" },
         { status: 400 }
       );
     }
-    
+
     // Get the user session
     const session = await auth();
 
@@ -31,9 +31,9 @@ export async function DELETE(
         { status: 401 }
       );
     }
-    
+
     console.log(`Attempting to delete scheduled post: ${postId}`);
-    
+
     // Verify the post exists and belongs to the user
     const post = await prisma.scheduledPost.findUnique({
       where: {
@@ -44,7 +44,7 @@ export async function DELETE(
         status: true
       }
     });
-    
+
     if (!post) {
       console.error(`Scheduled post not found: ${postId}`);
       return NextResponse.json(
@@ -52,7 +52,7 @@ export async function DELETE(
         { status: 404 }
       );
     }
-    
+
     if (post.userId !== session.user.id) {
       console.error(`Unauthorized deletion attempt for post: ${postId}`);
       return NextResponse.json(
@@ -60,7 +60,7 @@ export async function DELETE(
         { status: 403 }
       );
     }
-    
+
     // Only allow deletion of scheduled posts, not ones that are already processing, published, or failed
     if (post.status !== 'SCHEDULED') {
       console.error(`Cannot delete post with status ${post.status}: ${postId}`);
@@ -69,21 +69,21 @@ export async function DELETE(
         { status: 400 }
       );
     }
-    
+
     // Delete the post
     await prisma.scheduledPost.delete({
       where: {
         id: postId
       }
     });
-    
+
     console.log(`Successfully deleted scheduled post: ${postId}`);
-    
+
     return NextResponse.json({
       success: true,
       message: "Scheduled post deleted successfully"
     });
-    
+
   } catch (error: any) {
     console.error("Error deleting scheduled post:", error);
     return NextResponse.json(

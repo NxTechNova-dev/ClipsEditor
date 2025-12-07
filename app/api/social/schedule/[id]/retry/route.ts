@@ -12,11 +12,11 @@ import { uploadVideo as uploadToTikTok } from "@/lib/social/api-clients/tiktok";
  */
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const postId = params.id;
-    
+    const { id: postId } = await params;
+
     if (!postId) {
       console.error("No post ID provided");
       return NextResponse.json(
@@ -24,7 +24,7 @@ export async function POST(
         { status: 400 }
       );
     }
-    
+
     // Get the user session
     const session = await auth();
 
@@ -36,9 +36,9 @@ export async function POST(
         { status: 401 }
       );
     }
-    
+
     console.log(`Attempting to retry failed post: ${postId}`);
-    
+
     // Verify the post exists and belongs to the user
     const post = await prisma.scheduledPost.findUnique({
       where: {
@@ -49,7 +49,7 @@ export async function POST(
         video: true
       }
     });
-    
+
     if (!post) {
       console.error(`Post not found: ${postId}`);
       return NextResponse.json(
@@ -57,7 +57,7 @@ export async function POST(
         { status: 404 }
       );
     }
-    
+
     if (post.userId !== session.user.id) {
       console.error(`Unauthorized retry attempt for post: ${postId}`);
       return NextResponse.json(
@@ -65,7 +65,7 @@ export async function POST(
         { status: 403 }
       );
     }
-    
+
     // Only allow retrying failed posts
     if (post.status !== 'FAILED') {
       console.error(`Cannot retry post with status ${post.status}: ${postId}`);
@@ -74,7 +74,7 @@ export async function POST(
         { status: 400 }
       );
     }
-    
+
     // Set post to PROCESSING status
     await prisma.scheduledPost.update({
       where: {
@@ -85,20 +85,20 @@ export async function POST(
         failureReason: null
       }
     });
-    
+
     console.log(`Post ${postId} set to PROCESSING status`);
-    
+
     // Start an asynchronous process to retry the publishing
     // We don't await this so we can return to the client quickly
     retryPublishing(post, session.user.id).catch(error => {
       console.error(`Background publish retry failed for post ${postId}:`, error);
     });
-    
+
     return NextResponse.json({
       success: true,
       message: "Publishing retry initiated"
     });
-    
+
   } catch (error: any) {
     console.error("Error retrying post:", error);
     return NextResponse.json(
@@ -111,19 +111,19 @@ export async function POST(
 async function retryPublishing(post: any, userId: string) {
   try {
     console.log(`Starting background publishing for post ${post.id}`);
-    
+
     // Check if file exists
     const filePath = path.join(process.cwd(), 'public', post.video.filePath.replace(/^\//, ''));
     if (!fs.existsSync(filePath)) {
       throw new Error('Video file not found');
     }
-    
+
     // Prepare variables for publishing result
     let postUrl = '';
     let externalId = '';
     let status: PostStatus = PostStatus.PUBLISHED;
     let failureReason = null;
-    
+
     // Call platform-specific upload function
     try {
       switch (post.socialAccount.platform) {
@@ -139,7 +139,7 @@ async function retryPublishing(post: any, userId: string) {
           postUrl = youtubeResult.url;
           externalId = youtubeResult.id;
           break;
-          
+
         case 'TIKTOK':
           console.log('Retrying TikTok publish...');
           const tiktokResult = await uploadToTikTok(
@@ -152,7 +152,7 @@ async function retryPublishing(post: any, userId: string) {
           postUrl = tiktokResult.url;
           externalId = tiktokResult.id;
           break;
-          
+
         case 'INSTAGRAM':
         case 'FACEBOOK':
         case 'TWITTER':
@@ -161,7 +161,7 @@ async function retryPublishing(post: any, userId: string) {
           postUrl = `https://example.com/${post.socialAccount.platform.toLowerCase()}/post/${Date.now()}`;
           externalId = `sim-${Date.now()}`;
           break;
-          
+
         default:
           throw new Error(`Unsupported platform: ${post.socialAccount.platform}`);
       }
@@ -170,7 +170,7 @@ async function retryPublishing(post: any, userId: string) {
       status = PostStatus.FAILED;
       failureReason = error.message || 'Unknown error during publishing retry';
     }
-    
+
     // Update the post with the result
     await prisma.scheduledPost.update({
       where: {
@@ -182,12 +182,12 @@ async function retryPublishing(post: any, userId: string) {
         postUrl: status === PostStatus.PUBLISHED ? postUrl : undefined,
       }
     });
-    
+
     console.log(`Retry completed for post ${post.id} with status ${status}`);
-    
+
   } catch (error: any) {
     console.error('Error in retryPublishing:', error);
-    
+
     // Update post status to FAILED
     await prisma.scheduledPost.update({
       where: {

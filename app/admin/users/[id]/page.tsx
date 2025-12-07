@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { 
-  Card, 
+import {
+  Card,
   CardContent,
   CardDescription,
   CardFooter,
@@ -96,7 +96,7 @@ export default function UserDetailsPage() {
   const params = useParams();
   const router = useRouter();
   const userId = params.id as string;
-  
+
   const [user, setUser] = useState<UserDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -109,17 +109,17 @@ export default function UserDetailsPage() {
   const [creditAmount, setCreditAmount] = useState<string>("");
   const [creditDescription, setCreditDescription] = useState<string>("");
   const [isAddingCredits, setIsAddingCredits] = useState(false);
-  
+
   useEffect(() => {
     fetchUserDetails();
   }, [userId]);
-  
+
   // Fetch user details
   const fetchUserDetails = async () => {
     setLoading(true);
     try {
       const response = await fetch(`/api/admin/users/${userId}`);
-      
+
       if (!response.ok) {
         if (response.status === 404) {
           throw new Error("User not found");
@@ -127,7 +127,7 @@ export default function UserDetailsPage() {
           throw new Error("Failed to fetch user details");
         }
       }
-      
+
       const data = await response.json();
       setUser(data);
       setNewRole(data.role);
@@ -137,11 +137,11 @@ export default function UserDetailsPage() {
       setLoading(false);
     }
   };
-  
+
   // Update user role
   const updateUserRole = async () => {
     if (!user || newRole === user.role) return;
-    
+
     setIsUpdating(true);
     try {
       const response = await fetch(`/api/admin/users/${userId}`, {
@@ -151,11 +151,11 @@ export default function UserDetailsPage() {
         },
         body: JSON.stringify({ role: newRole }),
       });
-      
+
       if (!response.ok) {
         throw new Error("Failed to update user role");
       }
-      
+
       // Update local user data
       setUser(prev => prev ? { ...prev, role: newRole } : null);
       setIsRoleDialogOpen(false);
@@ -165,22 +165,22 @@ export default function UserDetailsPage() {
       setIsUpdating(false);
     }
   };
-  
+
   // Delete user
   const deleteUser = async () => {
     setIsDeleting(true);
     setDeleteError(null);
-    
+
     try {
       const response = await fetch(`/api/admin/users/${userId}`, {
         method: "DELETE",
       });
-      
+
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error || "Failed to delete user");
       }
-      
+
       // Redirect to users list on success
       router.push("/admin/users");
       router.refresh();
@@ -189,16 +189,16 @@ export default function UserDetailsPage() {
       setIsDeleting(false);
     }
   };
-  
+
   // Add credits to user
   const addCreditsToUser = async () => {
     const amount = parseInt(creditAmount);
-    
+
     if (!amount || amount <= 0) {
       setError("Please enter a valid credit amount");
       return;
     }
-    
+
     setIsAddingCredits(true);
     try {
       const response = await fetch(`/api/admin/users/${userId}/credits`, {
@@ -206,17 +206,17 @@ export default function UserDetailsPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           amount,
           description: creditDescription || `Admin added ${amount} credits`
         }),
       });
-      
+
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error || "Failed to add credits");
       }
-      
+
       // Refresh user data to show new balance
       await fetchUserDetails();
       setIsCreditDialogOpen(false);
@@ -228,44 +228,44 @@ export default function UserDetailsPage() {
       setIsAddingCredits(false);
     }
   };
-  
+
   // Get initials from name
   const getInitials = (name: string | null): string => {
     if (!name) return "U";
-    
+
     const names = name.split(" ");
     if (names.length === 1) return names[0].charAt(0).toUpperCase();
-    
+
     return (names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase();
   };
-  
+
   // Format date
   const formatDate = (dateString: string | null): string => {
     if (!dateString) return "N/A";
     return format(new Date(dateString), "PPP");
   };
-  
+
   // Format time ago
   const timeAgo = (dateString: string): string => {
     const date = new Date(dateString);
     const now = new Date();
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
+
     let interval = seconds / 31536000;
     if (interval > 1) return Math.floor(interval) + " years ago";
-    
+
     interval = seconds / 2592000;
     if (interval > 1) return Math.floor(interval) + " months ago";
-    
+
     interval = seconds / 86400;
     if (interval > 1) return Math.floor(interval) + " days ago";
-    
+
     interval = seconds / 3600;
     if (interval > 1) return Math.floor(interval) + " hours ago";
-    
+
     interval = seconds / 60;
     if (interval > 1) return Math.floor(interval) + " minutes ago";
-    
+
     return Math.floor(seconds) + " seconds ago";
   };
 
@@ -273,13 +273,13 @@ export default function UserDetailsPage() {
   const formatMinutes = (minutes: number): string => {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
-    
+
     if (hours > 0) {
       return `${hours}h ${mins}m`;
     }
     return `${mins}m`;
   };
-  
+
   if (loading) {
     return (
       <div className="container py-10">
@@ -293,7 +293,7 @@ export default function UserDetailsPage() {
           </Button>
           <h1 className="text-3xl font-medium text-gray-800">Loading User Details...</h1>
         </div>
-        
+
         <div className="grid gap-6">
           <Card className="animate-pulse bg-gray-100">
             <CardContent className="h-64" />
@@ -302,7 +302,7 @@ export default function UserDetailsPage() {
       </div>
     );
   }
-  
+
   if (error || !user) {
     return (
       <div className="container py-10">
@@ -316,7 +316,7 @@ export default function UserDetailsPage() {
           </Button>
           <h1 className="text-3xl font-medium text-gray-800">User Not Found</h1>
         </div>
-        
+
         <Card>
           <CardContent className="py-10">
             <div className="flex flex-col items-center justify-center space-y-4">
@@ -331,7 +331,7 @@ export default function UserDetailsPage() {
       </div>
     );
   }
-  
+
   return (
     <div className="container py-10">
       {/* Header with back button */}
@@ -347,7 +347,7 @@ export default function UserDetailsPage() {
         </Button>
         <h1 className="text-3xl font-medium text-gray-800">User Details</h1>
       </div>
-      
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* User Profile Card */}
         <Card className="lg:col-span-2">
@@ -368,7 +368,7 @@ export default function UserDetailsPage() {
                   </CardDescription>
                 </div>
               </div>
-              <Badge 
+              <Badge
                 variant={user.role === Role.ADMIN ? "default" : "outline"}
                 className="text-sm"
               >
@@ -376,7 +376,7 @@ export default function UserDetailsPage() {
               </Badge>
             </div>
           </CardHeader>
-          
+
           <CardContent>
             <div className="space-y-6">
               {/* Basic Info */}
@@ -413,7 +413,7 @@ export default function UserDetailsPage() {
                               This will affect their permissions and access to the system.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
-                          
+
                           <div className="my-4">
                             <Select value={newRole} onValueChange={setNewRole}>
                               <SelectTrigger>
@@ -425,10 +425,10 @@ export default function UserDetailsPage() {
                               </SelectContent>
                             </Select>
                           </div>
-                          
+
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction 
+                            <AlertDialogAction
                               onClick={updateUserRole}
                               disabled={isUpdating || newRole === user.role}
                               className="bg-purple-600 hover:bg-purple-700"
@@ -442,9 +442,9 @@ export default function UserDetailsPage() {
                   </div>
                 </div>
               </div>
-              
+
               <Separator />
-              
+
               {/* Subscription Info */}
               <div>
                 <h3 className="text-lg font-medium mb-3">Subscription Information</h3>
@@ -501,14 +501,14 @@ export default function UserDetailsPage() {
                         </p>
                       </div>
                     </div>
-                    
+
                     {user.subscription.stripeCustomerId && (
                       <div className="space-y-1">
                         <p className="text-sm text-gray-500">Stripe Customer ID</p>
                         <p className="font-mono text-sm">{user.subscription.stripeCustomerId}</p>
                       </div>
                     )}
-                    
+
                     {user.subscription.stripeSubscriptionId && (
                       <div className="space-y-1">
                         <p className="text-sm text-gray-500">Stripe Subscription ID</p>
@@ -519,7 +519,7 @@ export default function UserDetailsPage() {
                 ) : (
                   <div className="bg-gray-50 p-4 rounded-md border border-gray-200">
                     <p className="text-gray-600">This user doesn't have an active subscription.</p>
-                    <Button variant="outline" className="mt-3">
+                    <Button variant="outline" className="mt-3" disabled title="Feature coming soon">
                       Add Subscription
                     </Button>
                   </div>
@@ -527,7 +527,7 @@ export default function UserDetailsPage() {
               </div>
             </div>
           </CardContent>
-          
+
           <CardFooter className="flex justify-between border-t pt-6">
             <Button variant="outline" asChild>
               <Link href={`/admin/users/${userId}/edit`}>
@@ -535,7 +535,7 @@ export default function UserDetailsPage() {
                 Edit User
               </Link>
             </Button>
-            
+
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive">
@@ -546,20 +546,20 @@ export default function UserDetailsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete the user 
+                    This action cannot be undone. This will permanently delete the user
                     account and all associated data.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
-                
+
                 {deleteError && (
                   <div className="bg-red-50 p-3 rounded-md border border-red-200 mb-4">
                     <p className="text-red-600 text-sm">{deleteError}</p>
                   </div>
                 )}
-                
+
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction 
+                  <AlertDialogAction
                     onClick={deleteUser}
                     className="bg-red-600 hover:bg-red-700"
                     disabled={isDeleting}
@@ -571,7 +571,7 @@ export default function UserDetailsPage() {
             </AlertDialog>
           </CardFooter>
         </Card>
-        
+
         {/* Actions and Stats Card */}
         <Card>
           <CardHeader>
@@ -579,11 +579,20 @@ export default function UserDetailsPage() {
             <CardDescription>Manage this user account</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button className="w-full justify-start bg-purple-600 hover:bg-purple-700">
-              <ShieldCheck className="h-4 w-4 mr-2" />
-              Manage Subscription
-            </Button>
-            
+            {user.subscription ? (
+              <Button className="w-full justify-start bg-purple-600 hover:bg-purple-700" asChild>
+                <Link href={`/admin/subscriptions/${user.subscription.id}`}>
+                  <ShieldCheck className="h-4 w-4 mr-2" />
+                  Manage Subscription
+                </Link>
+              </Button>
+            ) : (
+              <Button className="w-full justify-start bg-gray-400 cursor-not-allowed" disabled>
+                <ShieldCheck className="h-4 w-4 mr-2" />
+                No Active Subscription
+              </Button>
+            )}
+
             <Dialog open={isCreditDialogOpen} onOpenChange={setIsCreditDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" className="w-full justify-start">
@@ -598,7 +607,7 @@ export default function UserDetailsPage() {
                     Manually add credits to {user.name}'s account. This will be recorded as a purchase transaction.
                   </DialogDescription>
                 </DialogHeader>
-                
+
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
                     <Label htmlFor="creditAmount">Credit Amount *</Label>
@@ -611,7 +620,7 @@ export default function UserDetailsPage() {
                       placeholder="100"
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="creditDescription">Description (optional)</Label>
                     <Textarea
@@ -623,7 +632,7 @@ export default function UserDetailsPage() {
                     />
                   </div>
                 </div>
-                
+
                 <DialogFooter>
                   <Button
                     variant="outline"
@@ -645,7 +654,7 @@ export default function UserDetailsPage() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            
+
             <Button variant="outline" className="w-full justify-start">
               <MailIcon className="h-4 w-4 mr-2" />
               Send Email
@@ -657,7 +666,7 @@ export default function UserDetailsPage() {
           </CardContent>
         </Card>
       </div>
-      
+
       {/* Videos Section */}
       {user.videos && user.videos.length > 0 && (
         <div className="mt-6">
@@ -698,7 +707,7 @@ export default function UserDetailsPage() {
                           <div className="text-sm text-gray-500">{formatMinutes(video.duration)}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <Badge 
+                          <Badge
                             variant={video.status === "completed" ? "default" : "outline"}
                             className={video.status === "completed" ? "bg-green-100 text-green-800 hover:bg-green-100" : ""}
                           >

@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
-// DELETE request handler
-export async function DELETE(
+// GET request handler
+export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Get the user session
@@ -19,11 +19,11 @@ export async function DELETE(
       );
     }
 
-    const videoId = params.id;
-    
-    // Check if video exists
+    const { id } = await params;
+
+    // Fetch the video
     const video = await prisma.video.findUnique({
-      where: { id: videoId },
+      where: { id: id },
     });
 
     if (!video) {
@@ -36,25 +36,63 @@ export async function DELETE(
     // Check if user owns the video or is an admin
     if (video.userId !== session.user.id && session.user.role !== "ADMIN") {
       return NextResponse.json(
-        { message: "You don't have permission to delete this video" },
+        { message: "You don't have permission to view this video" },
         { status: 403 }
       );
     }
 
-    // Delete the video
-    await prisma.video.delete({
-      where: { id: videoId },
-    });
-
-    return NextResponse.json(
-      { message: "Video deleted successfully" },
-      { status: 200 }
-    );
+    return NextResponse.json(video, { status: 200 });
   } catch (error) {
-    console.error("Error deleting video:", error);
+    console.error("Error fetching video:", error);
     return NextResponse.json(
-      { message: "An error occurred while deleting the video" },
+      { message: "An error occurred while fetching the video" },
       { status: 500 }
     );
   }
+}
+
+// DELETE request handler
+export async function DELETE(
+  request: NextRequest,
+);
+    }
+
+const videoId = params.id;
+
+// Check if video exists
+const video = await prisma.video.findUnique({
+  where: { id: videoId },
+});
+
+if (!video) {
+  return NextResponse.json(
+    { message: "Video not found" },
+    { status: 404 }
+  );
+}
+
+// Check if user owns the video or is an admin
+if (video.userId !== session.user.id && session.user.role !== "ADMIN") {
+  return NextResponse.json(
+    { message: "You don't have permission to delete this video" },
+    { status: 403 }
+  );
+}
+
+// Delete the video
+await prisma.video.delete({
+  where: { id: videoId },
+});
+
+return NextResponse.json(
+  { message: "Video deleted successfully" },
+  { status: 200 }
+);
+  } catch (error) {
+  console.error("Error deleting video:", error);
+  return NextResponse.json(
+    { message: "An error occurred while deleting the video" },
+    { status: 500 }
+  );
+}
 } 

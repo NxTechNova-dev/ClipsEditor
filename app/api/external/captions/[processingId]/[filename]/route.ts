@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { processingId: string; filename: string } }
+  { params }: { params: Promise<{ processingId: string; filename: string }> }
 ) {
   try {
     // Check if user is authenticated
@@ -15,13 +15,13 @@ export async function GET(
       );
     }
 
-    const { processingId, filename } = params;
-    
+    const { processingId, filename } = await params;
+
     // Get external API base URL from environment (fallback to same as frontend)
     const externalApiBaseUrl = process.env.EXTERNAL_API_BASE_URL || process.env.NEXT_PUBLIC_API_ENDPOINT || 'http://localhost:8000';
-    
+
     console.log(`🌐 Using External API Base URL: ${externalApiBaseUrl}`);
-    
+
     if (!externalApiBaseUrl) {
       console.error("❌ External API base URL not configured");
       return NextResponse.json(
@@ -29,13 +29,13 @@ export async function GET(
         { status: 500 }
       );
     }
-    
+
     // URL encode the filename to handle spaces and special characters
     const encodedFilename = encodeURIComponent(filename);
-    
+
     // Construct the external API URL for captions download
     const externalApiUrl = `${externalApiBaseUrl}/api/download/captions/${processingId}/${encodedFilename}.json`;
-    
+
     console.log(`📝 Proxying captions download:`);
     console.log(`  - Original filename: ${filename}`);
     console.log(`  - Encoded filename: ${encodedFilename}`);
@@ -60,7 +60,7 @@ export async function GET(
 
     // Get the captions content
     const captionsData = await response.json();
-    
+
     // Return the captions data with appropriate headers
     return NextResponse.json(captionsData, {
       status: 200,

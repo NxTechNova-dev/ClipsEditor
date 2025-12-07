@@ -8,20 +8,13 @@ const API_ENDPOINT = process.env.NEXT_PUBLIC_API_ENDPOINT || 'https://api.editur
  * This resolves CORS issues by having the server make the request
  */
 export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  // Check if params exists before trying to access id
-  if (!params) {
-    return NextResponse.json(
-      { error: "Missing request parameters" },
-      { status: 400 }
-    );
-  }
-  
+
   // Get the id parameter and validate it
   const { id } = params;
-  
+
   if (!id || typeof id !== 'string') {
     return NextResponse.json(
       { error: "Job ID is required" },

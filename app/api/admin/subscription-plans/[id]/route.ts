@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 // GET - Fetch a specific subscription plan by ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Check authentication
@@ -21,7 +21,7 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = params.id;
+    const { id } = await params;
 
     // Use Prisma model API instead of raw SQL
     const subscriptionPlan = await prisma.subscriptionPlan.findUnique({
@@ -53,7 +53,7 @@ export async function GET(
 // PUT - Update a subscription plan
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Check authentication and authorization
@@ -70,7 +70,7 @@ export async function PUT(
       );
     }
 
-    const id = params.id;
+    const { id } = await params;
     const data = await request.json();
 
     // Sync features to database first
@@ -109,7 +109,7 @@ export async function PUT(
 
     // Prepare update data
     const updateData: any = {};
-    
+
     // Only include fields that were provided in the request
     if (data.name !== undefined) updateData.name = data.name;
     if (data.description !== undefined) updateData.description = data.description;
@@ -143,16 +143,16 @@ export async function PUT(
     if (data.autoCaptions !== undefined) updateData.autoCaptions = data.autoCaptions;
     if (data.premiumTemplates !== undefined) updateData.premiumTemplates = data.premiumTemplates;
     if (data.noWatermark !== undefined) updateData.noWatermark = data.noWatermark;
-    
+
     // Storage and processing fields
     if (data.maxFileSize !== undefined) updateData.maxFileSize = parseInt(data.maxFileSize);
     if (data.storageLimit !== undefined) updateData.storageLimit = parseInt(data.storageLimit);
     if (data.maxConcurrentRequests !== undefined) updateData.maxConcurrentRequests = parseInt(data.maxConcurrentRequests);
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
-    
+
     // Legacy field for backwards compatibility
     if (data.minutesAllowed !== undefined) updateData.minutesAllowed = parseInt(data.minutesAllowed);
-    
+
     await syncFeaturesToDb(prisma);
 
     const updatedPlan = await prisma.$transaction(async (tx) => {
@@ -213,7 +213,7 @@ export async function PUT(
 // DELETE - Delete a subscription plan
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Check authentication and authorization
@@ -230,7 +230,7 @@ export async function DELETE(
       );
     }
 
-    const id = params.id;
+    const { id } = await params;
 
     // Check if the subscription plan has active subscriptions
     const activeSubscriptionsCount = await prisma.subscription.count({

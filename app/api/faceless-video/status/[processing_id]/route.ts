@@ -5,11 +5,11 @@ const API_ENDPOINT = process.env.NEXT_PUBLIC_API_ENDPOINT || 'http://localhost:8
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { processing_id: string } }
+  { params }: { params: Promise<{ processing_id: string }> }
 ) {
   try {
     const session = await auth();
-    
+
     if (!session || !session.user) {
       return NextResponse.json(
         { error: "Unauthorized" },
@@ -17,8 +17,10 @@ export async function GET(
       );
     }
 
+    const { processing_id } = await params;
+
     const response = await fetch(
-      `${API_ENDPOINT}/api/faceless-video/status/${params.processing_id}`
+      `${API_ENDPOINT}/api/faceless-video/status/${processing_id}`
     );
 
     const result = await response.json();
