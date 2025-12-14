@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "echo '==> [BUILD] Starting build process...' && prisma generate && echo '==> [BUILD] Prisma generated, building Next.js...' && next build && echo '==> [BUILD] Build completed successfully'",
-    "start": "prisma migrate deploy && next start",
+    "start": "next start",
     "postinstall": "echo '==> [POSTINSTALL] SKIPPED - Prisma generate moved to build phase for Railway compatibility'",
     "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
   },
