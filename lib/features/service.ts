@@ -69,7 +69,7 @@ export async function getFeatureAccessForUser(userId: string): Promise<FeatureAc
     accessMap.set(key, {
       key,
       enabled: !!planFeature.enabled,
-      config: planFeature.config ?? null,
+      config: (planFeature.config as Record<string, unknown>) ?? null,
     });
   }
 

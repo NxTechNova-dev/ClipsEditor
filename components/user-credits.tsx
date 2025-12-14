@@ -37,8 +37,9 @@ export function UserCredits({ className, collapsed = false }: UserCreditsProps) 
         setCredits({
           totalCredits: 100,
           usedCredits: 25,
-          remainingCredits: 75
-        })
+          remainingCredits: 75,
+          plan: 'pro' // Default fallback
+        } as any)
       }
     } catch (error) {
       console.error('Error fetching credits:', error)
@@ -46,8 +47,9 @@ export function UserCredits({ className, collapsed = false }: UserCreditsProps) 
       setCredits({
         totalCredits: 100,
         usedCredits: 25,
-        remainingCredits: 75
-      })
+        remainingCredits: 75,
+        plan: 'pro'
+      } as any)
     } finally {
       setIsLoading(false)
     }
@@ -69,6 +71,7 @@ export function UserCredits({ className, collapsed = false }: UserCreditsProps) 
   if (!credits) return null
 
   const usagePercentage = credits.totalCredits > 0 ? (credits.usedCredits / credits.totalCredits) * 100 : 0
+  const isEnterprise = (credits as any).plan?.toLowerCase() === 'enterprise';
 
   if (collapsed) {
     return (
@@ -89,26 +92,34 @@ export function UserCredits({ className, collapsed = false }: UserCreditsProps) 
             <CreditCard className="w-4 h-4 text-muted-foreground" />
             <span className="text-sm font-medium">Credits</span>
           </div>
-          <Link href="/dashboard/pricing">
-            <Button variant="ghost" size="sm" className="h-6 px-2">
-              <Plus className="w-3 h-3" />
-            </Button>
-          </Link>
+          {isEnterprise ? (
+            <Link href="mailto:sales@editur.ai">
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs text-blue-400 hover:text-blue-300">
+                Contact Sales
+              </Button>
+            </Link>
+          ) : (
+            <Link href="/dashboard/pricing">
+              <Button variant="ghost" size="sm" className="h-6 px-2">
+                <Plus className="w-3 h-3" />
+              </Button>
+            </Link>
+          )}
         </div>
-        
+
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Remaining</span>
             <span className="font-medium">{credits.remainingCredits}</span>
           </div>
-          
+
           <div className="w-full bg-muted rounded-full h-2">
-            <div 
-              className="bg-primary h-2 rounded-full transition-all duration-300" 
+            <div
+              className="bg-primary h-2 rounded-full transition-all duration-300"
               style={{ width: `${Math.max(100 - usagePercentage, 5)}%` }}
             />
           </div>
-          
+
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>{credits.usedCredits} used</span>
             <span>{credits.totalCredits} total</span>

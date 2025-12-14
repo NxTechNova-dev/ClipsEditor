@@ -25,9 +25,9 @@ const CaptionSection = ({ subtitles, onSubtitleEdit }: CaptionSectionProps) => {
     setLocalSubtitles(subtitles);
   }, [subtitles]);
 
-  console.log("CaptionSection rendered with:", { 
+  console.log("CaptionSection rendered with:", {
     subtitlesCount: subtitles.length,
-    hasEditCallback: !!onSubtitleEdit 
+    hasEditCallback: !!onSubtitleEdit
   });
 
   // Helper function to format time in MM:SS:MS format including milliseconds
@@ -52,7 +52,7 @@ const CaptionSection = ({ subtitles, onSubtitleEdit }: CaptionSectionProps) => {
     } else {
       console.log(`Edited caption ${index} to: ${editingText}`);
       console.warn("onSubtitleEdit function not provided");
-      
+
       // Update local state so UI reflects changes even without parent callback
       const updatedSubtitles = [...localSubtitles];
       if (updatedSubtitles[index]) {
@@ -69,45 +69,56 @@ const CaptionSection = ({ subtitles, onSubtitleEdit }: CaptionSectionProps) => {
   return (
     <div>
       <h2 className="text-xl font-semibold mb-4">Captions</h2>
-      
+
       <div className="space-y-4">
         {localSubtitles.length > 0 ? (
           localSubtitles.map((subtitle, index) => (
-            <Card key={index} className="border rounded-md shadow-sm hover:shadow transition-shadow">
+            <Card key={index} className="border border-white/10 bg-transparent rounded-md hover:bg-white/5 transition-colors">
               <CardContent className="p-4">
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-gray-500">
+                <div className="flex justify-between items-center mb-2">
+                  <p className="text-xs font-mono text-gray-400">
                     {formatTime(subtitle.startTime)} - {formatTime(subtitle.endTime)}
                   </p>
                   {editingIndex !== index && (
                     <Button
-                      variant="outline"
-                      size="sm"
+                      variant="ghost"
+                      size="icon"
                       onClick={() => handleEditStart(index, subtitle.text)}
-                      className="bg-purple-300/30 hover:bg-purple-400/40 text-purple-600 rounded-lg p-2"
+                      className="h-6 w-6 text-gray-400 hover:text-white hover:bg-white/10"
                     >
-                      <Edit2 className="h-4 w-4" />
+                      <Edit2 className="h-3 w-3" />
                     </Button>
                   )}
                 </div>
-                
+
                 {editingIndex === index ? (
-                  <div className="mt-2">
+                  <div className="mt-2 space-y-2">
                     <Input
                       value={editingText}
                       onChange={(e) => setEditingText(e.target.value)}
-                      className="mb-2"
+                      className="bg-black/20 border-white/20 text-white focus:border-purple-500"
+                      autoFocus
                     />
-                    <Button
-                      size="sm"
-                      onClick={() => handleSave(index)}
-                      className="mt-1 bg-purple-500 hover:bg-purple-600 text-white"
-                    >
-                      <Check className="h-4 w-4 mr-1" /> Save
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setEditingIndex(null)}
+                        className="text-gray-400 hover:text-white"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => handleSave(index)}
+                        className="bg-purple-600 hover:bg-purple-700 text-white"
+                      >
+                        <Check className="h-3 w-3 mr-1" /> Save
+                      </Button>
+                    </div>
                   </div>
                 ) : (
-                  <p className="text-lg font-semibold mt-1">{subtitle.text}</p>
+                  <p className="text-sm font-medium text-gray-200 leading-relaxed">{subtitle.text}</p>
                 )}
               </CardContent>
             </Card>

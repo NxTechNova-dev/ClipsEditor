@@ -29,7 +29,11 @@ export function StorageLimitModal({
 
     const handleUpgrade = () => {
         onClose();
-        router.push(redirectTo);
+        if (redirectTo.startsWith('mailto:') || redirectTo.startsWith('http')) {
+            window.location.href = redirectTo;
+        } else {
+            router.push(redirectTo);
+        }
     };
 
     return (

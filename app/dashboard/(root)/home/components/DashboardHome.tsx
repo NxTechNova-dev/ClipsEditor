@@ -87,19 +87,19 @@ export default function DashboardHome() {
             {/* 🌟 HERO CATEGORIES */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                {/* 1️⃣ Create New */}
+                {/* 1️⃣ Generate with AI */}
                 <HeroTile
-                    title="Create New"
-                    icon={Lightbulb}
-                    description="Start from scratch with AI. Turn ideas into videos instantly."
+                    title="Generate with AI"
+                    icon={Sparkles}
+                    description="Turn ideas into full videos with Veo. Start from scratch or use a template."
                     gradient="from-blue-500 to-cyan-500"
-                    href="/dashboard/create/idea"
+                    href="/dashboard/generate"
                     subOptions={[
-                        { label: "Video from Idea", href: "/dashboard/create/idea" },
-                        { label: "Talking Head (AI Avatar)", href: "/dashboard/create/talking-head" },
-                        { label: "Faceless Video", href: "/dashboard/create/faceless" },
-                        { label: "Ads / Script-to-Scenes", href: "/dashboard/create/ads" },
-                        { label: "B-Roll Generator", href: "/dashboard/create/b-roll" },
+                        { label: "Start from Scratch", href: "/dashboard/generate" },
+                        { label: "Talking Head", href: "/dashboard/generate/talking-head" },
+                        { label: "Faceless Video", href: "/dashboard/generate/faceless" },
+                        { label: "Video Ads", href: "/dashboard/generate/video-ad" },
+                        { label: "UGC Style", href: "/dashboard/generate/ugc-ad" },
                     ]}
                 />
 
@@ -174,7 +174,7 @@ export default function DashboardHome() {
                                     </div>
                                     <div className="p-3">
                                         <h4 className="font-medium text-white truncate">{video.title || "Untitled Project"}</h4>
-                                        <p className="text-xs text-gray-500 mt-1">{new Date(video.createdAt).toLocaleDateString()}</p>
+                                        <p className="text-xs text-gray-500 mt-1">{new Date(video.uploadedAt || video.createdAt || Date.now()).toLocaleDateString()}</p>
                                     </div>
                                 </div>
                             </Link>

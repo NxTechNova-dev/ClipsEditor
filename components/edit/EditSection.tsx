@@ -15,6 +15,7 @@ import { generateASS } from '@/utils/subtitleUtils';
 
 // Font options
 const FONT_FAMILIES = [
+  'Inter, sans-serif',
   'Poppins, sans-serif',
   'Roboto, sans-serif',
   'Montserrat, sans-serif',
@@ -44,7 +45,10 @@ const ANIMATION_OPTIONS = [
   { id: 'none', label: 'None' },
   { id: 'highlight', label: 'Highlight' },
   { id: 'fade', label: 'Fade' },
-  { id: 'slide', label: 'Slide' }
+  { id: 'slide', label: 'Slide' },
+  { id: 'pop', label: 'Pop' },
+  { id: 'typewriter', label: 'Typewriter' },
+  { id: 'karaoke', label: 'Karaoke' }
 ];
 
 // Define the CaptionPreset interface
@@ -303,14 +307,14 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
   const [selectedPreset, setSelectedPreset] = useState<CaptionPreset>(() => {
     // If initialPreset is provided, use it
     if (initialPreset) return initialPreset;
-    
+
     // Otherwise look for basic preset
     const defaultPreset = PRESET_OPTIONS.find(p => p.id === 'basic');
-    
+
     // If basic preset is not found, use the first available preset
     return defaultPreset || PRESET_OPTIONS[0];
   });
-  
+
   // For custom preset editing
   const [customPreset, setCustomPreset] = useState<CaptionPreset>({
     ...selectedPreset,
@@ -322,10 +326,10 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
     outlineColor: selectedPreset.outlineColor || '#000000',
     outlineWidth: selectedPreset.outlineWidth || 1
   });
-  
+
   // State for user's saved custom presets
   const [customPresets, setCustomPresets] = useState<CaptionPreset[]>([]);
-  
+
   // State for tracking if we're in edit mode
   const [editMode, setEditMode] = useState(false);
 
@@ -369,12 +373,12 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
   const handlePresetSelect = (presetId: string) => {
     // Find from predefined options
     let preset = PRESET_OPTIONS.find(p => p.id === presetId);
-    
+
     // If not found, check custom presets
     if (!preset) {
       preset = customPresets.find(p => p.id === presetId);
     }
-    
+
     if (preset) {
       setSelectedPreset(preset);
       setCustomPreset({ ...preset, id: 'custom', name: 'Custom' });
@@ -385,12 +389,12 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
 
   // Handle custom preset property changes
   const handleCustomPresetChange = <K extends keyof CaptionPreset>(
-    property: K, 
+    property: K,
     value: CaptionPreset[K]
   ) => {
     const updatedPreset = { ...customPreset, [property]: value };
     setCustomPreset(updatedPreset);
-    
+
     // Auto-apply changes if in edit mode
     if (editMode) {
       onPresetChange(updatedPreset);
@@ -405,7 +409,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
       id: `custom-${timestamp}`,
       name: `Custom ${customPresets.length + 1}`
     };
-    
+
     const updatedCustomPresets = [...customPresets, newCustomPreset];
     setCustomPresets(updatedCustomPresets);
     setSelectedPreset(newCustomPreset);
@@ -428,45 +432,44 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
   };
 
   return (
-    <div className="px-4 py-3 rounded-lg border border-gray-200 max-w-md">
+    <div className="px-4 py-3 rounded-lg border border-white/10 w-full">
       <h3 className="text-xl font-bold mb-4">Caption Styles</h3>
-      
+
       <Tabs defaultValue="presets">
         <TabsList className="grid grid-cols-2 mb-4">
           <TabsTrigger value="presets">Preset Styles</TabsTrigger>
           <TabsTrigger value="custom">Customize</TabsTrigger>
         </TabsList>
-        
+
         {/* Preset Selection Section */}
         <TabsContent value="presets" className="space-y-4">
-          <RadioGroup 
-            value={selectedPreset?.id || ""} 
+          <RadioGroup
+            value={selectedPreset?.id || ""}
             onValueChange={handlePresetSelect}
             className="grid grid-cols-2 gap-2"
           >
             {PRESET_OPTIONS.map((preset) => (
-              <div 
+              <div
                 key={preset.id}
-                className={`border rounded-lg p-2 relative cursor-pointer ${
-                  selectedPreset?.id === preset.id ? 'border-purple-500 bg-purple-50' : 'border-gray-200'
-                }`}
+                className={`border rounded-lg p-2 relative cursor-pointer hover:bg-white/5 transition-colors ${selectedPreset?.id === preset.id ? 'border-purple-500 bg-purple-500/20' : 'border-white/10'
+                  }`}
                 onClick={() => handlePresetSelect(preset.id)}
               >
-                <RadioGroupItem 
-                  value={preset.id} 
-                  id={preset.id} 
-                  className="sr-only" 
+                <RadioGroupItem
+                  value={preset.id}
+                  id={preset.id}
+                  className="sr-only"
                 />
                 <div className="flex flex-col h-full">
-                  <Label 
-                    htmlFor={preset.id} 
+                  <Label
+                    htmlFor={preset.id}
                     className="font-medium cursor-pointer"
                   >
                     {preset.name}
                   </Label>
-                  
+
                   {/* Preset Preview */}
-                  <div 
+                  <div
                     className="h-16 mt-2 rounded flex items-center justify-center text-center p-2"
                     style={{
                       backgroundColor: '#49556c',
@@ -486,20 +489,20 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                       This is <span style={{
                         color: preset.highlightColor,
                         padding: preset.id === 'Highlight-Box' ? '0 4px' : 0,
-                        textShadow: preset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' : 
-                                  preset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
+                        textShadow: preset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
+                          preset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
                         // Apply special scaling for New Amsterdam preset
-                        transform: preset.id === 'new-amsterdam' && preset.highlightScale ? 
-                                  `scale(${preset.highlightScale})` : 'none',
+                        transform: preset.id === 'new-amsterdam' && preset.highlightScale ?
+                          `scale(${preset.highlightScale})` : 'none',
                         display: 'inline-block', // Required for transform to work properly
                         transformOrigin: 'center', // Scale from center
-                        WebkitTextStroke: preset.textOutline ? 
+                        WebkitTextStroke: preset.textOutline ?
                           `${preset.outlineWidth || 1}px ${preset.outlineColor || '#000000'}` : 'inherit'
                       }}>how</span> the subtitles look
                     </span>
                   </div>
                 </div>
-                
+
                 {selectedPreset?.id === preset.id && (
                   <div className="absolute top-2 right-2 text-purple-600">
                     <Check size={16} />
@@ -507,31 +510,30 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 )}
               </div>
             ))}
-            
+
             {/* Show saved custom presets */}
             {customPresets.map((preset) => (
-              <div 
+              <div
                 key={preset.id}
-                className={`border rounded-lg p-2 relative cursor-pointer ${
-                  selectedPreset?.id === preset.id ? 'border-purple-500 bg-purple-50' : 'border-gray-200'
-                }`}
+                className={`border rounded-lg p-2 relative cursor-pointer hover:bg-white/5 transition-colors ${selectedPreset?.id === preset.id ? 'border-purple-500 bg-purple-500/20' : 'border-white/10'
+                  }`}
                 onClick={() => handlePresetSelect(preset.id)}
               >
-                <RadioGroupItem 
-                  value={preset.id} 
-                  id={preset.id} 
-                  className="sr-only" 
+                <RadioGroupItem
+                  value={preset.id}
+                  id={preset.id}
+                  className="sr-only"
                 />
                 <div className="flex flex-col h-full">
-                  <Label 
-                    htmlFor={preset.id} 
+                  <Label
+                    htmlFor={preset.id}
                     className="font-medium cursor-pointer flex justify-between"
                   >
                     <span>{preset.name}</span>
                   </Label>
-                  
+
                   {/* Custom Preset Preview */}
-                  <div 
+                  <div
                     className="h-16 mt-2 rounded flex items-center justify-center text-center p-2"
                     style={{
                       backgroundColor: '#49556c',
@@ -542,7 +544,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                       textShadow: preset.textShadow ? '1px 1px 2px rgba(0,0,0,0.8)' : 'none',
                       position: 'relative',
                       overflow: 'hidden',
-                      WebkitTextStroke: preset.textOutline ? 
+                      WebkitTextStroke: preset.textOutline ?
                         `${preset.outlineWidth || 1}px ${preset.outlineColor || '#000000'}` : 'inherit'
                     }}
                   >
@@ -553,20 +555,20 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                       This is <span style={{
                         color: preset.highlightColor,
                         padding: preset.id === 'Highlight-Box' ? '0 4px' : 0,
-                        textShadow: preset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' : 
-                                  preset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
+                        textShadow: preset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
+                          preset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
                         // Apply special scaling for New Amsterdam preset
-                        transform: preset.id === 'new-amsterdam' && preset.highlightScale ? 
-                                  `scale(${preset.highlightScale})` : 'none',
+                        transform: preset.id === 'new-amsterdam' && preset.highlightScale ?
+                          `scale(${preset.highlightScale})` : 'none',
                         display: 'inline-block', // Required for transform to work properly
                         transformOrigin: 'center', // Scale from center
-                        WebkitTextStroke: preset.textOutline ? 
+                        WebkitTextStroke: preset.textOutline ?
                           `${preset.outlineWidth || 1}px ${preset.outlineColor || '#000000'}` : 'inherit'
                       }}>how</span> the subtitles look
                     </span>
                   </div>
                 </div>
-                
+
                 {selectedPreset?.id === preset.id && (
                   <div className="absolute top-2 right-2 text-purple-600">
                     <Check size={16} />
@@ -576,7 +578,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
             ))}
           </RadioGroup>
         </TabsContent>
-        
+
         {/* Custom Section */}
         <TabsContent value="custom" className="space-y-4">
           <div className="flex justify-between items-center mb-4">
@@ -584,19 +586,19 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
               {editMode ? 'Editing Style' : 'Custom Style'}
             </h4>
             <div className="flex gap-2">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 onClick={toggleEditMode}
-                className="gap-1"
+                className="gap-1 bg-transparent border-white/10 text-gray-200 hover:bg-white/5 hover:text-white"
               >
                 <Edit2 size={16} />
                 {editMode ? 'Editing...' : 'Edit'}
               </Button>
-              
+
               {editMode && (
-                <Button 
-                  variant="default" 
+                <Button
+                  variant="default"
                   size="sm"
                   onClick={saveCustomPreset}
                   className="gap-1"
@@ -607,20 +609,20 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
               )}
             </div>
           </div>
-          
+
           {/* Preview of custom style */}
-          <div 
+          <div
             className="h-16 mb-4 rounded flex items-center justify-center text-center p-2"
             style={{
-              backgroundColor: '#49556c', 
+              backgroundColor: '#49556c',
               color: customPreset.color,
               fontFamily: customPreset.fontFamily,
-              fontSize: `${(customPreset.fontSize / 2) * (customPreset.scale || 1.0)}px`, 
+              fontSize: `${(customPreset.fontSize / 2) * (customPreset.scale || 1.0)}px`,
               fontWeight: customPreset.fontWeight,
               textShadow: customPreset.textShadow ? '1px 1px 2px rgba(0,0,0,0.8)' : 'none',
               position: 'relative',
               overflow: 'hidden',
-              WebkitTextStroke: customPreset.textOutline ? 
+              WebkitTextStroke: customPreset.textOutline ?
                 `${customPreset.outlineWidth || 1}px ${customPreset.outlineColor || '#000000'}` : 'inherit'
             }}
           >
@@ -631,28 +633,28 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
               This is <span style={{
                 color: customPreset.highlightColor,
                 padding: customPreset.id === 'Highlight-Box' ? '0 4px' : 0,
-                textShadow: customPreset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' : 
-                                  customPreset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
+                textShadow: customPreset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
+                  customPreset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
                 // Apply special scaling for New Amsterdam preset
-                transform: customPreset.id === 'new-amsterdam' && customPreset.highlightScale ? 
-                                  `scale(${customPreset.highlightScale})` : 'none',
+                transform: customPreset.id === 'new-amsterdam' && customPreset.highlightScale ?
+                  `scale(${customPreset.highlightScale})` : 'none',
                 display: 'inline-block', // Required for transform to work properly
                 transformOrigin: 'center', // Scale from center
-                WebkitTextStroke: customPreset.textOutline ? 
+                WebkitTextStroke: customPreset.textOutline ?
                   `${customPreset.outlineWidth || 1}px ${customPreset.outlineColor || '#000000'}` : 'inherit'
               }}>how</span> the subtitles look
             </span>
           </div>
-          
+
           {/* Customization Controls */}
           <div className="space-y-4">
             {/* Font Family */}
             <div className="space-y-2">
-              <Label>Font Family</Label>
-              <select 
+              <Label className="text-gray-200">Font Family</Label>
+              <select
                 value={customPreset.fontFamily}
                 onChange={(e) => handleCustomPresetChange('fontFamily', e.target.value)}
-                className="w-full p-2 border rounded"
+                className="w-full p-2 border border-white/10 bg-[#130720] text-white rounded focus:ring-purple-500 focus:border-purple-500 transition-colors"
                 disabled={!editMode}
               >
                 {FONT_FAMILIES.map((font) => (
@@ -662,10 +664,10 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 ))}
               </select>
             </div>
-            
+
             {/* Font Size */}
             <div>
-                <Label>Font Size</Label>
+              <Label className="text-gray-300">Font Size</Label>
               <Slider
                 defaultValue={[customPreset.fontSize]}
                 min={12}
@@ -673,19 +675,20 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 step={1}
                 onValueChange={(value) => handleCustomPresetChange('fontSize', value[0])}
                 disabled={!editMode}
+                className="py-4"
               />
-              <div className="flex justify-between text-xs">
+              <div className="flex justify-between text-xs text-gray-500">
                 <span>12px</span>
                 <span>{customPreset.fontSize}px</span>
                 <span>72px</span>
               </div>
             </div>
-            
+
             {/* Font Weight */}
             <div className="space-y-2">
-              <Label>Font Weight</Label>
-              <RadioGroup 
-                value={customPreset.fontWeight} 
+              <Label className="text-gray-300">Font Weight</Label>
+              <RadioGroup
+                value={customPreset.fontWeight}
                 onValueChange={(value) => handleCustomPresetChange('fontWeight', value)}
                 disabled={!editMode}
                 className="flex gap-4"
@@ -700,28 +703,28 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 ))}
               </RadioGroup>
             </div>
-            
+
             {/* Text Color */}
             <div className="space-y-2">
-              <Label>Text Color</Label>
+              <Label className="text-gray-300">Text Color</Label>
               <ColorPicker
                 value={customPreset.color}
                 onChange={(value) => handleCustomPresetChange('color', value)}
                 disabled={!editMode}
               />
             </div>
-            
+
             {/* Highlight Color */}
             <div>
-              <Label>Highlight Color</Label>
+              <Label className="text-gray-300">Highlight Color</Label>
               <div className="flex items-center gap-2">
-              <ColorPicker
-                value={customPreset.highlightColor || '#FFFF00'}
-                onChange={(value) => handleCustomPresetChange('highlightColor', value)}
-              />
+                <ColorPicker
+                  value={customPreset.highlightColor || '#FFFF00'}
+                  onChange={(value) => handleCustomPresetChange('highlightColor', value)}
+                />
               </div>
             </div>
-            
+
             {/* Highlight Background Color */}
             {/* Commented out for now as feature is incomplete
             <div>
@@ -734,7 +737,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
               </div>
             </div>
             */}
-            
+
             {/* Highlight Background Opacity (Only show if highlightBgColor is set) */}
             {/* Commented out for now as feature is incomplete
             {customPreset.highlightBgColor && customPreset.highlightBgColor !== 'transparent' && (
@@ -756,7 +759,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
               </div>
             )}
             */}
-            
+
             {/* Background Color */}
             {/* Commented out for now as feature is incomplete
             <div>
@@ -769,7 +772,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
               </div>
             </div>
             */}
-            
+
             {/* Background Opacity */}
             {/* Commented out for now as feature is incomplete
             <div className="space-y-2">
@@ -787,10 +790,10 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
               />
             </div>
             */}
-            
+
             {/* Text Shadow */}
             <div className="flex items-center justify-between">
-              <Label htmlFor="text-shadow">Text Shadow</Label>
+              <Label htmlFor="text-shadow" className="text-gray-200">Text Shadow</Label>
               <Switch
                 id="text-shadow"
                 checked={customPreset.textShadow}
@@ -798,11 +801,11 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 disabled={!editMode}
               />
             </div>
-            
+
             {/* Text Outline */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="text-outline">Text Outline</Label>
+                <Label htmlFor="text-outline" className="text-gray-200">Text Outline</Label>
                 <Switch
                   id="text-outline"
                   checked={customPreset.textOutline || false}
@@ -810,24 +813,24 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                   disabled={!editMode}
                 />
               </div>
-              
+
               {/* Outline Settings (only show when textOutline is enabled) */}
               {customPreset.textOutline && (
                 <div className="space-y-4 mt-2 pl-4 border-l-2 border-purple-100">
                   {/* Outline Color */}
                   <div>
-                    <Label>Outline Color</Label>
+                    <Label className="text-gray-200">Outline Color</Label>
                     <ColorPicker
                       value={customPreset.outlineColor || '#000000'}
                       onChange={(value) => handleCustomPresetChange('outlineColor', value)}
                       disabled={!editMode}
                     />
                   </div>
-                  
+
                   {/* Outline Width */}
                   <div>
                     <div className="flex justify-between">
-                      <Label>Outline Width</Label>
+                      <Label className="text-gray-200">Outline Width</Label>
                       <span className="text-sm text-gray-500">
                         {customPreset.outlineWidth || 1}px
                       </span>
@@ -844,14 +847,14 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 </div>
               )}
             </div>
-            
+
             {/* Vertical Position */}
             <div className="space-y-2">
               <div className="flex justify-between">
-                <Label>Vertical Position</Label>
+                <Label className="text-gray-200">Vertical Position</Label>
                 <span className="text-sm text-gray-500">
-                  {customPreset.marginY > 0 ? `Bottom +${customPreset.marginY}` : 
-                   customPreset.marginY < 0 ? `Top ${customPreset.marginY}` : 'Center'}
+                  {customPreset.marginY > 0 ? `Bottom +${customPreset.marginY}` :
+                    customPreset.marginY < 0 ? `Top ${customPreset.marginY}` : 'Center'}
                 </span>
               </div>
               <Slider
@@ -868,33 +871,33 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 <span>Bottom</span>
               </div>
             </div>
-            
+
             {/* Animation */}
             <div className="space-y-2">
-              <Label>Animation</Label>
-              <RadioGroup 
-                value={customPreset.animation} 
+              <Label className="text-gray-200">Animation</Label>
+              <RadioGroup
+                value={customPreset.animation}
                 onValueChange={(value) => handleCustomPresetChange('animation', value)}
                 disabled={!editMode}
                 className="grid grid-cols-2 gap-2"
               >
                 {ANIMATION_OPTIONS.map((animation) => (
                   <div key={animation.id} className="flex items-center space-x-2">
-                    <RadioGroupItem 
-                      value={animation.id} 
-                      id={`animation-${animation.id}`} 
+                    <RadioGroupItem
+                      value={animation.id}
+                      id={`animation-${animation.id}`}
                     />
-                    <Label htmlFor={`animation-${animation.id}`}>
+                    <Label htmlFor={`animation-${animation.id}`} className="text-gray-200">
                       {animation.label}
                     </Label>
                   </div>
                 ))}
               </RadioGroup>
             </div>
-            
+
             {/* Scale */}
             <div>
-              <Label>Caption Scale</Label>
+              <Label className="text-gray-200">Caption Scale</Label>
               <Slider
                 defaultValue={[customPreset.scale || 1.0]}
                 min={0.5}
@@ -913,7 +916,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
             {/* Highlight Scale (only for New Amsterdam preset or custom preset based on it) */}
             {(customPreset.id === 'new-amsterdam' || customPreset.id === 'custom') && (
               <div>
-                <Label>Highlighted Word Scale</Label>
+                <Label className="text-gray-200">Highlighted Word Scale</Label>
                 <Slider
                   defaultValue={[customPreset.highlightScale || 1.0]}
                   min={1.0}
@@ -932,7 +935,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
 
             {/* Letter Spacing */}
             <div>
-              <Label>Letter Spacing</Label>
+              <Label className="text-gray-200">Letter Spacing</Label>
               <Slider
                 defaultValue={[customPreset.letterSpacing || 0]}
                 min={-2}
@@ -950,7 +953,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
 
             {/* Word Spacing */}
             <div>
-              <Label>Word Spacing</Label>
+              <Label className="text-gray-200">Word Spacing</Label>
               <Slider
                 defaultValue={[customPreset.wordSpacing || 0]}
                 min={0}
@@ -965,10 +968,10 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 <span>Wide</span>
               </div>
             </div>
-            
+
             {/* Words Per Line */}
             <div>
-                <Label>Words Per Line</Label>
+              <Label className="text-gray-200">Words Per Line</Label>
               <Slider
                 defaultValue={[customPreset.wordsPerLine || 4]}
                 min={2}
@@ -981,13 +984,13 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                 <span>2</span>
                 <span>{customPreset.wordsPerLine || 4}</span>
                 <span>8</span>
-                  </div>
+              </div>
             </div>
-            
+
             {/* Apply Button */}
             {!editMode && (
-              <Button 
-                variant="default" 
+              <Button
+                variant="default"
                 className="w-full mt-4"
                 onClick={applyCustomPreset}
               >

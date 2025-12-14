@@ -8,7 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Trash2, Edit2, Tag, Percent, DollarSign, Calendar } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Loader2, Plus, Trash2, Edit2, Tag, Percent, DollarSign, Calendar, Globe, Layers, CreditCard } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
     Dialog,
@@ -24,18 +25,26 @@ interface Discount {
     id: string;
     code: string;
     type: "PERCENTAGE" | "FIXED_AMOUNT";
+    scope: "GLOBAL" | "SUBSCRIPTION" | "CREDITS";
     value: number;
     validFrom?: string;
     validUntil?: string;
     maxUses?: number;
     usedCount: number;
     planId?: string;
+    planInterval?: "MONTHLY" | "YEARLY" | "LIFETIME";
     isPublic: boolean;
     isActive: boolean;
 }
 
+interface SubscriptionPlan {
+    id: string;
+    name: string;
+}
+
 export function DiscountList() {
     const [discounts, setDiscounts] = useState<Discount[]>([]);
+    const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isOpen, setIsOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -44,43 +53,53 @@ export function DiscountList() {
     const [formData, setFormData] = useState({
         code: "",
         type: "PERCENTAGE",
+        scope: "GLOBAL",
         value: "",
         validFrom: "",
         validUntil: "",
         maxUses: "",
-        planId: "", // Optional
+        planId: "ALL", // "ALL" means null in DB
+        planInterval: "ALL", // "ALL" means null in DB
         isPublic: false,
         isActive: true
     });
 
-    const fetchDiscounts = async () => {
+    const fetchData = async () => {
         try {
             setIsLoading(true);
-            const res = await fetch("/api/admin/discounts");
-            if (res.ok) {
-                const data = await res.json();
-                setDiscounts(data);
+            const [discountsRes, plansRes] = await Promise.all([
+                fetch("/api/admin/discounts"),
+                fetch("/api/subscription-plans")
+            ]);
+
+            if (discountsRes.ok) {
+                setDiscounts(await discountsRes.json());
+            }
+            if (plansRes.ok) {
+                setPlans(await plansRes.json());
             }
         } catch (error) {
-            toast({ title: "Error", description: "Failed to load discounts", variant: "destructive" });
+            toast({ title: "Error", description: "Failed to load data", variant: "destructive" });
         } finally {
             setIsLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchDiscounts();
+        fetchData();
     }, []);
 
     const resetForm = () => {
         setFormData({
             code: "",
             type: "PERCENTAGE",
+            scope: "GLOBAL",
             value: "",
             validFrom: "",
             validUntil: "",
             maxUses: "",
-            planId: "",
+            planId: "ALL",
+            planInterval: "ALL",
             isPublic: false,
             isActive: true
         });
@@ -91,11 +110,13 @@ export function DiscountList() {
         setFormData({
             code: item.code,
             type: item.type,
+            scope: item.scope || "GLOBAL",
             value: item.value.toString(),
             validFrom: item.validFrom ? new Date(item.validFrom).toISOString().slice(0, 16) : "",
             validUntil: item.validUntil ? new Date(item.validUntil).toISOString().slice(0, 16) : "",
             maxUses: item.maxUses ? item.maxUses.toString() : "",
-            planId: item.planId || "",
+            planId: item.planId || "ALL",
+            planInterval: item.planInterval || "ALL",
             isPublic: item.isPublic,
             isActive: item.isActive
         });
@@ -109,7 +130,7 @@ export function DiscountList() {
             const res = await fetch(`/api/admin/discounts?id=${id}`, { method: "DELETE" });
             if (res.ok) {
                 toast({ title: "Deleted", description: "Discount deleted successfully" });
-                fetchDiscounts();
+                fetchData();
             }
         } catch (error) {
             toast({ title: "Error", description: "Failed to delete", variant: "destructive" });
@@ -124,7 +145,9 @@ export function DiscountList() {
                 maxUses: formData.maxUses ? parseInt(formData.maxUses) : null,
                 validFrom: formData.validFrom ? new Date(formData.validFrom).toISOString() : null,
                 validUntil: formData.validUntil ? new Date(formData.validUntil).toISOString() : null,
-                id: editingId // Include ID if editing
+                planId: formData.planId === "ALL" ? null : formData.planId,
+                planInterval: formData.planInterval === "ALL" ? null : formData.planInterval,
+                id: editingId
             };
 
             const method = editingId ? "PUT" : "POST";
@@ -138,7 +161,7 @@ export function DiscountList() {
                 toast({ title: "Success", description: `Discount ${editingId ? "updated" : "created"}` });
                 setIsOpen(false);
                 resetForm();
-                fetchDiscounts();
+                fetchData();
             } else {
                 const err = await res.text();
                 toast({ title: "Error", description: err || "Failed to save discount", variant: "destructive" });
@@ -159,7 +182,7 @@ export function DiscountList() {
                     <DialogTrigger asChild>
                         <Button><Plus className="mr-2 h-4 w-4" /> Add Discount</Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-[600px]">
+                    <DialogContent className="sm:max-w-[600px] overflow-y-auto max-h-[90vh]">
                         <DialogHeader>
                             <DialogTitle>{editingId ? "Edit Discount" : "Add New Discount"}</DialogTitle>
                             <DialogDescription>
@@ -167,6 +190,48 @@ export function DiscountList() {
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
+
+                            {/* Scope Selection */}
+                            <div className="space-y-3 p-4 bg-muted/30 rounded-lg border">
+                                <Label className="text-base">Discount Scope</Label>
+                                <RadioGroup
+                                    value={formData.scope}
+                                    onValueChange={(val) => setFormData({ ...formData, scope: val as any })}
+                                    className="grid grid-cols-3 gap-4"
+                                >
+                                    <div>
+                                        <RadioGroupItem value="GLOBAL" id="scope-global" className="peer sr-only" />
+                                        <Label
+                                            htmlFor="scope-global"
+                                            className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                                        >
+                                            <Globe className="mb-2 h-5 w-5" />
+                                            Global
+                                        </Label>
+                                    </div>
+                                    <div>
+                                        <RadioGroupItem value="SUBSCRIPTION" id="scope-sub" className="peer sr-only" />
+                                        <Label
+                                            htmlFor="scope-sub"
+                                            className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                                        >
+                                            <Layers className="mb-2 h-5 w-5" />
+                                            Plans
+                                        </Label>
+                                    </div>
+                                    <div>
+                                        <RadioGroupItem disabled value="CREDITS" id="scope-credits" className="peer sr-only" />
+                                        <Label
+                                            htmlFor="scope-credits"
+                                            className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 opacity-50 cursor-not-allowed"
+                                        >
+                                            <CreditCard className="mb-2 h-5 w-5" />
+                                            Credits
+                                        </Label>
+                                    </div>
+                                </RadioGroup>
+                            </div>
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label>Code</Label>
@@ -189,6 +254,41 @@ export function DiscountList() {
                                 <Label>Value</Label>
                                 <Input type="number" value={formData.value} onChange={(e) => setFormData({ ...formData, value: e.target.value })} placeholder="20" />
                             </div>
+
+                            {/* Plan Specific Options - Only if Scope is Subscription */}
+                            {formData.scope === "SUBSCRIPTION" && (
+                                <div className="grid grid-cols-2 gap-4 p-4 bg-purple-50 rounded-lg border border-purple-100">
+                                    <div className="space-y-2">
+                                        <Label>Target Plan</Label>
+                                        <Select value={formData.planId} onValueChange={(val) => setFormData({ ...formData, planId: val })}>
+                                            <SelectTrigger className="bg-white">
+                                                <SelectValue placeholder="All Plans" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="ALL">All Plans</SelectItem>
+                                                {plans.map(p => (
+                                                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Billing Cycle</Label>
+                                        <Select value={formData.planInterval} onValueChange={(val) => setFormData({ ...formData, planInterval: val })}>
+                                            <SelectTrigger className="bg-white">
+                                                <SelectValue placeholder="Any Cycle" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="ALL">Any Cycle</SelectItem>
+                                                <SelectItem value="MONTHLY">Monthly</SelectItem>
+                                                <SelectItem value="YEARLY">Yearly</SelectItem>
+                                                <SelectItem value="LIFETIME">Lifetime</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                            )}
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label>Valid From (Optional)</Label>
@@ -233,16 +333,23 @@ export function DiscountList() {
                     discounts.map((item) => (
                         <Card key={item.id} className="relative group overflow-hidden">
                             {item.isPublic && (
-                                <div className="absolute top-0 right-0 bg-blue-500 text-white text-[10px] px-2 py-1 rounded-bl-lg font-bold">
+                                <div className="absolute top-0 right-0 bg-blue-500 text-white text-[10px] px-2 py-1 rounded-bl-lg font-bold z-10">
                                     PUBLIC SALE
                                 </div>
                             )}
                             <CardHeader className="pb-3">
                                 <div className="flex justify-between items-start">
-                                    <div className="flex items-center gap-2">
-                                        <Tag className="w-5 h-5 text-purple-500" />
+                                    <div className="flex items-center gap-3">
+                                        <div className={`p-2 rounded-lg ${item.scope === 'GLOBAL' ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}`}>
+                                            {item.scope === 'GLOBAL' ? <Globe className="w-5 h-5" /> : <Layers className="w-5 h-5" />}
+                                        </div>
                                         <div>
-                                            <CardTitle className="text-base font-mono tracking-wider">{item.code}</CardTitle>
+                                            <div className="flex items-center gap-2">
+                                                <CardTitle className="text-base font-mono tracking-wider">{item.code}</CardTitle>
+                                                <Badge variant="secondary" className="text-[10px] tracking-tight">
+                                                    {item.scope}
+                                                </Badge>
+                                            </div>
                                             <CardDescription className="flex items-center gap-1">
                                                 {item.type === "PERCENTAGE" ? <Percent className="w-3 h-3" /> : <DollarSign className="w-3 h-3" />}
                                                 {item.value}{item.type === "PERCENTAGE" ? "% Off" : " Off"}
@@ -253,6 +360,23 @@ export function DiscountList() {
                                 </div>
                             </CardHeader>
                             <CardContent className="text-sm text-muted-foreground space-y-2">
+                                {item.scope === 'SUBSCRIPTION' && (
+                                    <div className="flex gap-2 flex-wrap pb-2 border-b mb-2">
+                                        {item.planId && (
+                                            <Badge variant="outline" className="bg-slate-50">
+                                                Item ID: {item.planId.slice(0, 8)}...
+                                            </Badge>
+                                        )}
+                                        {item.planInterval && (
+                                            <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">
+                                                {item.planInterval} Only
+                                            </Badge>
+                                        )}
+                                        {!item.planId && !item.planInterval && (
+                                            <Badge variant="outline">All Plans & Cycles</Badge>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="flex items-center justify-between text-xs">
                                     <span>Used: {item.usedCount} {item.maxUses ? `/ ${item.maxUses}` : ""}</span>
                                 </div>

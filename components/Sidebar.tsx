@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Home, Menu, ChevronDown, LogOut, Settings } from "lucide-react";
+import { signOut } from "next-auth/react";
 
 type SidebarProps = {
   isMobileOpen: boolean;
@@ -69,10 +70,13 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }: SidebarProps) => {
           <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 mt-4 rounded-md">
             {showText ? "Upgrade Plan" : "Up"}
           </button>
-          <div className="flex items-center gap-2 p-3 hover:bg-gray-800 rounded-md cursor-pointer mt-4">
+          <button
+            onClick={() => signOut({ callbackUrl: '/login' })}
+            className="w-full flex items-center gap-2 p-3 hover:bg-gray-800 rounded-md cursor-pointer mt-4 text-left"
+          >
             <LogOut size={20} />
             {showText && "Logout"}
-          </div>
+          </button>
         </div>
       </aside>
     </>

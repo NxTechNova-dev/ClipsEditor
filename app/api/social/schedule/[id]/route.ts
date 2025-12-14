@@ -32,12 +32,12 @@ export async function DELETE(
       );
     }
 
-    console.log(`Attempting to delete scheduled post: ${postId}`);
+    console.log(`Attempting to delete scheduled post: ${id}`);
 
     // Verify the post exists and belongs to the user
     const post = await prisma.scheduledPost.findUnique({
       where: {
-        id: postId
+        id: id
       },
       select: {
         userId: true,
@@ -46,7 +46,7 @@ export async function DELETE(
     });
 
     if (!post) {
-      console.error(`Scheduled post not found: ${postId}`);
+      console.error(`Scheduled post not found: ${id}`);
       return NextResponse.json(
         { error: "Scheduled post not found" },
         { status: 404 }
@@ -54,7 +54,7 @@ export async function DELETE(
     }
 
     if (post.userId !== session.user.id) {
-      console.error(`Unauthorized deletion attempt for post: ${postId}`);
+      console.error(`Unauthorized deletion attempt for post: ${id}`);
       return NextResponse.json(
         { error: "Access denied - you don't own this post" },
         { status: 403 }
@@ -63,7 +63,7 @@ export async function DELETE(
 
     // Only allow deletion of scheduled posts, not ones that are already processing, published, or failed
     if (post.status !== 'SCHEDULED') {
-      console.error(`Cannot delete post with status ${post.status}: ${postId}`);
+      console.error(`Cannot delete post with status ${post.status}: ${id}`);
       return NextResponse.json(
         { error: `Cannot delete a post that is already ${post.status.toLowerCase()}` },
         { status: 400 }
@@ -73,11 +73,11 @@ export async function DELETE(
     // Delete the post
     await prisma.scheduledPost.delete({
       where: {
-        id: postId
+        id: id
       }
     });
 
-    console.log(`Successfully deleted scheduled post: ${postId}`);
+    console.log(`Successfully deleted scheduled post: ${id}`);
 
     return NextResponse.json({
       success: true,

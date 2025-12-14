@@ -5,30 +5,30 @@ import HomeHeader from '@/components/HomeHeader';
 import { toast } from '@/hooks/use-toast';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardFooter, 
-  CardHeader, 
-  CardTitle 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle
 } from '@/components/ui/card';
-import { 
-  Tabs, 
-  TabsContent, 
-  TabsList, 
-  TabsTrigger 
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger
 } from '@/components/ui/tabs';
-import { 
-  CreditCard, 
-  Clock, 
-  Calendar, 
-  CheckCircle, 
-  XCircle, 
-  ArrowUpCircle, 
-  FileText, 
-  Shield, 
-  Video, 
+import {
+  CreditCard,
+  Clock,
+  Calendar,
+  CheckCircle,
+  XCircle,
+  ArrowUpCircle,
+  FileText,
+  Shield,
+  Video,
   Loader,
   AlertTriangle
 } from 'lucide-react';
@@ -122,9 +122,9 @@ function SubscriptionContent() {
     try {
       setIsLoading(true);
       console.log("Fetching user subscription data...");
-      
+
       const response = await fetch('/api/user/subscription');
-      
+
       if (!response.ok) {
         console.error('Failed to fetch user subscription:', response.status);
         toast({
@@ -134,7 +134,7 @@ function SubscriptionContent() {
         });
         return;
       }
-      
+
       const data = await response.json();
       console.log("Subscription data received:", data.hasSubscription ? "User has subscription" : "No subscription");
       setUserSubscription(data);
@@ -153,7 +153,7 @@ function SubscriptionContent() {
   // Check if user is returning from Stripe portal
   useEffect(() => {
     const portalAction = searchParams.get('portal_action');
-    
+
     if (portalAction === 'returned') {
       toast({
         title: "Subscription Updated",
@@ -173,13 +173,13 @@ function SubscriptionContent() {
     try {
       setIsManagingSubscription(true);
       console.log("Opening Stripe customer portal...");
-      
+
       const response = await fetch('/api/stripe/customer-portal', {
         method: 'POST',
       });
 
       const data = await response.json();
-      
+
       if (!response.ok) {
         console.error('Failed to create customer portal session:', data.error);
         throw new Error(data.error || 'Failed to create customer portal session');
@@ -189,19 +189,19 @@ function SubscriptionContent() {
         console.error('No URL returned from customer portal API');
         throw new Error('No redirect URL returned from subscription service');
       }
-      
+
       console.log("Redirecting to Stripe portal...");
       toast({
         title: "Redirecting",
         description: "Opening subscription management portal...",
         variant: "default",
       });
-      
+
       // Short delay to allow toast to show
       setTimeout(() => {
         window.location.href = data.url;
       }, 1000);
-      
+
     } catch (error: any) {
       console.error('Error accessing customer portal:', error);
       toast({
@@ -212,27 +212,27 @@ function SubscriptionContent() {
       setIsManagingSubscription(false);
     }
   };
-  
+
   // Handle subscription cancellation specifically
   const handleCancelSubscription = async () => {
     // Show the custom cancel dialog instead of using confirm()
     setShowCancelDialog(true);
   };
-  
+
   // Execute the cancellation after confirmation
   const executeCancellation = async () => {
     setShowCancelDialog(false);
-    
+
     try {
       setIsManagingSubscription(true);
       console.log("Preparing to cancel subscription...");
-      
+
       const response = await fetch('/api/stripe/customer-portal', {
         method: 'POST',
       });
 
       const data = await response.json();
-      
+
       if (!response.ok) {
         console.error('Failed to create customer portal session:', data.error);
         throw new Error(data.error || 'Failed to create customer portal session');
@@ -242,19 +242,19 @@ function SubscriptionContent() {
         console.error('No URL returned from customer portal API');
         throw new Error('No redirect URL returned from subscription service');
       }
-      
+
       console.log("Redirecting to Stripe portal for cancellation...");
       toast({
         title: "Cancellation Process",
         description: "Redirecting to subscription cancellation portal...",
         variant: "default",
       });
-      
+
       // Short delay to allow toast to show
       setTimeout(() => {
         window.location.href = data.url;
       }, 1000);
-      
+
     } catch (error: any) {
       console.error('Error accessing customer portal for cancellation:', error);
       toast({
@@ -266,13 +266,13 @@ function SubscriptionContent() {
     }
   };
 
-  const hasActiveSubscription = userSubscription?.hasSubscription && 
+  const hasActiveSubscription = userSubscription?.hasSubscription &&
     ['active', 'active-canceling', 'trialing'].includes(userSubscription?.subscription?.status || '');
 
   // Helper function to render status badge
   const renderSubscriptionStatus = (status: string | undefined) => {
     if (!status) return null;
-    
+
     switch (status) {
       case 'active':
         return (
@@ -343,8 +343,8 @@ function SubscriptionContent() {
         </div>
       ) : (
         <div className="space-y-6">
-          <Card className="border-none shadow-md bg-white">
-            <CardHeader className="bg-[#343434] text-white rounded-t-lg">
+          <Card className="border-none shadow-md bg-white/5">
+            <CardHeader className="bg-white/5 text-white rounded-t-lg">
               <div className="flex justify-between items-center">
                 <CardTitle className="text-2xl">Your Subscription</CardTitle>
                 <Button
@@ -370,17 +370,17 @@ function SubscriptionContent() {
                   <TabsTrigger value="usage" className="flex-1">Usage</TabsTrigger>
                   <TabsTrigger value="details" className="flex-1">Details</TabsTrigger>
                 </TabsList>
-                
+
                 <TabsContent value="overview">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {/* Plan Info */}
-                    <div className="bg-[#f8f8f8] p-4 rounded-lg">
-                      <h3 className="text-sm font-medium text-[#343434] mb-3">Current Plan</h3>
+                    <div className="bg-white/5 p-4 rounded-lg border border-white/10">
+                      <h3 className="text-sm font-medium text-gray-300 mb-3">Current Plan</h3>
                       <div className="flex items-start space-x-3">
                         <CreditCard className="h-5 w-5 text-purple-600 mt-0.5" />
                         <div>
-                          <p className="font-medium text-[#343434]">{userSubscription.subscription?.plan}</p>
-                          <p className="text-sm text-[#606060]">
+                          <p className="font-medium text-white">{userSubscription.subscription?.plan}</p>
+                          <p className="text-sm text-gray-400">
                             {renderSubscriptionStatus(userSubscription.subscription?.status)}
                           </p>
                         </div>
@@ -388,35 +388,34 @@ function SubscriptionContent() {
                     </div>
 
                     {/* Usage Info */}
-                    <div className="bg-[#f8f8f8] p-4 rounded-lg">
-                      <h3 className="text-sm font-medium text-[#343434] mb-3">Usage</h3>
+                    <div className="bg-white/5 p-4 rounded-lg border border-white/10">
+                      <h3 className="text-sm font-medium text-gray-300 mb-3">Usage</h3>
                       <div className="flex items-start space-x-3">
                         <Clock className="h-5 w-5 text-purple-600 mt-0.5" />
                         <div className="w-full">
                           <div className="flex items-center justify-between">
-                            <p className="font-medium text-[#343434]">
+                            <p className="font-medium text-white">
                               {userSubscription.subscription?.minutesUsed} of {userSubscription.subscription?.minutesAllowed} minutes
                             </p>
-                            <p className="text-sm text-[#606060]">
+                            <p className="text-sm text-gray-400">
                               {formatPercentage(
-                                userSubscription.subscription?.minutesUsed || 0, 
+                                userSubscription.subscription?.minutesUsed || 0,
                                 userSubscription.subscription?.minutesAllowed || 1
                               )}%
                             </p>
                           </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
-                            <div 
-                              className={`h-2 rounded-full ${
-                                formatPercentage(
-                                  userSubscription.subscription?.minutesUsed || 0, 
-                                  userSubscription.subscription?.minutesAllowed || 1
-                                ) > 90 ? 'bg-red-600' : 'bg-purple-600'
-                              }`} 
-                              style={{ 
+                          <div className="w-full bg-white/10 rounded-full h-2 mt-1">
+                            <div
+                              className={`h-2 rounded-full ${formatPercentage(
+                                userSubscription.subscription?.minutesUsed || 0,
+                                userSubscription.subscription?.minutesAllowed || 1
+                              ) > 90 ? 'bg-red-600' : 'bg-purple-600'
+                                }`}
+                              style={{
                                 width: `${formatPercentage(
-                                  userSubscription.subscription?.minutesUsed || 0, 
+                                  userSubscription.subscription?.minutesUsed || 0,
                                   userSubscription.subscription?.minutesAllowed || 1
-                                )}%` 
+                                )}%`
                               }}
                             ></div>
                           </div>
@@ -425,16 +424,16 @@ function SubscriptionContent() {
                     </div>
 
                     {/* Renewal Info */}
-                    <div className="bg-[#f8f8f8] p-4 rounded-lg">
-                      <h3 className="text-sm font-medium text-[#343434] mb-3">Renewal</h3>
+                    <div className="bg-white/5 p-4 rounded-lg border border-white/10">
+                      <h3 className="text-sm font-medium text-gray-300 mb-3">Renewal</h3>
                       <div className="flex items-start space-x-3">
                         <Calendar className="h-5 w-5 text-purple-600 mt-0.5" />
                         <div>
-                          <p className="font-medium text-[#343434]">
+                          <p className="font-medium text-white">
                             {userSubscription.subscription?.endDate ? formatDate(userSubscription.subscription.endDate) : 'No end date'}
                           </p>
                           {userSubscription.subscription?.endDate && (
-                            <p className="text-sm text-[#606060]">
+                            <p className="text-sm text-gray-400">
                               Renews in {formatDistanceToNow(new Date(userSubscription.subscription.endDate))}
                             </p>
                           )}
@@ -442,13 +441,13 @@ function SubscriptionContent() {
                       </div>
                     </div>
                   </div>
-                  
+
                   <div className="mt-8">
                     <div className="flex justify-between items-center mb-4">
                       {userSubscription.subscription?.status === 'active' && (
-                        <Button 
+                        <Button
                           onClick={handleCancelSubscription}
-                          variant="outline" 
+                          variant="outline"
                           className="border-red-600 text-red-600 hover:bg-red-50"
                           disabled={isManagingSubscription}
                         >
@@ -462,14 +461,14 @@ function SubscriptionContent() {
                           )}
                         </Button>
                       )}
-                      
+
                       {userSubscription.subscription?.status === 'active-canceling' && (
                         <div className="flex items-center text-orange-600">
                           <Clock className="h-4 w-4 mr-2" />
                           <span>Your subscription will be canceled at the end of your billing period.</span>
                         </div>
                       )}
-                      
+
                       {userSubscription.subscription?.status === 'canceled' && (
                         <Button asChild className="bg-purple-600 hover:bg-purple-700">
                           <Link href="/dashboard/pricing">
@@ -480,48 +479,47 @@ function SubscriptionContent() {
                     </div>
                   </div>
                 </TabsContent>
-                
+
                 <TabsContent value="usage">
                   <div className="space-y-6">
-                    <div className="bg-[#f8f8f8] p-6 rounded-lg">
-                      <h3 className="text-lg font-medium mb-4">Minutes Usage</h3>
-                      <div className="space-y-4">
+                    <div className="bg-white/5 p-6 rounded-lg border border-white/10">
+                      <h3 className="text-lg font-medium mb-4 text-white">Minutes Usage</h3>
+                      <div className="space-y-4 text-gray-300">
                         <div className="flex justify-between items-center">
                           <span>Total Minutes Allowed</span>
-                          <span className="font-medium">{userSubscription.subscription?.minutesAllowed} minutes</span>
+                          <span className="font-medium text-white">{userSubscription.subscription?.minutesAllowed} minutes</span>
                         </div>
                         <div className="flex justify-between items-center">
                           <span>Minutes Used</span>
-                          <span className="font-medium">{userSubscription.subscription?.minutesUsed} minutes</span>
+                          <span className="font-medium text-white">{userSubscription.subscription?.minutesUsed} minutes</span>
                         </div>
                         <div className="flex justify-between items-center">
                           <span>Minutes Remaining</span>
-                          <span className="font-medium">
+                          <span className="font-medium text-white">
                             {Math.max(0, (userSubscription.subscription?.minutesAllowed || 0) - (userSubscription.subscription?.minutesUsed || 0))} minutes
                           </span>
                         </div>
                         <div className="mt-4">
-                          <div className="w-full bg-gray-200 rounded-full h-4">
-                            <div 
-                              className={`h-4 rounded-full ${
-                                formatPercentage(
-                                  userSubscription.subscription?.minutesUsed || 0, 
-                                  userSubscription.subscription?.minutesAllowed || 1
-                                ) > 90 ? 'bg-red-600' : 'bg-purple-600'
-                              }`} 
-                              style={{ 
+                          <div className="w-full bg-white/10 rounded-full h-4">
+                            <div
+                              className={`h-4 rounded-full ${formatPercentage(
+                                userSubscription.subscription?.minutesUsed || 0,
+                                userSubscription.subscription?.minutesAllowed || 1
+                              ) > 90 ? 'bg-red-600' : 'bg-purple-600'
+                                }`}
+                              style={{
                                 width: `${formatPercentage(
-                                  userSubscription.subscription?.minutesUsed || 0, 
+                                  userSubscription.subscription?.minutesUsed || 0,
                                   userSubscription.subscription?.minutesAllowed || 1
-                                )}%` 
+                                )}%`
                               }}
                             ></div>
                           </div>
-                          <div className="flex justify-between text-sm mt-1">
+                          <div className="flex justify-between text-sm mt-1 text-gray-400">
                             <span>0%</span>
                             <span>
                               {formatPercentage(
-                                userSubscription.subscription?.minutesUsed || 0, 
+                                userSubscription.subscription?.minutesUsed || 0,
                                 userSubscription.subscription?.minutesAllowed || 1
                               )}% used
                             </span>
@@ -530,7 +528,7 @@ function SubscriptionContent() {
                         </div>
                       </div>
                     </div>
-                    
+
                     <div className="mt-4 flex justify-end">
                       <Button asChild className="bg-purple-600 hover:bg-purple-700">
                         <Link href="/dashboard/pricing">
@@ -540,76 +538,76 @@ function SubscriptionContent() {
                     </div>
                   </div>
                 </TabsContent>
-                
+
                 <TabsContent value="details">
-                  <div className="bg-[#f8f8f8] p-6 rounded-lg space-y-4">
+                  <div className="bg-white/5 p-6 rounded-lg space-y-4 text-gray-300 border border-white/10">
                     <div className="flex justify-between">
                       <h3 className="text-sm font-medium">Plan Name</h3>
-                      <span>{userSubscription.subscription?.plan}</span>
+                      <span className="text-white">{userSubscription.subscription?.plan}</span>
                     </div>
                     <div className="flex justify-between">
                       <h3 className="text-sm font-medium">Status</h3>
-                      <span className="flex items-center">
+                      <span className="flex items-center text-white">
                         {renderSubscriptionStatus(userSubscription.subscription?.status)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <h3 className="text-sm font-medium">Start Date</h3>
-                      <span>{formatDate(userSubscription.subscription?.startDate || null)}</span>
+                      <span className="text-white">{formatDate(userSubscription.subscription?.startDate || null)}</span>
                     </div>
                     <div className="flex justify-between">
                       <h3 className="text-sm font-medium">Renewal Date</h3>
-                      <span>{formatDate(userSubscription.subscription?.endDate || null)}</span>
+                      <span className="text-white">{formatDate(userSubscription.subscription?.endDate || null)}</span>
                     </div>
                     {userSubscription.subscription?.subscriptionPlan && (
                       <>
                         <div className="flex justify-between">
                           <h3 className="text-sm font-medium">Price</h3>
-                          <span>${userSubscription.subscription.subscriptionPlan.monthlyPrice}/month</span>
+                          <span className="text-white">${userSubscription.subscription.subscriptionPlan.monthlyPrice}/month</span>
                         </div>
                         <div className="flex justify-between">
                           <h3 className="text-sm font-medium">Max File Size</h3>
-                          <span>{userSubscription.subscription.subscriptionPlan.maxFileSize} MB</span>
+                          <span className="text-white">{userSubscription.subscription.subscriptionPlan.maxFileSize} MB</span>
                         </div>
                         <div className="flex justify-between">
                           <h3 className="text-sm font-medium">Storage Duration</h3>
-                          <span>{userSubscription.subscription.subscriptionPlan.storageDuration} days</span>
+                          <span className="text-white">{userSubscription.subscription.subscriptionPlan.storageDuration} days</span>
                         </div>
                       </>
                     )}
                     {userSubscription.subscription?.stripeSubscriptionId && (
                       <div className="flex justify-between">
                         <h3 className="text-sm font-medium">Subscription ID</h3>
-                        <span className="font-mono text-xs">{userSubscription.subscription.stripeSubscriptionId}</span>
+                        <span className="font-mono text-xs text-gray-500">{userSubscription.subscription.stripeSubscriptionId}</span>
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="mt-8">
-                    <h3 className="text-lg font-medium mb-4">Need Help?</h3>
+                    <h3 className="text-lg font-medium mb-4 text-white">Need Help?</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Link 
+                      <Link
                         href="/dashboard/support"
-                        className="p-4 border rounded-lg flex items-center hover:bg-gray-50 transition"
+                        className="p-4 border border-white/10 rounded-lg flex items-center hover:bg-white/5 transition"
                       >
-                        <div className="mr-3 bg-purple-100 p-2 rounded-full">
-                          <FileText className="h-5 w-5 text-purple-600" />
+                        <div className="mr-3 bg-purple-500/20 p-2 rounded-full">
+                          <FileText className="h-5 w-5 text-purple-400" />
                         </div>
                         <div>
-                          <h4 className="font-medium">Contact Support</h4>
-                          <p className="text-sm text-gray-500">Get help with your subscription</p>
+                          <h4 className="font-medium text-white">Contact Support</h4>
+                          <p className="text-sm text-gray-400">Get help with your subscription</p>
                         </div>
                       </Link>
-                      <Link 
+                      <Link
                         href="/dashboard/pricing"
-                        className="p-4 border rounded-lg flex items-center hover:bg-gray-50 transition"
+                        className="p-4 border border-white/10 rounded-lg flex items-center hover:bg-white/5 transition"
                       >
-                        <div className="mr-3 bg-purple-100 p-2 rounded-full">
-                          <ArrowUpCircle className="h-5 w-5 text-purple-600" />
+                        <div className="mr-3 bg-purple-500/20 p-2 rounded-full">
+                          <ArrowUpCircle className="h-5 w-5 text-purple-400" />
                         </div>
                         <div>
-                          <h4 className="font-medium">Upgrade Plan</h4>
-                          <p className="text-sm text-gray-500">Explore other pricing options</p>
+                          <h4 className="font-medium text-white">Upgrade Plan</h4>
+                          <p className="text-sm text-gray-400">Explore other pricing options</p>
                         </div>
                       </Link>
                     </div>
@@ -630,23 +628,23 @@ function SubscriptionContent() {
               Are you sure you want to cancel your subscription? You'll continue to have access until the end of your current billing period.
             </DialogDescription>
           </DialogHeader>
-          <div className="bg-yellow-50 border border-yellow-100 rounded-md p-4 mt-4">
+          <div className="bg-yellow-900/10 border border-yellow-900/20 rounded-md p-4 mt-4">
             <div className="flex">
               <AlertTriangle className="h-5 w-5 text-yellow-600 mr-2" />
-              <div className="text-sm text-yellow-700">
+              <div className="text-sm text-yellow-500">
                 <p className="font-medium">Important:</p>
                 <p>You will lose access to premium features after your current billing period ends.</p>
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setShowCancelDialog(false)}
             >
               Keep Subscription
             </Button>
-            <Button 
+            <Button
               variant="destructive"
               onClick={executeCancellation}
               disabled={isManagingSubscription}

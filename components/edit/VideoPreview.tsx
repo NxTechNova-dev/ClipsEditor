@@ -36,8 +36,8 @@ interface VideoPreviewProps {
   videoRef?: React.RefObject<HTMLVideoElement>;
 }
 
-const VideoPreview: React.FC<VideoPreviewProps> = ({ 
-  videoUrl, 
+const VideoPreview: React.FC<VideoPreviewProps> = ({
+  videoUrl,
   wordTimestampsUrl,
   wordTimestampsData,
   selectedPreset,
@@ -48,7 +48,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
   const internalVideoRef = useRef<HTMLVideoElement>(null);
   // Use external ref if provided, otherwise use internal ref
   const actualVideoRef = externalVideoRef || internalVideoRef;
-  
+
   const [wordTimestamps, setWordTimestamps] = useState<WordTimestamps | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
       setIsLoading(false);
       return;
     }
-    
+
     const fetchWordTimestamps = async () => {
       if (!wordTimestampsUrl) {
         setWordTimestamps(null);
@@ -74,7 +74,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
         if (!response.ok) {
           throw new Error(`Failed to fetch word timestamps: ${response.status}`);
         }
-        
+
         const data = await response.json();
         setWordTimestamps(data);
       } catch (err) {
@@ -92,17 +92,17 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
     <div className="video-preview w-full h-full relative">
       {isLoading && <div className="flex justify-center items-center h-full">Loading video...</div>}
       {error && <div className="text-red-500 p-4">{error}</div>}
-      
-      <div className="relative bg-white w-full h-full flex justify-center items-center py-6">
+
+      <div className="relative w-full h-full flex justify-center items-center py-6">
         <div className="relative w-auto h-auto" style={{ maxWidth: '100%' }}>
-          <video 
+          <video
             ref={actualVideoRef}
             src={videoUrl || videoSrc}
-            className="w-full h-auto rounded-lg"
+            className="w-full h-auto rounded-lg shadow-2xl ring-1 ring-white/10"
             style={{ height: '55vh' }}
             preload="auto"
           />
-          
+
           {/* Caption renderer overlay */}
           {wordTimestamps && selectedPreset && (
             <CaptionRenderer

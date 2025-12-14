@@ -56,11 +56,11 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
 
   const loadFFmpeg = async () => {
     if (ffmpegRef.current && ffmpegRef.current.loaded) return;
-    
+
     // Dynamic import to prevent SSR issues
     const { FFmpeg } = await import('@ffmpeg/ffmpeg');
     const { toBlobURL } = await import('@ffmpeg/util');
-    
+
     const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
     ffmpegRef.current = new FFmpeg();
 
@@ -89,7 +89,7 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
   const generateFrames = async (videoUrl: string, duration: number) => {
     if (!ffmpegRef.current) return [];
     const ffmpeg = ffmpegRef.current;
-    
+
     // Dynamic import for fetchFile
     const { fetchFile } = await import('@ffmpeg/util');
 
@@ -114,7 +114,7 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
             `frame${index}.jpg`,
           ]);
           const fileData = await ffmpeg.readFile(`frame${index}.jpg`);
-          const url = URL.createObjectURL(new Blob([fileData as Uint8Array], { type: 'image/jpeg' }));
+          const url = URL.createObjectURL(new Blob([fileData as any], { type: 'image/jpeg' }));
           return { time, url };
         } catch (error) {
           console.error(`Error generating frame at ${time}s:`, error);
@@ -196,13 +196,13 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
       const rect = timelineRef.current.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const time = (x / rect.width) * videoDuration;
-      
+
       // Ensure time is within valid boundaries
       const boundedTime = Math.max(0, Math.min(time, videoDuration));
-      
+
       // Update current time state
       setCurrentTime(boundedTime);
-      
+
       // Update video position
       if (videoRef.current) {
         videoRef.current.currentTime = boundedTime;
@@ -244,23 +244,23 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
 
   return (
 
-    <div onMouseUp={handleMouseUp} onMouseLeave={handleMouseLeave} onMouseMove={handleMouseMove} className='overflow-x-auto pb-2 w-full'>
+    <div onMouseUp={handleMouseUp} onMouseLeave={handleMouseLeave} onMouseMove={handleMouseMove} className='overflow-x-auto pb-2 w-full custom-scrollbar'>
       {/* Scale */}
-      <div 
-        className='flex border-b-2 pb-1 pt-2 bg-neutral-100' 
+      <div
+        className='flex border-b border-white/5 pb-1 pt-2 bg-[#0a0118]'
         style={{ width: `${frames.length * 120}px` }}
         onClick={handleTimelineClick}
       >
         {frames.map((frame, index) => (
           <div key={index} className='w-[120px] mb-2'>
-            <div style={{ textAlign: 'start', fontSize: '12px' }} className='ml-[-10px]'>
+            <div style={{ textAlign: 'start', fontSize: '10px' }} className='ml-[-10px] text-gray-500 font-mono'>
               {formatTime(frame.time)}
             </div>
-            <div className='flex gap-4'>
-              <pre className='w-[2px] h-[12px] bg-gray-900 text-center'> </pre>
+            <div className='flex gap-4 items-end'>
+              <pre className='w-[1px] h-[8px] bg-white/20 text-center'> </pre>
               <div className='flex gap-[10px] ml-[-7px] relative'>
                 {[...Array(9)].map((_, idx) => (
-                  <span key={idx} className='w-[2px] h-[8px] bg-gray-900'> </span>
+                  <span key={idx} className='w-[1px] h-[4px] bg-white/10'> </span>
                 ))}
               </div>
             </div>
@@ -270,16 +270,16 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
 
       {/* Subtitles Section */}
       {!loading ? (
-        <div className='flex relative mt-1 mb-1 h-8' style={{ width: `${frames.length * 120}px` }}>
+        <div className='flex relative mt-4 mb-2 h-8' style={{ width: `${frames.length * 120}px` }}>
           {subtitles.map((subtitle, index) => (
             <div key={index}
               style={{
                 left: `${(subtitle.startTime / videoDuration) * 100}%`,
                 textAlign: 'left',
               }}
-              className='absolute top-[0px] text-center mt-1'>
+              className='absolute top-[0px] text-center mt-1 whitespace-nowrap'>
               {subtitle.text.split(' ').map((word, idx) => (
-                <span key={idx} className='bg-neutral-400 rounded-full px-1 py-1 hover:border-2 hover:border-neutral-900 border-dashed'>{word}</span>
+                <span key={idx} className='bg-purple-900/50 text-purple-200 text-xs rounded px-1 py-0.5 border border-purple-500/30 truncate mx-0.5'>{word}</span>
               ))}
             </div>
           ))}
@@ -290,9 +290,9 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
       {/* Timeline */}
       {!loading ? (
 
-        <div 
-          ref={timelineRef} 
-          className='relative h-[40px] mt-1 border bg-gray-300 rounded-xl' 
+        <div
+          ref={timelineRef}
+          className='relative h-[40px] mt-2 border border-white/10 bg-white/5 rounded-lg overflow-hidden'
           style={{ width: `${frames.length * 120}px` }}
           onClick={handleTimelineClick}
         >
@@ -301,7 +301,7 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
               left: `${(startTime / videoDuration) * 100}%`, // Use video duration here
               width: `${((endTime - startTime) / videoDuration) * 100}%`, borderTopLeftRadius: '8px', borderBottomLeftRadius: '8px',
             }}
-            className='absolute top-0 h-full bg-gray-600'
+            className='absolute top-0 h-full bg-purple-600/30 border-x border-purple-500/50 backdrop-blur-sm'
           />
           {/* start Marker  */}
           <div

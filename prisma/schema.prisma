@@ -40,6 +40,10 @@ model User {
   storageLimit           Int                  @default(0) // Extra storage in bytes
   maxConcurrentRequests  Int                  @default(0) // Extra concurrent requests
   maxScheduledPosts      Int                  @default(0) // Extra scheduled posts allowed
+
+  aiFaces                AiFace[]
+  aiVoices               AiVoice[]
+  aiPersonas             AiPersona[]
 }
 
 model Subscription {
@@ -282,6 +286,14 @@ model AppSettings {
   s3SecretKey              String?
   s3Region                 String?
   maxStorageGB             Int      @default(50)
+  googleJsonAuth           String?  @db.Text
+  
+  defaultTextModel         String?
+  defaultVoiceModel        String?
+  defaultImageModel        String?
+  defaultVideoModel        String?
+  defaultStockMusicProviderId String?
+  defaultAiMusicProviderId    String?
 
   youtubeClientId          String?
   youtubeClientSecret      String?
@@ -325,6 +337,7 @@ enum CreditType {
   PLAN       // Monthly plan allocation
   REFUND     // Credit refund
   BONUS      // Bonus credits
+  FREE_SIGNUP // Welcome bonus
 }
 
 enum Role {
@@ -653,28 +666,45 @@ model AiProvider {
   updatedAt   DateTime @updatedAt
 }
 
-model Discount {
-  id          String        @id @default(cuid())
-  code        String        @unique
-  type        DiscountType
-  value       Float         // Percentage (0-100) or Fixed Amount
-  validFrom   DateTime?
-  validUntil  DateTime?
-  maxUses     Int?
-  usedCount   Int           @default(0)
-  isActive    Boolean       @default(true)
-  planId      String?       // Specific plan restriction (optional)
-  isPublic    Boolean       @default(false) // If true, shows on pricing page
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-
-  @@index([code])
-  @@index([isActive])
-}
-
 enum DiscountType {
   PERCENTAGE
   FIXED_AMOUNT
+}
+
+enum DiscountScope {
+  GLOBAL
+  SUBSCRIPTION
+  CREDITS
+}
+
+enum DiscountInterval {
+  MONTHLY
+  YEARLY
+  LIFETIME
+}
+
+model Discount {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  type        DiscountType
+  scope       DiscountScope     @default(GLOBAL)
+  value       Float             // Percentage (0-100) or Fixed Amount
+  validFrom   DateTime?
+  validUntil  DateTime?
+  maxUses     Int?
+  usedCount   Int               @default(0)
+  isActive    Boolean           @default(true)
+  
+  // Targeting
+  planId      String?           // Specific plan restriction (optional)
+  planInterval DiscountInterval? // Specific interval restriction (optional)
+  
+  isPublic    Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([code])
+  @@index([isActive])
 }
 
 model AutomationRule {
@@ -699,4 +729,122 @@ model UserEvent {
   @@index([userId])
   @@index([eventType])
   @@index([createdAt])
+}
+
+// --- AI Models (User Trained) ---
+
+model AiFace {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  mainImage   String   // processed main image URL
+  backupImages String[] // array of backup image URLs
+  originalImages String[] // original uploaded images
+  status      String   @default("ready") // processing, ready, failed
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+
+model AiVoice {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  elevenLabsId String? // or other provider ID
+  sampleUrl   String?
+  status      String   @default("training")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AiPersona {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  style       String?
+  prompt      String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UGCTemplate {
+  id          String   @id @default(cuid())
+  label       String   // e.g. "SELFIE"
+  code        String   // e.g. "pov" (used for logic: review, pov, problem, list, podcast, car)
+  imageUrl    String
+  category    String?  // "UGC", "Video Ad", etc.
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([order])
+}
+
+model FeaturePipeline {
+  id          String       @id @default(cuid())
+  featureKey  String       @unique // "LONG_TO_SHORT"
+  type        PipelineType @default(AWS_BACKEND)
+  config      Json?        // Stores configuration specific to the pipeline type
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([featureKey])
+}
+
+enum PipelineType {
+  AWS_BACKEND
+  EXTERNAL_API
+  HYBRID
+  BUILT_IN_ORCHESTRATION
+}
+
+model PipelineStep {
+  id          String   @id @default(cuid())
+  pipelineId  String
+  name        String
+  description String?
+  order       Int
+  type        String   // "SCRIPT", "VOICE", "VIDEO", "CAPTION"
+  config      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// --- Music Settings ---
+
+model MusicProvider {
+  id          String            @id @default(cuid())
+  name        String
+  slug        String            @unique // "suno", "theaudiodb", "spotify", "mubert"
+  type        MusicProviderType
+  apiKey      String?           // Encrypted
+  clientId    String?           // For OAuth/API
+  clientSecret String?          // For OAuth/API
+  baseUrl     String?
+  isActive    Boolean           @default(true)
+  config      Json?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([type])
+  @@index([isActive])
+}
+
+enum MusicProviderType {
+  AI_GENERATION
+  STOCK_LIBRARY
 }

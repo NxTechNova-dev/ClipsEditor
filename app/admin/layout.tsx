@@ -18,7 +18,13 @@ import {
   Zap,
   MessageSquare,
   HelpCircle,
-  AlertTriangle
+  AlertTriangle,
+  Bot,
+  Workflow,
+  FileText,
+  Music,
+  Share2,
+  Database
 } from "lucide-react";
 import { loginOut } from "@/lib/auth";
 import { useState, useEffect } from "react";
@@ -29,17 +35,27 @@ const sidebarItems = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
-  { name: "Subscription Plans", href: "/admin/subscription-plans", icon: CreditCard },
+  { name: "Subscription Plans", href: "/admin/subscription-plans", icon: FileText },
   { name: "Feature Pricing", href: "/admin/feature-pricing", icon: DollarSign },
   { name: "Videos", href: "/admin/content", icon: Film },
+  // Billing
   // Billing
   { name: "Discounts", href: "/admin/billing/discounts", icon: Percent },
   // CMS
   { name: "Testimonials", href: "/admin/cms/testimonials", icon: MessageSquare },
   { name: "FAQs", href: "/admin/cms/faqs", icon: HelpCircle },
   { name: "Banners", href: "/admin/cms/urgency-banners", icon: AlertTriangle },
+
   // Automations
   { name: "Automations", href: "/admin/automations", icon: Zap },
+
+  // AI & Pipelines
+  { name: "Pipelines", href: "/admin/pipelines", icon: Workflow },
+  { name: "AI Providers", href: "/admin/ai-providers", icon: Bot },
+
+  // Integrations
+  { name: "Music Settings", href: "/admin/music-settings", icon: Music },
+  { name: "Social Settings", href: "/admin/social-settings", icon: Share2 },
 
   { name: "Settings", href: "/admin/settings", icon: Settings },
 ];
@@ -297,8 +313,8 @@ function SidebarContent({
               <Link
                 href={item.href}
                 className={`flex items-center p-2 rounded-lg text-sm ${isActive
-                    ? "text-white"
-                    : "text-[#343434] hover:bg-[#f5f5f5]"
+                  ? "text-white"
+                  : "text-[#343434] hover:bg-[#f5f5f5]"
                   }`}
                 style={{
                   backgroundColor: isActive ? brandingSettings.primaryColor : 'transparent'

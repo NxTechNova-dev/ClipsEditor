@@ -12,6 +12,8 @@ export const FeatureKey = {
   storage_management: 'storage_management',
   api_access: 'api_access',
   priority_support: 'priority_support',
+  face_training: 'face_training',
+  voice_cloning: 'voice_cloning',
 } as const;
 
 export type FeatureKey = (typeof FeatureKey)[keyof typeof FeatureKey];
@@ -107,6 +109,20 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     name: 'Priority Support',
     description: 'Accelerated support for top-tier plans.',
     category: 'Support',
+  },
+  {
+    key: FeatureKey.face_training,
+    name: 'Face ID Training',
+    description: 'Train custom Face IDs for digital twins.',
+    category: 'Creation',
+    navPath: '/dashboard/generate/training',
+  },
+  {
+    key: FeatureKey.voice_cloning,
+    name: 'Voice Cloning',
+    description: 'Clone voices for text-to-speech generation.',
+    category: 'Creation',
+    navPath: '/dashboard/generate/training',
   },
 ];
 

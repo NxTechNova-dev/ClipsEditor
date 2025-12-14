@@ -29,24 +29,21 @@ export interface UploadOptions {
 }
 
 export function UploadZone({ onUpload, isUploading, disabled }: UploadZoneProps) {
-    const [numClips, setNumClips] = useState<number>(3);
-    const [aspectRatio, setAspectRatio] = useState<string>("9:16");
-    const [noiseReduction, setNoiseReduction] = useState<boolean>(false);
-    const [nrMethod, setNrMethod] = useState<string>("afftdn");
     const [isDragOver, setIsDragOver] = useState(false);
 
     const onDrop = useCallback(
         (acceptedFiles: File[]) => {
             if (acceptedFiles.length > 0) {
+                // Simplified: Just pass file. Options are handled by parent/defaults.
                 onUpload(acceptedFiles[0], {
-                    numClips,
-                    aspectRatio,
-                    noiseReduction,
-                    nrMethod,
+                    numClips: 3, // Default
+                    aspectRatio: "9:16", // Default
+                    noiseReduction: false, // Default
+                    nrMethod: "afftdn", // Default
                 });
             }
         },
-        [onUpload, numClips, aspectRatio, noiseReduction, nrMethod]
+        [onUpload]
     );
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -62,36 +59,7 @@ export function UploadZone({ onUpload, isUploading, disabled }: UploadZoneProps)
 
     return (
         <div className="w-full space-y-4">
-            {/* Settings Bar */}
-            <div className="flex flex-wrap items-center gap-4 p-4 bg-muted/30 rounded-lg border border-border/50">
-                <div className="flex items-center gap-2">
-                    <Label htmlFor="aspect-ratio" className="text-sm font-medium">Aspect Ratio:</Label>
-                    <Select value={aspectRatio} onValueChange={setAspectRatio} disabled={isUploading || disabled}>
-                        <SelectTrigger id="aspect-ratio" className="w-[180px] h-8 text-xs">
-                            <SelectValue placeholder="Select aspect ratio" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="9:16">9:16 (Vertical)</SelectItem>
-                            <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
-                            <SelectItem value="1:1">1:1 (Square)</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <Label htmlFor="num-clips" className="text-sm font-medium">Clips:</Label>
-                    <Select value={String(numClips)} onValueChange={(v) => setNumClips(Number(v))} disabled={isUploading || disabled}>
-                        <SelectTrigger id="num-clips" className="w-[80px] h-8 text-xs">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                                <SelectItem key={n} value={String(n)}>{n}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
+            {/* Settings Bar Removed as per user request (Upload means only Upload) */}
 
             {/* Drop Area */}
             <div

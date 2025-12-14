@@ -13,10 +13,10 @@ export const login = async () => {
 export const loginOut = async () => {
     // Add a unique timestamp to prevent caching and ensure a fresh page load
     const timestamp = Date.now()
-    
+
     // We use the redirectTo to completely reload the page
     // Client-side code will handle clearing localStorage
-    await signOut({ 
+    await signOut({
         redirectTo: `/login?logout=true&ts=${timestamp}`
     })
 }
@@ -24,23 +24,23 @@ export const loginOut = async () => {
 export const loginWithCredentials = async (email: string, password: string) => {
     try {
         console.log(`Attempting login for email: ${email}`);
-        
+
         // First check if the user exists
         const userExists = await prisma.user.findUnique({
             where: { email },
             select: { id: true, password: true }
         });
-        
+
         if (!userExists) {
             console.log(`User not found for email: ${email}`);
             return { success: false, error: "Email not registered" };
         }
-        
+
         if (!userExists.password) {
             console.log(`User has no password set, might be social login only: ${email}`);
             return { success: false, error: "This account requires social login" };
         }
-        
+
         // Try signing in with credentials
         try {
             console.log("Calling NextAuth signIn with credentials");
@@ -49,9 +49,9 @@ export const loginWithCredentials = async (email: string, password: string) => {
                 password,
                 redirect: false
             });
-            
+
             console.log("Credential sign in successful");
-            
+
             // Get user data after successful login
             const user = await prisma.user.findUnique({
                 where: { email },
@@ -62,12 +62,12 @@ export const loginWithCredentials = async (email: string, password: string) => {
                     role: true
                 }
             });
-            
+
             if (!user) {
                 console.error("User not found after successful login - this should not happen");
                 return { success: false, error: "User not found after login" };
             }
-            
+
             // Normalize the role value to handle production type issues
             let normalizedRole = Role.USER;
             if (user.role) {
@@ -77,9 +77,9 @@ export const loginWithCredentials = async (email: string, password: string) => {
                     normalizedRole = user.role;
                 }
             }
-            
+
             console.log(`User found with normalized role: ${normalizedRole}`);
-            
+
             // Create a safe user object with only the data we need
             const safeUser = {
                 id: user.id,
@@ -87,9 +87,9 @@ export const loginWithCredentials = async (email: string, password: string) => {
                 name: user.name || "",
                 role: normalizedRole
             };
-            
-            return { 
-                success: true, 
+
+            return {
+                success: true,
                 user: safeUser
             };
         } catch (signInError) {
@@ -98,18 +98,18 @@ export const loginWithCredentials = async (email: string, password: string) => {
         }
     } catch (error) {
         console.error("General error during credential login:", error);
-        
+
         // Check for common database connection errors
         if (error instanceof Error && error.message) {
             if (
-                error.message.includes("connection") || 
-                error.message.includes("database") || 
+                error.message.includes("connection") ||
+                error.message.includes("database") ||
                 error.message.includes("network")
             ) {
                 return { success: false, error: "Database connection error" };
             }
         }
-        
+
         return { success: false, error: "Authentication service unavailable" };
     }
 }
@@ -120,14 +120,14 @@ export const signUpWithCredentials = async (name: string, email: string, passwor
         const existingUser = await prisma.user.findUnique({
             where: { email }
         })
-        
+
         if (existingUser) {
             return { success: false, error: "Email already in use" }
         }
-        
+
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 10)
-        
+
         // Create user
         try {
             const user = await prisma.user.create({
@@ -147,30 +147,29 @@ export const signUpWithCredentials = async (name: string, email: string, passwor
                     userId: user.id,
                     type: 'FREE_SIGNUP',
                     amount: 100,
-                    description: 'Welcome bonus - 100 free credits',
-                    balanceBefore: 0,
-                    balanceAfter: 100
+                    description: 'Welcome bonus - 100 free credits'
                 }
+
             })
         } catch (createError: any) {
             // Handle specific database errors for user creation
             console.error("Database error during user creation:", createError);
-            
+
             if (createError.code === 'P2002') {
                 return { success: false, error: "Email already exists in our system" };
             }
-            
+
             if (createError.code === 'P2000') {
                 return { success: false, error: "One of the provided values is too long" };
             }
-            
-            return { 
-                success: false, 
+
+            return {
+                success: false,
                 error: "Failed to create account due to database error",
-                details: process.env.NODE_ENV === 'development' ? createError.message : undefined 
+                details: process.env.NODE_ENV === 'development' ? createError.message : undefined
             };
         }
-        
+
         // Sign in the user without redirect
         try {
             await signIn("credentials", {
@@ -186,10 +185,10 @@ export const signUpWithCredentials = async (name: string, email: string, passwor
         }
     } catch (error: any) {
         console.error("Error during signup:", error)
-        return { 
-            success: false, 
+        return {
+            success: false,
             error: "Failed to create account: " + (error.message || "Unknown error"),
-            details: process.env.NODE_ENV === 'development' ? error.stack : undefined 
+            details: process.env.NODE_ENV === 'development' ? error.stack : undefined
         }
     }
 }

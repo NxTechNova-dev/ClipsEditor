@@ -16,6 +16,11 @@ const nextConfig = {
   images: {
     domains: ['localhost', 'reels-creator-alb-555953912.us-west-1.elb.amazonaws.com'],
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '10mb',
+    },
+  },
   // Add rewrites to proxy API requests to avoid mixed content issues
   rewrites: async () => [
     {
@@ -28,7 +33,7 @@ const nextConfig = {
     if (!isServer) {
       // Don't resolve 'fs' module on the client to prevent this error:
       // https://github.com/vercel/next.js/issues/7755
-      config.resolve.fallback = { 
+      config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
         crypto: false,

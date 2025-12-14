@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { Role } from "@/lib/constants";
+import { Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 export async function GET(request: NextRequest) {
   try {
     // Check if user is authenticated and is an admin
     const session = await auth();
-    
+
     if (!session?.user || session.user.role !== Role.ADMIN) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -24,17 +24,17 @@ export async function GET(request: NextRequest) {
 
     // Calculate pagination values
     const skip = (page - 1) * pageSize;
-    
+
     // Build filter conditions
     const where: any = {};
-    
+
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
         { email: { contains: search, mode: 'insensitive' } },
       ];
     }
-    
+
     if (role) {
       where.role = role;
     }
@@ -117,24 +117,24 @@ export async function POST(request: NextRequest) {
   try {
     // Check if user is authenticated and is an admin
     const session = await auth();
-    
+
     if (!session?.user || session.user.role !== Role.ADMIN) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Get request body
     const body = await request.json();
-    
+
     // Validate required fields
     const { name, email, password, role } = body;
-    
+
     if (!name || !email || !password) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
       );
     }
-    
+
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    
+
     // Validate role
     if (role && !Object.values(Role).includes(role as Role)) {
       return NextResponse.json(
@@ -151,22 +151,22 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    
+
     // Check if user with email already exists
     const existingUser = await prisma.user.findUnique({
       where: { email },
     });
-    
+
     if (existingUser) {
       return NextResponse.json(
         { error: "User with this email already exists" },
         { status: 409 }
       );
     }
-    
+
     // Hash the password
     const hashedPassword = await bcrypt.hash(password, 10);
-    
+
     // Create the user
     const newUser = await prisma.user.create({
       data: {
@@ -183,7 +183,7 @@ export async function POST(request: NextRequest) {
         createdAt: true,
       },
     });
-    
+
     return NextResponse.json(newUser, { status: 201 });
   } catch (error) {
     console.error("Error creating user:", error);

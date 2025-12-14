@@ -54,6 +54,7 @@ export async function GET(request: NextRequest) {
         where: {
           isActive: true,
           isPublic: true,
+          scope: { in: ['GLOBAL', 'SUBSCRIPTION'] }, // Only these scopes apply to plans
           AND: [
             {
               OR: [
@@ -79,17 +80,27 @@ export async function GET(request: NextRequest) {
 
       // 3. Map discounts to plans
       const plansWithDiscounts = subscriptionPlans.map((plan: any) => {
-        // Find best applicable discount
-        const applicableDiscounts = discounts.filter((d: any) =>
-          !d.planId || d.planId === plan.id
-        );
+        // Find applicable discounts
+        const applicableDiscounts = discounts.filter((d: any) => {
+          // Scope Check
+          if (d.scope === 'GLOBAL') return true;
+          if (d.scope === 'SUBSCRIPTION') {
+            // Plan ID Check: Must match exact ID or be null (all plans)
+            if (d.planId && d.planId !== plan.id) return false;
 
-        // Pick highest value if multiple (simple logic)
-        // Convert to absolute value for safe comparison? percentage is tricky.
-        // Let's just pick the first one for now or sort by value.
-        // Priority: Plan specific > Global.
+            // Interval Check: 
+            // While we return the whole plan (which has monthly/yearly/lifetime options),
+            // a discount specific to one interval is still "applicable" to the plan,
+            // just conditionally on the price.
+            // So we include it here, and let the frontend handle the visual application.
+            return true;
+          }
+          return false;
+        });
 
-        // Sort: Plan specific first, then highest value.
+        // Priority Sort:
+        // 1. Specific Plan Match (planId set) priority over generic
+        // 2. Higher Value (assuming users want best deal)
         applicableDiscounts.sort((a: any, b: any) => {
           if (a.planId && !b.planId) return -1;
           if (!a.planId && b.planId) return 1;
@@ -99,7 +110,8 @@ export async function GET(request: NextRequest) {
         const activeDiscount = applicableDiscounts[0] ? {
           code: applicableDiscounts[0].code,
           type: applicableDiscounts[0].type,
-          value: applicableDiscounts[0].value
+          value: applicableDiscounts[0].value,
+          planInterval: applicableDiscounts[0].planInterval // Pass this to FE
         } : null;
 
         return {

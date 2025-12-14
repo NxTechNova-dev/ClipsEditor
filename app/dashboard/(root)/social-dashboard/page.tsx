@@ -281,7 +281,7 @@ export default function SocialDashboardPage() {
           </TabsContent>
         </Tabs>
 
-        <div className="mt-10 bg-purple-50 p-6 rounded-lg border border-purple-200">
+        <div className="mt-10 bg-purple-900/20 p-6 rounded-lg border border-purple-800/30">
           <h3 className="text-lg font-semibold mb-2">Analytics Data Simulation</h3>
           <p className="text-gray-600 mb-4">
             The data shown in this dashboard is simulated for demonstration purposes. In a production environment, this page would:

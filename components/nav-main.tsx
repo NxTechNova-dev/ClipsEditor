@@ -87,24 +87,24 @@ export function NavMain({
                     "flex items-center gap-3 px-4 py-3 rounded-md transition-colors relative",
                     !enabled && "opacity-50 cursor-not-allowed",
                     item.isActive && enabled
-                      ? "bg-purple-100 text-purple-600"
+                      ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
                       : enabled
-                        ? "hover:bg-gray-100 dark:hover:bg-gray-700"
-                        : "hover:bg-gray-50"
+                        ? "text-gray-400 hover:bg-white/5 hover:text-white"
+                        : "hover:bg-transparent"
                   )}
                   onClick={(e) => !enabled && e.preventDefault()}
                 >
                   {item.icon && (
                     <span className={cn(
                       "flex items-center justify-center w-6 h-6",
-                      item.isActive && enabled ? "text-purple-600" : enabled ? "text-gray-500" : "text-gray-400"
+                      item.isActive && enabled ? "text-purple-300" : enabled ? "text-gray-400 group-hover:text-white" : "text-gray-500"
                     )}>
                       <item.icon size={20} />
                     </span>
                   )}
                   <span className={cn(
                     "text-base font-medium",
-                    !enabled && "text-gray-400"
+                    !enabled && "text-gray-500"
                   )}>
                     {item.title}
                   </span>

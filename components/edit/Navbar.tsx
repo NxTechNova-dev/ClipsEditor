@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Avatar } from "@/components/ui/avatar";
-import { Crop, Edit, Grid, Languages, Save, User, ChevronLeft, Sparkles, Edit2, Edit3Icon, Captions, Edit3, Download, CheckCircle2, Share } from "lucide-react";
+import { Crop, Edit, Grid, Languages, Save, User, ChevronLeft, Sparkles, Edit2, Edit3Icon, Captions, Edit3, Download, CheckCircle2, Share, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { CaptionPreset } from "./EditSection";
@@ -11,12 +11,12 @@ import { saveEditedVideoToDatabase } from "@/lib/api";
 import { useRouter } from "next/navigation";
 
 // Define export stages for tracking progress
-type ExportStage = 
-  | "preparing" 
-  | "fetchingCaptions" 
-  | "generatingSubtitles" 
-  | "processingVideo" 
-  | "finalizing" 
+type ExportStage =
+  | "preparing"
+  | "fetchingCaptions"
+  | "generatingSubtitles"
+  | "processingVideo"
+  | "finalizing"
   | "completed";
 
 interface NavbarProps {
@@ -29,9 +29,9 @@ interface NavbarProps {
   selectedPreset?: CaptionPreset | null;
 }
 
-export default function Navbar({ 
-  selectedTool, 
-  setSelectedTool, 
+export default function Navbar({
+  selectedTool,
+  setSelectedTool,
   videoTitle = "Untitled Video",
   videoSrc,
   wordTimestampsUrl,
@@ -45,22 +45,27 @@ export default function Navbar({
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [savedVideoUrl, setSavedVideoUrl] = useState<string | null>(null);
   const [savedVideoId, setSavedVideoId] = useState<string | null>(null);
+
   const router = useRouter();
-  
+
+  // Export State
+  const [showExportOptions, setShowExportOptions] = useState(false);
+  const [selectedResolution, setSelectedResolution] = useState("original");
+
   // Add state for editable title
   const [editableTitle, setEditableTitle] = useState(videoTitle);
-  
+
   // Update editableTitle when videoTitle prop changes
   useEffect(() => {
     setEditableTitle(videoTitle);
   }, [videoTitle]);
-  
+
   // Progress animation for smooth progress bar
   useEffect(() => {
     if (!isExporting) return;
-    
+
     let interval: NodeJS.Timeout;
-    
+
     // For each stage, animate progress up to a certain point
     if (exportStage === "preparing") {
       interval = setInterval(() => {
@@ -85,12 +90,14 @@ export default function Navbar({
     } else if (exportStage === "completed") {
       setExportProgress(100);
     }
-    
+
     return () => clearInterval(interval);
   }, [isExporting, exportStage]);
-  
-  // Handle save button click
-  const handleSave = async () => {
+
+  // Handle start export (originally handleSave)
+  const startExport = async () => {
+    setShowExportOptions(false);
+
     if (!videoSrc || (!wordTimestampsUrl && !wordTimestampsData) || !selectedPreset) {
       toast({
         title: "Missing Requirements",
@@ -99,17 +106,17 @@ export default function Navbar({
       });
       return;
     }
-    
+
     try {
       setIsExporting(true);
       setExportStage("preparing");
       setExportProgress(0);
       await new Promise(resolve => setTimeout(resolve, 500)); // Small delay for UI
-      
+
       // Get word timestamps data either from prop or by fetching
       setExportStage("fetchingCaptions");
       let captionsData;
-      
+
       if (wordTimestampsData) {
         // Use already loaded data
         captionsData = wordTimestampsData;
@@ -124,13 +131,13 @@ export default function Navbar({
       } else {
         throw new Error('No captions data available');
       }
-      
+
       await new Promise(resolve => setTimeout(resolve, 500)); // Small delay for UI
-      
+
       // Generate subtitles (preparation)
       setExportStage("generatingSubtitles");
       await new Promise(resolve => setTimeout(resolve, 700)); // Small delay for UI
-      
+
       // Call the API with current preset
       setExportStage("processingVideo");
       console.log("Sending data to burn-captions API");
@@ -143,32 +150,33 @@ export default function Navbar({
           videoUrl: videoSrc,
           wordTimestamps: captionsData,
           preset: selectedPreset,
+          resolution: selectedResolution,
         }),
       });
-      
+
       if (!apiResponse.ok) {
         const errorData = await apiResponse.json();
         throw new Error(`Server error: ${errorData.details || 'Unknown error'}`);
       }
-      
+
       // Get the video blob
       setExportStage("finalizing");
       const videoBlob = await apiResponse.blob();
-      
+
       // Create a temporary URL for the video blob
       const blobUrl = URL.createObjectURL(videoBlob);
-      
+
       // Mark as completed
       setExportStage("completed");
       await new Promise(resolve => setTimeout(resolve, 500)); // Show completed state briefly
-      
+
       // AUTO-DOWNLOAD: Automatically download the video when processing is complete
       toast({
         title: "Download Started",
         description: "Your video is being downloaded automatically",
         variant: "default",
       });
-      
+
       // Trigger automatic download IMMEDIATELY after processing
       console.log("Starting automatic download...");
       const a = document.createElement('a');
@@ -177,12 +185,12 @@ export default function Navbar({
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      
+
       // Clean up the blob URL after a delay
       setTimeout(() => {
         URL.revokeObjectURL(blobUrl);
       }, 1000);
-      
+
       /* COMMENTED OUT: Server save functionality - keeping for later use
       // Get the actual video duration
       const videoDuration = await getVideoDuration(blobUrl);
@@ -257,7 +265,7 @@ export default function Navbar({
         console.error('Error saving edited video:', saveError);
       }
       */
-      
+
       console.log("Video processed successfully");
     } catch (error) {
       console.error('Error processing video:', error);
@@ -274,7 +282,7 @@ export default function Navbar({
       }, 1000);
     }
   };
-  
+
   // Function to get video duration
   const getVideoDuration = (videoUrl: string): Promise<number> => {
     return new Promise((resolve) => {
@@ -287,11 +295,11 @@ export default function Navbar({
       video.src = videoUrl;
     });
   };
-  
+
   // Handle download button in the save dialog
   const handleDownload = () => {
     if (!savedVideoUrl) return;
-    
+
     // Create a download link with the full URL
     const a = document.createElement('a');
     a.href = savedVideoUrl; // This is now a server path, e.g. /editedClips/uuid.mp4
@@ -299,28 +307,28 @@ export default function Navbar({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    
+
     toast({
       title: "Download Started",
       description: "Your video is being downloaded",
       variant: "default",
     });
   };
-  
+
   // Handle publish button in the save dialog
   const handlePublish = () => {
     setShowSaveDialog(false);
-    
+
     toast({
       title: "Video Published",
       description: "Your edited video is now on your home page",
       variant: "default",
     });
-    
+
     // Navigate back to home page
     router.push('/dashboard/home');
   };
-  
+
   // Helper function to get stage information
   const getStageInfo = (stage: ExportStage) => {
     switch (stage) {
@@ -338,80 +346,125 @@ export default function Navbar({
         return { title: "Completed", description: "Your video is ready!" };
     }
   };
-  
+
   // Return the completed status of each step
   const isStepCompleted = (stage: ExportStage) => {
     const stageOrder = ["preparing", "fetchingCaptions", "generatingSubtitles", "processingVideo", "finalizing", "completed"];
     const currentIndex = stageOrder.indexOf(exportStage);
     const stageIndex = stageOrder.indexOf(stage);
-    
+
     return stageIndex < currentIndex;
   };
-  
+
   return (
-    <div className="flex items-center justify-between bg-slate50 p-3">
+    <div className="flex items-center justify-between bg-[#0a0118] border-b border-white/10 p-3">
       {/* Left Section */}
       <div className="flex items-center gap-4">
-        <Link href="/dashboard/home" className="border shadow-md py-2 px-3 font-medium flex items-center justify-center gap-1 rounded-md">
+        <Link href="/dashboard/home" className="border border-white/10 hover:bg-white/5 text-white py-2 px-3 font-medium flex items-center justify-center gap-1 rounded-md transition-colors">
           <ChevronLeft size={20} /> Leave
         </Link>
-        
+
         {/* Title Input Field */}
         <div className="relative w-60">
-          <input 
-            type="text" 
+          <input
+            type="text"
             value={editableTitle}
             onChange={(e) => setEditableTitle(e.target.value)}
             placeholder="Enter video title"
-            className="w-full py-2 px-3 border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent"
+            className="w-full py-2 px-3 bg-[#130720] border border-white/10 text-white rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent placeholder:text-gray-500"
           />
         </div>
       </div>
-      
+
       {/* Center Section */}
-      <ToggleGroup type="single" value={selectedTool} onValueChange={setSelectedTool} variant="dark" className="flex rounded-xl overflow-hidden bg-bgWhite shadow-md border">
+      <ToggleGroup type="single" value={selectedTool} onValueChange={setSelectedTool} className="flex rounded-xl overflow-hidden bg-[#130720] shadow-md border border-white/10">
         <ToggleGroupItem
           value="crop"
-          className="rounded-none"
+          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
         >
           <Crop size={20} /> Crop
         </ToggleGroupItem>
         <ToggleGroupItem
           value="caption"
-          className="rounded-none"
+          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
         >
           <Captions size={20} /> Captions
         </ToggleGroupItem>
         <ToggleGroupItem
           value="style"
-          className="rounded-none"
+          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
         >
           <Edit size={20} /> Style
         </ToggleGroupItem>
         <ToggleGroupItem
           value="translate"
-          className="rounded-none"
+          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
         >
           <Languages size={20} /> Auto Translate
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="timeline"
+          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
+        >
+          <Grid size={20} /> Timeline
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="audio"
+          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
+        >
+          <Volume2 size={20} /> Audio
         </ToggleGroupItem>
       </ToggleGroup>
 
       {/* Right Section */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost">Tall Portrait (9:16)</Button>
-        <Button 
-          variant="default" 
+        <Button variant="ghost" className="text-gray-400 hover:text-white hover:bg-white/5">Tall Portrait (9:16)</Button>
+        <Button
+          variant="default"
           className="bg-[#312F37] text-white hover:scale-105 transition-all duration-200 hover:bg-[#312F37]"
-          onClick={handleSave}
+          onClick={() => setShowExportOptions(true)}
           disabled={isExporting || !videoSrc}
         >
-          {isExporting ? 'Saving...' : 'Save'} <Save size={20} className="ml-2" />
+          {isExporting ? 'Saving...' : 'Export'} <Save size={20} className="ml-2" />
         </Button>
         <Avatar>
           <User size={20} />
         </Avatar>
       </div>
-      
+
+      {/* Export Options Dialog */}
+      {showExportOptions && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-[#1a1a1a] border border-white/10 p-6 rounded-lg shadow-xl w-96 text-white space-y-4">
+            <h3 className="text-xl font-bold">Export Settings</h3>
+            <div className="space-y-2">
+              <label className="text-sm text-gray-400">Resolution</label>
+              <div className="grid grid-cols-3 gap-2">
+                {['720p', '1080p', 'original'].map((res) => (
+                  <button
+                    key={res}
+                    onClick={() => setSelectedResolution(res)}
+                    className={`p-2 rounded border text-sm capitalize ${selectedResolution === res
+                      ? 'bg-purple-600 border-purple-500 text-white'
+                      : 'bg-black/40 border-white/10 text-gray-400 hover:bg-white/5'
+                      }`}
+                  >
+                    {res}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-4 justify-end">
+              <Button variant="ghost" onClick={() => setShowExportOptions(false)}>Cancel</Button>
+              <Button onClick={startExport} className="bg-purple-600 hover:bg-purple-700">
+                Start Export
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Enhanced Export Progress Overlay */}
       {isExporting && (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
@@ -419,28 +472,28 @@ export default function Navbar({
             <h3 className="text-xl font-medium mb-6 text-center">
               {getStageInfo(exportStage).title}
             </h3>
-            
+
             {/* Progress bar */}
             <div className="w-full h-2 bg-gray-200 rounded-full mb-6 overflow-hidden">
-              <div 
-                className="h-full bg-purple-500 rounded-full transition-all duration-300" 
+              <div
+                className="h-full bg-purple-500 rounded-full transition-all duration-300"
                 style={{ width: `${exportProgress}%` }}
               />
             </div>
-            
+
             {/* Step indicators */}
             <div className="space-y-4 mb-6">
               {(["preparing", "fetchingCaptions", "generatingSubtitles", "processingVideo", "finalizing"] as ExportStage[]).map((stage) => (
                 <div key={stage} className="flex items-center">
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center mr-3 
-                    ${stage === exportStage ? 'bg-purple-500 text-white' : 
+                    ${stage === exportStage ? 'bg-purple-500 text-white' :
                       isStepCompleted(stage) ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
-                    {isStepCompleted(stage) ? 
-                      <CheckCircle2 size={16} /> : 
+                    {isStepCompleted(stage) ?
+                      <CheckCircle2 size={16} /> :
                       <span className="text-xs">{["preparing", "fetchingCaptions", "generatingSubtitles", "processingVideo", "finalizing"].indexOf(stage) + 1}</span>}
                   </div>
                   <div className="flex-1">
-                    <p className={`text-sm font-medium ${stage === exportStage ? 'text-purple-600' : 
+                    <p className={`text-sm font-medium ${stage === exportStage ? 'text-purple-600' :
                       isStepCompleted(stage) ? 'text-green-600' : 'text-gray-500'}`}>
                       {getStageInfo(stage).title}
                     </p>
@@ -451,7 +504,7 @@ export default function Navbar({
                 </div>
               ))}
             </div>
-            
+
             <p className="text-sm text-gray-600 text-center mt-4">
               Please don't close this window while processing.
               {exportStage === "processingVideo" && <span className="block text-xs mt-1 text-yellow-600">This may take a few moments depending on video length.</span>}
@@ -459,29 +512,29 @@ export default function Navbar({
           </div>
         </div>
       )}
-      
+
       {/* Save Dialog */}
       {showSaveDialog && (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
           <div className="bg-white p-8 rounded-lg shadow-lg w-96 max-w-[90vw]">
             <h3 className="text-xl font-medium mb-4 text-center">Video Saved</h3>
-            
+
             <p className="text-gray-600 text-center mb-6">
               Your video has been saved successfully. What would you like to do next?
             </p>
-            
+
             <div className="grid grid-cols-2 gap-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="flex items-center justify-center gap-2"
                 onClick={handleDownload}
               >
                 <Download size={18} />
                 Download
               </Button>
-              
-              <Button 
-                variant="default" 
+
+              <Button
+                variant="default"
                 className="flex items-center justify-center gap-2 bg-[#312F37] hover:bg-[#312F37]"
                 onClick={handlePublish}
               >

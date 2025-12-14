@@ -8,7 +8,7 @@ import { refreshAccessToken } from "@/lib/social/oauth-service";
 export class YouTubeAPI {
   private accessToken: string;
   private accountId: string;
-  
+
   /**
    * Initialize a YouTube API client with a social media account
    */
@@ -16,7 +16,7 @@ export class YouTubeAPI {
     this.accessToken = accessToken;
     this.accountId = accountId;
   }
-  
+
   /**
    * Create a YouTube API client from a social media account
    */
@@ -24,10 +24,10 @@ export class YouTubeAPI {
     // Ensure the token is fresh
     const refreshedAccount = await refreshAccessToken(account);
     const accessToken = decrypt(refreshedAccount.accessToken);
-    
+
     return new YouTubeAPI(accessToken, account.id);
   }
-  
+
   /**
    * Make an authenticated request to the YouTube API
    */
@@ -39,27 +39,27 @@ export class YouTubeAPI {
         Authorization: `Bearer ${this.accessToken}`
       }
     });
-    
+
     if (!response.ok) {
       const errorText = await response.text();
       throw new Error(`YouTube API error (${response.status}): ${errorText}`);
     }
-    
+
     return await response.json() as T;
   }
-  
+
   /**
    * Get the authenticated user's channel information
    */
   async getChannel() {
     const data = await this.request('https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true');
-    
-    if (!data.items || data.items.length === 0) {
+
+    if (!(data as any).items || (data as any).items.length === 0) {
       throw new Error('No YouTube channel found');
     }
-    
-    const channel = data.items[0];
-    
+
+    const channel = (data as any).items[0];
+
     return {
       id: channel.id,
       title: channel.snippet.title,
@@ -69,18 +69,18 @@ export class YouTubeAPI {
       statistics: channel.statistics
     };
   }
-  
+
   /**
    * Get videos from the authenticated user's channel
    */
   async getVideos(maxResults = 10) {
     const channel = await this.getChannel();
-    
+
     const data = await this.request(
       `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channel.id}&maxResults=${maxResults}&order=date&type=video`
     );
-    
-    return data.items.map((item: any) => ({
+
+    return (data as any).items.map((item: any) => ({
       id: item.id.videoId,
       title: item.snippet.title,
       description: item.snippet.description,
@@ -89,7 +89,7 @@ export class YouTubeAPI {
       url: `https://www.youtube.com/watch?v=${item.id.videoId}`
     }));
   }
-  
+
   /**
    * Get analytics for the authenticated user's channel
    */

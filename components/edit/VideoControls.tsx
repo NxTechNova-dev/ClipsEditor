@@ -14,7 +14,7 @@ const VideoControls: React.FC<VideoControlsProps> = ({ videoRef }) => {
 
   // Define playback speed options
   const playbackRates = [0.5, 1, 1.5, 2];
-  
+
   // Function to get the next playback rate in the array
   const getNextPlaybackRate = () => {
     const currentIndex = playbackRates.indexOf(playbackRate);
@@ -111,24 +111,35 @@ const VideoControls: React.FC<VideoControlsProps> = ({ videoRef }) => {
   }, [videoRef]);
 
   return (
-    <div className='flex items-center justify-between w-full px-4 py-4 shadow-2xl bg-neutral-200'>
-      <span>{new Date(currentTime * 1000).toISOString().substr(14, 8)}</span>
-      <div className='flex items-center gap-5'>
-        <button onClick={handleGoToStart} aria-label="Go to start"><FaStepBackward /></button>
-        <button onClick={handleBackward} aria-label="Rewind 10 seconds"><FaBackward /></button>
-        <button onClick={handlePlayPause} aria-label={isPlaying ? "Pause" : "Play"}>
-          {isPlaying ? <FaPause /> : <FaPlay />}
+    <div className='flex items-center justify-between w-full px-4 py-4 bg-[#0a0118]/50 border-b border-white/5 text-gray-200 shadow-sm backdrop-blur-sm'>
+      <span className="text-xs font-mono opacity-70">{new Date(currentTime * 1000).toISOString().substr(14, 8)}</span>
+      <div className='flex items-center gap-6'>
+        <button onClick={handleGoToStart} aria-label="Go to start" className="hover:text-white transition-colors"><FaStepBackward /></button>
+        <button onClick={handleBackward} aria-label="Rewind 10 seconds" className="hover:text-white transition-colors"><FaBackward /></button>
+        <button
+          onClick={handlePlayPause}
+          aria-label={isPlaying ? "Pause" : "Play"}
+          className="w-10 h-10 flex items-center justify-center bg-white text-black rounded-full hover:bg-gray-200 transition-all shadow-md"
+        >
+          {isPlaying ? <FaPause size={14} /> : <FaPlay size={14} className="ml-1" />}
         </button>
-        <button onClick={handleForward} aria-label="Forward 10 seconds"><FaForward /></button>
-        <button onClick={handleGoToEnd} aria-label="Go to end"><FaStepForward /></button>
-        <button onClick={handleMuteUnmute} aria-label={isMuted ? "Unmute" : "Mute"}>
+        <button onClick={handleForward} aria-label="Forward 10 seconds" className="hover:text-white transition-colors"><FaForward /></button>
+        <button onClick={handleGoToEnd} aria-label="Go to end" className="hover:text-white transition-colors"><FaStepForward /></button>
+
+        <div className="w-px h-6 bg-white/10 mx-2"></div>
+
+        <button onClick={handleMuteUnmute} aria-label={isMuted ? "Unmute" : "Mute"} className="hover:text-white transition-colors">
           {isMuted ? <FaVolumeMute /> : <FaVolumeUp />}
         </button>
-        <button onClick={handleSpeedChange} aria-label={`Playback Speed ${playbackRate}x`} className='flex items-center'>
-          {playbackRate}{"x"}
+        <button
+          onClick={handleSpeedChange}
+          aria-label={`Playback Speed ${playbackRate}x`}
+          className='flex items-center text-xs font-mono bg-white/10 px-2 py-1 rounded hover:bg-white/20 transition-colors'
+        >
+          {playbackRate}x
         </button>
       </div>
-      <span>{new Date(duration * 1000).toISOString().substr(14, 8)}</span>
+      <span className="text-xs font-mono opacity-70">{new Date(duration * 1000).toISOString().substr(14, 8)}</span>
     </div>
   );
 };

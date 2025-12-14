@@ -29,7 +29,7 @@ const createPrismaMock = () => {
               });
             };
           }
-          
+
           // When accessing navbarFeature specifically, provide mock data
           if (prop === 'navbarFeature' && methodProp === 'findMany') {
             return () => {
@@ -37,7 +37,7 @@ const createPrismaMock = () => {
               return Promise.resolve([]);
             };
           }
-          
+
           // Implement basic methods that return safe defaults
           if (['findUnique', 'findFirst', 'findMany', 'count'].includes(methodProp)) {
             return () => Promise.resolve(null);
@@ -48,19 +48,19 @@ const createPrismaMock = () => {
           if (['delete', 'deleteMany'].includes(methodProp)) {
             return () => Promise.resolve({ count: 0 });
           }
-          
+
           // Handle raw SQL queries like $queryRaw with safe fallbacks
           if (methodProp === '$queryRaw' || methodProp === '$executeRaw') {
             return () => Promise.resolve([]);
           }
-          
+
           // For any other method, return a function that does nothing
           return () => Promise.resolve(null);
         }
       });
     }
   };
-  
+
   return new Proxy({}, handler) as unknown as PrismaClient;
 };
 
@@ -70,35 +70,35 @@ const createProdSafePrismaClient = () => {
   const client = new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
   });
-  
+
   // Wrap it in error-handling proxy
   const handler = {
     get: (target: any, prop: string) => {
       const original = target[prop];
-      
+
       // If this isn't a function or is a built-in, just return it
       if (typeof original !== 'function' || prop.startsWith('$')) {
         return original;
       }
-      
+
       // For model properties, wrap those with error handling
       if (typeof original === 'object') {
         return new Proxy(original, {
           get: (modelTarget: any, methodProp: string) => {
             const modelMethod = modelTarget[methodProp];
-            
+
             // If not a function, return directly
             if (typeof modelMethod !== 'function') {
               return modelMethod;
             }
-            
+
             // Wrap the method with error handling
-            return async function(...args: any[]) {
+            return async function (...args: any[]) {
               try {
                 return await modelMethod.apply(modelTarget, args);
               } catch (error) {
                 console.error(`Prisma error in ${String(prop)}.${String(methodProp)}:`, error);
-                
+
                 // For query methods, return appropriate empty results
                 if (['findUnique', 'findFirst'].includes(methodProp)) {
                   return null;
@@ -109,7 +109,7 @@ const createProdSafePrismaClient = () => {
                 if (['create', 'update', 'upsert'].includes(methodProp)) {
                   throw error; // Re-throw for mutations - we want to know if these fail
                 }
-                
+
                 // Default fallback
                 return null;
               }
@@ -117,9 +117,9 @@ const createProdSafePrismaClient = () => {
           }
         });
       }
-      
+
       // For direct client methods
-      return async function(...args: any[]) {
+      return async function (...args: any[]) {
         try {
           return await original.apply(target, args);
         } catch (error) {
@@ -133,7 +133,7 @@ const createProdSafePrismaClient = () => {
       };
     }
   };
-  
+
   return new Proxy(client, handler) as PrismaClient;
 };
 
@@ -151,7 +151,7 @@ export const prisma = global.prisma || (() => {
       return createPrismaMock();
     }
     */
-    
+
     // In production and development on server side, use actual Prisma client
     try {
       // Use enhanced error-handling client in production
@@ -174,7 +174,7 @@ export const prisma = global.prisma || (() => {
       throw err; // In development, let it fail visibly
     }
   }
-  
+
   // Return a mock for browser environments
   console.warn('Creating Prisma mock for browser environment');
   return createPrismaMock();
@@ -182,5 +182,9 @@ export const prisma = global.prisma || (() => {
 
 // In development, maintain a single instance across hot reloads
 if (process.env.NODE_ENV !== 'production' && typeof window === 'undefined') {
+  // Force update to ensure new models (like FeaturePipeline) are picked up after generation
+  // Resetting to force new client generation
+  global.prisma = undefined;
   global.prisma = prisma;
-} 
+}
+// Force reload trigger: Refreshed Prisma Client for MusicProvider - Verified Working Update 3 

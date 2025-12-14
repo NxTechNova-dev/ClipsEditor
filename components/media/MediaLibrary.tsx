@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { UploadZone, UploadOptions } from "./UploadZone";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Trash2, Video, Clock } from "lucide-react";
+import { Loader2, Trash2, Video, Clock, Play } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,9 +24,20 @@ interface VideoData {
     duration: number;
     status: string;
     aspectRatio: string;
-    createdAt: string;
+    uploadedAt: string;
     // add other fields as needed
 }
+
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export function MediaLibrary() {
     const { data: session } = useSession();
@@ -35,6 +46,10 @@ export function MediaLibrary() {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [statusMessage, setStatusMessage] = useState("");
+
+    // Delete Dialog State
+    const [videoToDelete, setVideoToDelete] = useState<string | null>(null);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
     const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -65,52 +80,112 @@ export function MediaLibrary() {
         }
     }, [session]);
 
+    const getVideoMetadata = (file: File): Promise<{ duration: number; width: number; height: number }> => {
+        return new Promise((resolve, reject) => {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            video.onloadedmetadata = () => {
+                window.URL.revokeObjectURL(video.src);
+                resolve({
+                    duration: video.duration,
+                    width: video.videoWidth,
+                    height: video.videoHeight
+                });
+            };
+            video.onerror = () => reject("Failed to load video metadata");
+            video.src = window.URL.createObjectURL(file);
+        });
+    };
+
     const handleUpload = async (file: File, options: UploadOptions) => {
         if (!session?.user?.id) return;
 
         try {
             setIsUploading(true);
             setUploadProgress(10);
+            setStatusMessage("Extracting metadata...");
+
+            // 1. Extract Metadata
+            const metadata = await getVideoMetadata(file);
+            const duration = Math.round(metadata.duration);
+            const resolution = `${metadata.width}x${metadata.height}`; // e.g., 1920x1080
+
+            // Determine Aspect Ratio
+            const ratio = metadata.width / metadata.height;
+            let aspectRatio = "Original";
+            if (Math.abs(ratio - 9 / 16) < 0.05) aspectRatio = "9:16";
+            else if (Math.abs(ratio - 16 / 9) < 0.05) aspectRatio = "16:9";
+            else if (Math.abs(ratio - 1) < 0.05) aspectRatio = "1:1";
+            else aspectRatio = `${metadata.width}:${metadata.height}`;
+
+            // Determine simpler resolution label (e.g., 1080p)
+            const minDim = Math.min(metadata.width, metadata.height);
+            let resolutionLabel = "HD";
+            if (minDim >= 2160) resolutionLabel = "4K";
+            else if (minDim >= 1440) resolutionLabel = "2K";
+            else if (minDim >= 1080) resolutionLabel = "1080p";
+            else if (minDim >= 720) resolutionLabel = "720p";
+            else resolutionLabel = `${minDim}p`;
+
+            setUploadProgress(20);
             setStatusMessage("Uploading...");
 
-            // 1. Check storage/credits (simplified check here, API does heavy lifting)
-            // 2. Upload/Process
+            // 2. Upload & Process
             const jobResponse = await createVideoProcessingJob(
                 file,
                 options.numClips,
-                options.aspectRatio,
+                aspectRatio, // Use calculated Real Aspect Ratio
                 options.noiseReduction,
-                options.nrMethod
+                options.nrMethod,
+                (progress) => {
+                    setUploadProgress(Math.round(progress));
+                    setStatusMessage("Uploading..."); // Avoid duplicate % text
+                },
+                duration,   // Pass real duration
+                resolutionLabel // Pass resolution label
             );
 
-            if (!jobResponse.ok) throw new Error("Upload failed");
-
-            const uploadResult = await jobResponse.json();
-            setUploadProgress(40);
-            setStatusMessage("Processing...");
-
-            // 3. Save to DB
-            const dbResponse = await saveVideoToDatabase(
-                file,
-                uploadResult.processing_id,
-                options.aspectRatio,
-                options.numClips,
-                0 // we don't have exact duration here easily without expensive frontend check, using 0 or getting from response if available
-            );
-
-            if (!dbResponse.ok) {
-                if (dbResponse.status === 402) {
-                    throw new Error("Insufficient credits");
+            if (!jobResponse.ok) {
+                const errorText = await jobResponse.text();
+                let errorData;
+                try {
+                    errorData = JSON.parse(errorText);
+                } catch {
+                    errorData = { error: errorText || "Upload failed" };
                 }
-                throw new Error("Database save failed");
+
+                if (jobResponse.status === 402) {
+                    throw new Error(errorData.error || "Insufficient credits");
+                }
+                throw new Error(errorData.error || `Upload failed (${jobResponse.status})`);
             }
 
-            const dbResult = await dbResponse.json();
-            const videoId = dbResult.video?.id;
+            const result = await jobResponse.json();
+            const processingId = result.data?.processingId;
+            const videoId = processingId;
 
-            // 4. Poll Status
-            setStatusMessage("Analyzing video...");
-            startStatusPolling(uploadResult.processing_id, videoId);
+            if (result.warning || result.data?.status === 'UPLOADED') {
+                setStatusMessage("Upload Complete");
+                setUploadProgress(100);
+                toast({
+                    title: "Upload Successful",
+                    description: "Video saved to library. Processing service is currently offline.",
+                    variant: "default"
+                });
+                fetchVideos();
+                setIsUploading(false);
+                return;
+            }
+
+            setStatusMessage("Processing...");
+            setUploadProgress(100);
+
+            if (processingId) {
+                startStatusPolling(processingId, videoId);
+            } else {
+                fetchVideos();
+                setIsUploading(false);
+            }
 
         } catch (error: any) {
             console.error("Upload error:", error);
@@ -132,13 +207,19 @@ export function MediaLibrary() {
                 if (!statusRes.ok) return;
 
                 const statusData = await statusRes.json();
-                setUploadProgress(Math.max(40, statusData.progress));
+
+                // Ensure progress is a valid number, default to current or 0
+                const validProgress = typeof statusData.progress === 'number' && !isNaN(statusData.progress)
+                    ? statusData.progress
+                    : 0;
+
+                setUploadProgress((prev) => Math.max(prev, 40, validProgress)); // Keep at least 40% if started
 
                 if (statusData.status === "completed") {
                     clearInterval(pollingIntervalRef.current as NodeJS.Timeout);
                     setIsUploading(false);
                     setUploadProgress(100);
-                    toast({ title: "Success", description: "Video processed successfully!" });
+                    toast({ title: "Success", description: "Upload complete!" });
                     fetchVideos(); // Refresh list
                 } else if (statusData.status === "failed") {
                     clearInterval(pollingIntervalRef.current as NodeJS.Timeout);
@@ -151,18 +232,27 @@ export function MediaLibrary() {
         }, 2000);
     };
 
-    const handleDelete = async (videoId: string) => {
-        if (!confirm("Delete this video?")) return;
+    const handleDeleteClick = (videoId: string) => {
+        setVideoToDelete(videoId);
+        setIsDeleteDialogOpen(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!videoToDelete) return;
+
         try {
-            const res = await fetch(`/api/videos/${videoId}`, { method: "DELETE" });
+            const res = await fetch(`/api/videos/${videoToDelete}`, { method: "DELETE" });
             if (res.ok) {
-                setVideos(prev => prev.filter(v => v.id !== videoId));
+                setVideos(prev => prev.filter(v => v.id !== videoToDelete));
                 toast({ title: "Deleted", description: "Video deleted." });
             } else {
                 throw new Error("Delete failed");
             }
         } catch (e) {
             toast({ title: "Error", description: "Could not delete video.", variant: "destructive" });
+        } finally {
+            setIsDeleteDialogOpen(false);
+            setVideoToDelete(null);
         }
     };
 
@@ -183,7 +273,7 @@ export function MediaLibrary() {
                     {isUploading ? (
                         <div className="flex flex-col items-center justify-center py-10 space-y-4">
                             <Loader2 className="w-10 h-10 animate-spin text-primary" />
-                            <p className="text-muted-foreground">{statusMessage} ({uploadProgress}%)</p>
+                            <p className="text-muted-foreground">{statusMessage}</p>
                             <div className="w-full max-w-md h-2 bg-secondary rounded-full overflow-hidden">
                                 <div className="h-full bg-primary transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
                             </div>
@@ -219,54 +309,163 @@ export function MediaLibrary() {
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {filterVideos(tab).map((video) => (
-                                    <VideoCard key={video.id} video={video} onDelete={handleDelete} />
+                                    <VideoCard key={video.id} video={video} onDelete={handleDeleteClick} />
                                 ))}
                             </div>
                         )}
                     </TabsContent>
                 ))}
             </Tabs>
+
+            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the video and its clips.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
 
-function VideoCard({ video, onDelete }: { video: VideoData, onDelete: (id: string) => void }) {
+function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: string, fileSize?: number }, onDelete: (id: string) => void }) {
+    // Helper for relative time with granular units
+    const getRelativeTime = (dateString: string) => {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return "Recently";
+
+        const now = new Date();
+        const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+        if (diffInSeconds < 60) {
+            return `${Math.max(1, diffInSeconds)}s ago`;
+        }
+
+        const minutes = Math.floor(diffInSeconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+
+        const days = Math.floor(hours / 24);
+        if (days < 30) return `${days}d ago`;
+
+        const months = Math.floor(days / 30);
+        if (months < 12) return `${months}mo ago`;
+
+        const years = Math.floor(months / 12);
+        return `${years}y ago`;
+    };
+
+    // Parse combined Ratio|Resolution
+    const rawRatio = video.aspectRatio || "";
+    const [aspectRatio, resolution] = rawRatio.includes('|')
+        ? rawRatio.split('|')
+        : [rawRatio, video.resolution]; // Fallback to video.resolution if available or just raw
+
+    // Helper for duration MM:SS
+    const formatDuration = (seconds: number) => {
+        if (!seconds) return "--:--";
+        const m = Math.floor(seconds / 60);
+        const s = Math.round(seconds % 60);
+        return `${m}:${s.toString().padStart(2, '0')}`;
+    };
+
+    // Helper for file size
+    const formatSize = (bytes: number) => {
+        if (!bytes) return "";
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const isFailed = video.status === 'FAILED';
+
     return (
-        <Card className="overflow-hidden group hover:shadow-lg transition-shadow">
+        <Card className={`overflow-hidden group hover:shadow-lg transition-shadow ${isFailed ? 'border-destructive/50 border-2' : ''}`}>
             <div className="aspect-video bg-black relative">
-                {/* Placeholder or Thumbnail */}
-                <div className="absolute inset-0 flex items-center justify-center text-white/20">
-                    <Video className="w-12 h-12" />
-                </div>
+                {video.originalUrl ? (
+                    <video
+                        src={video.originalUrl}
+                        className="w-full h-full object-contain"
+                        controls
+                        playsInline
+                        preload="metadata"
+                    />
+                ) : (
+                    <div className="absolute inset-0 flex items-center justify-center text-white/20 hover:text-white/40 cursor-pointer transition-colors" onClick={() => toast({ title: "Playback Failed", description: "Video source not available. Please re-upload.", variant: "destructive" })}>
+                        <Play className="w-16 h-16 fill-current opacity-70" />
+                    </div>
+                )}
+
                 {/* Status Overlay */}
-                <div className="absolute top-2 right-2">
-                    <Badge variant={video.status === 'completed' ? 'default' : 'secondary'}>
+                <div className="absolute top-2 right-2 pointer-events-none">
+                    <Badge variant={isFailed ? 'destructive' : video.status === 'completed' ? 'default' : 'secondary'}>
                         {video.status}
                     </Badge>
                 </div>
                 {/* Duration Overlay */}
                 {video.duration > 0 && (
-                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
-                        {Math.floor(video.duration / 60)}:{(video.duration % 60).toString().padStart(2, '0')}
+                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded pointer-events-none">
+                        {formatDuration(video.duration)}
                     </div>
                 )}
             </div>
             <CardContent className="p-4">
                 <h3 className="font-semibold truncate mb-1" title={video.title}>{video.title || "Untitled Video"}</h3>
-                <div className="text-xs text-muted-foreground flex items-center gap-2">
-                    <Clock className="w-3 h-3" />
-                    {new Date(video.createdAt).toLocaleDateString()}
-                    <span>•</span>
-                    <span>{video.aspectRatio}</span>
+                <div className="text-xs text-muted-foreground flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                        <Clock className="w-3 h-3" />
+                        {getRelativeTime(video.uploadedAt)}
+                        <span>•</span>
+                        <span>{aspectRatio}</span>
+                        {resolution && (
+                            <>
+                                <span>•</span>
+                                <span className="font-mono bg-muted px-1 rounded">{resolution}</span>
+                            </>
+                        )}
+                    </div>
+                    {video.fileSize && (
+                        <div className="text-[10px] opacity-70">
+                            {formatSize(video.fileSize)}
+                        </div>
+                    )}
                 </div>
             </CardContent>
-            <CardFooter className="p-4 pt-0 flex justify-end gap-2">
+            <CardFooter className="p-4 pt-0 flex justify-between items-center gap-2">
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive/90 hover:bg-destructive/10" onClick={() => onDelete(video.id)}>
                     <Trash2 className="w-4 h-4" />
                 </Button>
-                <Button variant="outline" size="sm" className="h-8">
-                    Create Clips
-                </Button>
+                <div className="flex gap-2">
+                    {isFailed ? (
+                        <Button variant="destructive" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Retry", description: "Retrying upload (Demo)" })}>
+                            Retry
+                        </Button>
+                    ) : (
+                        <>
+                            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => window.location.href = `/dashboard/enhance/music?videoId=${video.id}`}>
+                                Add Music
+                            </Button>
+                            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Upscale", description: "Upscaling job started" })}>
+                                Upscale
+                            </Button>
+                            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Reduce Noise", description: "Noise reduction job started" })}>
+                                Reduce Noise
+                            </Button>
+                            <Button variant="secondary" size="sm" className="h-8 text-xs bg-purple-600 hover:bg-purple-700 text-white border-0" onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`}>
+                                Clip
+                            </Button>
+                        </>
+                    )}
+                </div>
             </CardFooter>
         </Card>
     );

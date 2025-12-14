@@ -8,8 +8,10 @@ import Timeline from "@/components/edit/Timeline";
 import VideoControls from "@/components/edit/VideoControls";
 import VideoPreview from "@/components/edit/VideoPreview";
 import RightPanel from "@/components/edit/RightPanel";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, RefObject, Suspense } from "react";
+import AudioSection from "@/components/edit/AudioSection";
+import TimelineSection from "@/components/edit/TimelineSection";
 
 interface Subtitle {
   startTime: number;
@@ -38,15 +40,24 @@ interface WordTimestamps {
 
 // Create a client component that uses searchParams
 function VideoEditorContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   // Support both old and new parameter names for compatibility
   const videoUrl = searchParams.get("videoUrl") || searchParams.get("clipUrl");
   const wordTimestampsUrl = searchParams.get("wordTimestampsUrl") || searchParams.get("captionsUrl");
   const videoName = searchParams.get("videoName");
 
+  // Extract ID if possible for music adding reference
+  const videoId = searchParams.get("videoId");
+
   const [videoSrc, setVideoSrc] = useState<string>("");
   const [isYoutube, setIsYoutube] = useState(false);
-  const [selectedTool, setSelectedTool] = useState("caption");
+  const [selectedTool, setSelectedTool] = useState("timeline"); // Default to timeline
+
+  // Audio State
+  const [videoVolume, setVideoVolume] = useState(1.0);
+  const [musicVolume, setMusicVolume] = useState(0.5);
+
   const [subtitles, setSubtitles] = useState<Subtitle[]>([]);
   const [wordTimestampsData, setWordTimestampsData] = useState<any>(null);
   const [selectedPreset, setSelectedPreset] = useState<CaptionPreset | null>(
@@ -54,12 +65,47 @@ function VideoEditorContent() {
   );
   const videoRef = useRef<HTMLVideoElement>(null) as RefObject<HTMLVideoElement>;
 
+  const [isLoading, setIsLoading] = useState(false);
+
   useEffect(() => {
+    const loadVideoByUrl = () => {
+      if (videoUrl) {
+        setVideoSrc(decodeURIComponent(videoUrl));
+        setIsYoutube(videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be"));
+      }
+    };
+
+    const loadVideoById = async () => {
+      if (!videoId || videoUrl) return;
+
+      setIsLoading(true);
+      try {
+        const res = await fetch(`/api/videos/${videoId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.originalUrl) {
+            setVideoSrc(data.originalUrl);
+            setIsYoutube(data.originalUrl.includes("youtube.com") || data.originalUrl.includes("youtu.be"));
+            // Also set title if available and not already set
+            // Note: Navbar takes videoName from props, which comes from searchParams. 
+            // Ideally we should update the URL or pass it down, but for now getting the src is key.
+          }
+        } else {
+          console.error("Failed to fetch video by ID");
+        }
+      } catch (e) {
+        console.error("Error fetching video details:", e);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     if (videoUrl) {
-      setVideoSrc(decodeURIComponent(videoUrl));
-      setIsYoutube(videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be"));
+      loadVideoByUrl();
+    } else if (videoId) {
+      loadVideoById();
     }
-  }, [videoUrl]);
+  }, [videoUrl, videoId]);
 
   console.log("word timestamps in edit page: ", wordTimestampsUrl);
 
@@ -229,8 +275,14 @@ function VideoEditorContent() {
     console.log(`Cut video from ${start} to ${end}`);
   };
 
+  const handleAddMusic = () => {
+    // Redirect to music page with current video context
+    const currentParams = new URLSearchParams(searchParams.toString());
+    router.push(`/dashboard/enhance/music?${currentParams.toString()}`);
+  };
+
   return (
-    <div className="bg-slate50 h-screen flex flex-col overflow-hidden">
+    <div className="bg-[#0a0118] h-screen flex flex-col overflow-hidden text-white">
       <Navbar
         selectedTool={selectedTool}
         setSelectedTool={setSelectedTool}
@@ -244,8 +296,8 @@ function VideoEditorContent() {
       {/* Main Workspace (Middle Section) */}
       <div className="flex flex-1 overflow-hidden relative">
 
-        {/* LEFT: Tools Sidebar */}
-        <div className="w-16 md:w-64 bg-bgWhite border-r shadow-sm flex-shrink-0 flex flex-col z-20">
+        {/* LEFT: Tools Sidebar - Increased width for better Caption Styles visibility */}
+        <div className="w-16 md:w-80 bg-[#130720] border-r border-white/10 shadow-sm flex-shrink-0 flex flex-col z-20">
           {/* Tool selection logic here typically switching components */}
           <div className="flex-1 overflow-y-auto p-2 md:p-4">
             {selectedTool === "crop" && <CropSection />}
@@ -257,11 +309,21 @@ function VideoEditorContent() {
             )}
             {selectedTool === "style" && <EditSection onPresetChange={handlePresetChange} />}
             {selectedTool === "translate" && <AutoTranslateSection />}
+            {selectedTool === "timeline" && <TimelineSection />}
+            {selectedTool === "audio" && (
+              <AudioSection
+                videoVolume={videoVolume}
+                setVideoVolume={setVideoVolume}
+                musicVolume={musicVolume}
+                setMusicVolume={setMusicVolume}
+                onAddMusic={handleAddMusic}
+              />
+            )}
           </div>
         </div>
 
         {/* CENTER: Preview Area */}
-        <div className="flex-1 bg-gray-900 flex items-center justify-center relative p-8">
+        <div className="flex-1 bg-black/50 flex items-center justify-center relative p-8">
           <VideoPreview
             videoUrl={videoSrc}
             selectedPreset={selectedPreset || PRESET_OPTIONS.find((p: CaptionPreset) => p.id === 'basic')!}
@@ -272,7 +334,7 @@ function VideoEditorContent() {
         </div>
 
         {/* RIGHT: Dynamic Properties Panel */}
-        <div className="w-0 md:w-72 bg-bgWhite border-l shadow-sm flex-shrink-0 z-20 hidden md:block">
+        <div className="w-0 md:w-72 bg-[#130720] border-l border-white/10 shadow-sm flex-shrink-0 z-20 hidden md:block">
           {/* Logic to determine selected type (video/caption/audio) would go here. Defaulting to caption for now since that's the primary tool. 
                 Ideally need a 'selectedElement' state. */}
           <RightPanel selectedType={selectedTool === 'caption' ? 'caption' : 'video'} />
@@ -280,8 +342,8 @@ function VideoEditorContent() {
       </div>
 
       {/* BOTTOM: Timeline */}
-      <div className="h-72 bg-bgWhite border-t z-30 flex-shrink-0 flex flex-col">
-        <div className="flex-none p-2 border-b bg-gray-50">
+      <div className="h-72 bg-[#130720] border-t border-white/10 z-30 flex-shrink-0 flex flex-col">
+        <div className="flex-none p-2 border-b border-white/5 bg-black/20">
           <VideoControls videoRef={videoRef} />
         </div>
         <div className="flex-1 overflow-hidden">
@@ -305,4 +367,3 @@ export default function VideoEditor() {
     </Suspense>
   );
 }
-

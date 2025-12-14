@@ -145,16 +145,17 @@ body {
     --slate-50: 210, 40%, 98%;
     --slate-hover-50: 210, 40%, 96%;
     --text-gray: 220, 13%, 28%;
-    --gray-dark: 0, 0%, 9%; 
+    --gray-dark: 0, 0%, 9%;
 
 
   }
+
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 263.5 92% 5%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 263.5 92% 5%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 263.5 92% 5%;
     --popover-foreground: 210 40% 98%;
     --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
@@ -174,21 +175,21 @@ body {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
+    --sidebar-background: 263.5 92% 5%;
     --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary: 263.5 92% 5%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent: 263.5 92% 8%;
     --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-border: 263.5 92% 8%;
     --sidebar-ring: 217.2 91.2% 59.8%;
-    --bg-white: 240, 4%, 9%;
-    --light-gray: 240, 4%, 11%;
-    --slate-50: 240, 2%, 15%;
-    --slate-hover-50: 240, 2%, 17%;
+    --bg-white: 263.5 92% 5%;
+    --light-gray: 263.5 50% 10%;
+    --slate-50: 263.5 50% 8%;
+    --slate-hover-50: 263.5 50% 12%;
     --text-gray: 220, 14%, 83%;
     --gray-dark: 0, 0%, 93%;
-    
+
   }
 }
 
@@ -196,6 +197,7 @@ body {
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -207,6 +209,7 @@ body {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -218,6 +221,7 @@ body {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -251,20 +255,39 @@ body {
 }
 
 /* Custom scrollbar for any overflow areas */
+/* Custom scrollbar for any overflow areas - Dark Theme Optimized */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #9333ea;
+  background: rgba(147, 51, 234, 0.3);
   border-radius: 3px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #7c3aed;
+  background: rgba(147, 51, 234, 0.5);
 }

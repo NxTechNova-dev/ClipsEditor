@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
-import { stripe, initializeStripe } from '@/lib/stripe';
+import { ensureStripe, initializeStripe } from '@/lib/stripe';
 import { updateSubscriptionRecordsDirect } from '@/lib/stripe-helpers/subscription-direct';
 
 // Force this route to be treated as a server-side route, not Edge
@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
 
     // Initialize Stripe with latest settings from database
     await initializeStripe();
+    const stripe = ensureStripe();
 
     // Get the session ID from the request body
     const { session_id } = await req.json();
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
         include: { subscription: true }
       });
 
-      if (userRecord?.stripeSubscriptionId === subscription.id && userRecord.isSubscribed) {
+      if (userRecord?.stripeSubscriptionId === subscription.id && userRecord?.isSubscribed) {
         console.log('Subscription already recorded for user:', userId);
         return NextResponse.json({
           success: true,

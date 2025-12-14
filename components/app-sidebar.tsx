@@ -37,7 +37,8 @@ import {
   Clapperboard,
   Crop,
   Layers,
-  Sparkles
+  Sparkles,
+  Smartphone
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -121,51 +122,45 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         isActive: pathname === "/dashboard/media",
         key: "media-library",
       },
+
       {
-        title: "My Videos",
-        url: "/dashboard/videos",
-        icon: Video,
-        isActive: pathname === "/dashboard/videos",
-        key: "my-videos",
-        featureKey: FeatureKey.ai_clip_generation,
+        title: "Social Dashboard",
+        url: "/dashboard/social-dashboard",
+        icon: Share2,
+        isActive: pathname === "/dashboard/social-dashboard",
+        key: "social-dashboard",
       },
     ],
     // 2. Create New
+    // 2. Create New (Generate)
     createNew: [
       {
-        title: "Video from Idea",
-        url: "/dashboard/create/idea",
-        icon: Lightbulb,
-        isActive: pathname === "/dashboard/create/idea",
-        key: "create-idea",
-      },
-      {
-        title: "Talking Head (AI)",
-        url: "/dashboard/create/talking-head",
+        title: "AI Training",
+        url: "/dashboard/generate/training",
         icon: User,
-        isActive: pathname === "/dashboard/create/talking-head",
-        key: "create-talking-head",
+        isActive: pathname === "/dashboard/generate/training",
+        key: "create-training",
       },
       {
-        title: "Faceless Video",
-        url: "/dashboard/create/faceless",
+        title: "Faceless",
+        url: "/dashboard/generate/faceless",
         icon: Ghost,
-        isActive: pathname === "/dashboard/create/faceless",
+        isActive: pathname === "/dashboard/generate/faceless",
         key: "create-faceless",
       },
       {
-        title: "Ads / Scripts",
-        url: "/dashboard/create/ads",
+        title: "Video Ad",
+        url: "/dashboard/generate/video-ad",
         icon: Megaphone,
-        isActive: pathname === "/dashboard/create/ads",
+        isActive: pathname === "/dashboard/generate/video-ad",
         key: "create-ads",
       },
       {
-        title: "B-Roll Generator",
-        url: "/dashboard/create/b-roll",
-        icon: Film,
-        isActive: pathname === "/dashboard/create/b-roll",
-        key: "create-broll",
+        title: "UGC Ad",
+        url: "/dashboard/generate/ugc-ad",
+        icon: Smartphone,
+        isActive: pathname === "/dashboard/generate/ugc-ad",
+        key: "create-ugc",
       },
     ],
     // 3. Repurpose
@@ -209,7 +204,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         key: "enhance-music",
       },
       {
-        title: "Audio Cleanup",
+        title: "Reduce Noise",
         url: "/dashboard/enhance/audio",
         icon: Mic,
         isActive: pathname === "/dashboard/enhance/audio",
@@ -260,11 +255,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent className="gap-0">
         <NavMain items={data.navMain} />
 
-        <NavMain label="Create New" items={data.createNew} />
         <NavMain label="Repurpose" items={data.repurpose} />
+        <NavMain label="Create New" items={data.createNew} />
         <NavMain label="Edit & Enhance" items={data.editEnhance} />
 
         <NavMain label="Library & Data" items={data.utils} />
+
+        {/* Admin Section - Visible to Admins Only */}
+
 
         {/* Admin Dashboard Button - Only visible on mobile for admin users */}
         {isAdmin && (

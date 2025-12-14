@@ -23,20 +23,29 @@ export async function GET() {
 
 // POST: Create a new discount
 export async function POST(req: Request) {
-    const session = await auth();
-    if (session?.user?.role !== Role.ADMIN) {
-        return new NextResponse("Unauthorized", { status: 401 });
-    }
-
     try {
-        const body = await req.json();
-        const { code, type, value, validFrom, validUntil, maxUses, planId, isPublic, isActive } = body;
-
-        if (!code || !type || value === undefined) {
-            return new NextResponse("Missing required fields", { status: 400 });
+        const session = await auth();
+        if (session?.user?.role !== Role.ADMIN) {
+            return new NextResponse("Unauthorized", { status: 401 });
         }
 
-        // Check unique code
+        const body = await req.json();
+        const {
+            code,
+            type,
+            scope,
+            value,
+            validFrom,
+            validUntil,
+            maxUses,
+            planId,
+            planInterval,
+            isPublic,
+            isActive
+        } = body;
+
+        if (!code) return new NextResponse("Code is required", { status: 400 });
+
         const existing = await prisma.discount.findUnique({ where: { code } });
         if (existing) {
             return new NextResponse("Code already exists", { status: 400 });
@@ -46,11 +55,13 @@ export async function POST(req: Request) {
             data: {
                 code,
                 type,
-                value: parseFloat(value),
+                scope,
+                value: Number(value),
                 validFrom: validFrom ? new Date(validFrom) : null,
                 validUntil: validUntil ? new Date(validUntil) : null,
-                maxUses: maxUses ? parseInt(maxUses) : null,
+                maxUses: maxUses ? Number(maxUses) : null,
                 planId: planId || null,
+                planInterval: planInterval || null,
                 isPublic: isPublic ?? false,
                 isActive: isActive ?? true,
             },
@@ -64,15 +75,29 @@ export async function POST(req: Request) {
 }
 
 // PUT: Update a discount
+// PUT: Update a discount
 export async function PUT(req: Request) {
-    const session = await auth();
-    if (session?.user?.role !== Role.ADMIN) {
-        return new NextResponse("Unauthorized", { status: 401 });
-    }
-
     try {
+        const session = await auth();
+        if (session?.user?.role !== Role.ADMIN) {
+            return new NextResponse("Unauthorized", { status: 401 });
+        }
+
         const body = await req.json();
-        const { id, code, type, value, validFrom, validUntil, maxUses, planId, isPublic, isActive } = body;
+        const {
+            id,
+            code,
+            type,
+            scope,
+            value,
+            validFrom,
+            validUntil,
+            maxUses,
+            planId,
+            planInterval,
+            isPublic,
+            isActive
+        } = body;
 
         if (!id) return new NextResponse("ID required", { status: 400 });
 
@@ -81,11 +106,13 @@ export async function PUT(req: Request) {
             data: {
                 code,
                 type,
-                value: parseFloat(value),
+                scope,
+                value: Number(value),
                 validFrom: validFrom ? new Date(validFrom) : null,
                 validUntil: validUntil ? new Date(validUntil) : null,
-                maxUses: maxUses ? parseInt(maxUses) : null,
+                maxUses: maxUses ? Number(maxUses) : null,
                 planId: planId || null,
+                planInterval: planInterval || null,
                 isPublic,
                 isActive,
             },
