@@ -154,6 +154,12 @@ export const prisma = global.prisma || (() => {
 
     // In production and development on server side, use actual Prisma client
     try {
+      // Check for DATABASE_URL before attempting connection
+      if (!process.env.DATABASE_URL) {
+        console.warn('DATABASE_URL is not defined in environment. Using Prisma mock.');
+        return createPrismaMock();
+      }
+
       // Use enhanced error-handling client in production
       if (process.env.NODE_ENV === 'production') {
         console.log('Production environment detected, using error-handling Prisma client');

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2, Play, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 
-export default function CustomGeneratePage() {
+function CustomGenerateContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [isLoading, setIsLoading] = useState(false);
@@ -141,5 +141,17 @@ export default function CustomGeneratePage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+export default function CustomGeneratePage() {
+    return (
+        <Suspense fallback={
+            <div className="min-h-screen flex items-center justify-center bg-[#0a0118] text-white">
+                <Loader2 className="w-8 h-8 animate-spin" />
+            </div>
+        }>
+            <CustomGenerateContent />
+        </Suspense>
     );
 }
