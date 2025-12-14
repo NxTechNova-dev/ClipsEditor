@@ -4,6 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "./lib/prisma";
 import { Role } from './lib/constants';
 import { User } from 'next-auth';
+import { authConfig } from './auth.config';
 
 let bcryptModule: typeof import('bcryptjs') | null = null;
 
@@ -14,18 +15,6 @@ const loadBcrypt = async () => {
   return bcryptModule;
 };
 
-// Add a helper function for normalizing roles at the top of the file
-const normalizeRole = (role: any): Role => {
-  if (!role) return Role.USER;
-
-  // Handle string values
-  if (typeof role === 'string') {
-    return role.toUpperCase() === 'ADMIN' ? Role.ADMIN : Role.USER;
-  }
-
-  // Handle enum values or objects
-  return role === Role.ADMIN ? Role.ADMIN : Role.USER;
-};
 
 // Improved helper function to safely use Prisma with better error handling
 const safePrismaOperation = async (operation: () => Promise<any>, fallback: any = null) => {
@@ -58,7 +47,17 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
   console.warn("Missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET environment variables. Google login will not work.");
 }
 
+// Helper to normalize roles
+const normalizeRole = (role: any): Role => {
+  if (!role) return Role.USER;
+  if (typeof role === 'string') {
+    return role.toUpperCase() === 'ADMIN' ? Role.ADMIN : Role.USER;
+  }
+  return role === Role.ADMIN ? Role.ADMIN : Role.USER;
+};
+
 export const { auth, handlers, signIn, signOut } = NextAuth({
+  ...authConfig,
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID,
@@ -121,8 +120,8 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       }
     })
   ],
-  trustHost: true,
   callbacks: {
+    ...authConfig.callbacks,
     async signIn({ user, account, profile }) {
       console.log("SignIn callback started for provider:", account?.provider);
 
@@ -207,15 +206,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       return true;
     },
     async session({ session, token }) {
-      // console.log("Session callback - token:", token?.sub);
-
       if (session.user && token) {
-        // Set user ID from token
+        // Set basic session data from token
         session.user.id = token.sub as string;
         session.user.role = normalizeRole(token.role);
-
-        // console.log("Session - assigned user ID:", session.user.id);
-        // console.log("Session - assigned user role:", session.user.role);
 
         // Get fresh user data from database to ensure accuracy
         await safePrismaOperation(async () => {
@@ -246,28 +240,20 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           }
         });
       }
-
       return session;
     },
     async jwt({ token, user, trigger, session }) {
-      // On initial sign in, store user info in token
+      // Use default JWT logic from config first? No, override is fine since we call prisma here.
       if (user) {
         token.sub = user.id;
         token.role = normalizeRole(user.role);
-
-        console.log("JWT - storing user info:", {
-          id: user.id,
-          role: token.role
-        });
       }
-
-      // Handle session updates
       if (trigger === "update" && session) {
         if (session.user?.name) token.name = session.user.name;
         if (session.user?.email) token.email = session.user.email;
         if (session.user?.image) token.picture = session.user.image;
 
-        // Update database
+        // Database update only possible in Node runtime
         await safePrismaOperation(async () => {
           const updateData: Record<string, any> = {
             updatedAt: new Date()
@@ -283,18 +269,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           });
         });
       }
-
       return token;
     }
-  },
-  pages: {
-    signIn: '/login',
-    error: '/auth-error',
-  },
-  session: {
-    strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
-    updateAge: 24 * 60 * 60, // 24 hours
-  },
-  debug: process.env.NODE_ENV === 'development',
+  }
 })

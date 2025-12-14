@@ -1,6 +1,10 @@
+import NextAuth from 'next-auth'
+import { authConfig } from './auth.config'
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from './auth'
 import { Role } from './lib/constants'
+
+// Use NextAuth with only config to get auth function compatible with Edge
+const { auth } = NextAuth(authConfig)
 
 // Add a helper function at the top of the file
 const isAdmin = (role: any): boolean => {
@@ -15,8 +19,6 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
 
   console.log(`[Middleware] Processing request for path: ${path}`);
-
-
   // Skip middleware for Next.js internals and static assets
   if (
     path.startsWith('/_next') ||
@@ -33,7 +35,6 @@ export async function middleware(request: NextRequest) {
     path.startsWith('/logos/') ||
     path.startsWith('/videos/') ||
     path === '/bg.png' ||
-
     path === '/edituranimate.mp4'
   ) {
     return NextResponse.next()
@@ -56,6 +57,9 @@ export async function middleware(request: NextRequest) {
   if (publicAdminRoutes.includes(path)) {
     return NextResponse.next()
   }
+
+  // Get the authentication session using the edge-compatible auth
+  const session = await auth()
 
   // Define public paths that don't require authentication
   const isPublicPath = [
@@ -81,18 +85,15 @@ export async function middleware(request: NextRequest) {
   // Log the request path and whether it's public/admin
   console.log(`[Middleware] Path: ${path}, Public: ${isPublicPath}, Admin: ${isAdminPath}`);
 
-  // Get the authentication session
-  const session = await auth()
-
   // If user is authenticated
   if (session?.user) {
     // Get the user's role (default to USER if undefined)
     const userRole = session.user.role || Role.USER
 
     console.log(`[Middleware] Authenticated user: ${session.user.email}`);
-    console.log(`[Middleware] User role: ${userRole}`);
-    console.log(`[Middleware] User ID: ${session.user.id}`);
-    console.log(`[Middleware] Session expiry: ${session.expires}`);
+    // console.log(`[Middleware] User role: ${userRole}`);
+    // console.log(`[Middleware] User ID: ${session.user.id}`);
+    // console.log(`[Middleware] Session expiry: ${session.expires}`);
 
     // Redirect authenticated users away from login/signup pages
     if (['/login', '/sign-up'].includes(path)) {
