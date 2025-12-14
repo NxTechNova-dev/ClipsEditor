@@ -2,12 +2,27 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowLeft, User, Mic, Sparkles, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { FaceTrainingList } from "@/components/generate/FaceTrainingList";
-import { VoiceCloneList } from "@/components/generate/VoiceCloneList";
-import { SpeechPersonaList } from "@/components/generate/SpeechPersonaList";
+import { Loader2 } from "lucide-react";
+
+// Dynamic imports to prevent "window is not defined" during build (SSG)
+const FaceTrainingList = dynamic(
+    () => import("@/components/generate/FaceTrainingList").then((mod) => mod.FaceTrainingList),
+    { ssr: false, loading: () => <div className="flex justify-center p-8"><Loader2 className="animate-spin text-purple-500" /></div> }
+);
+
+const VoiceCloneList = dynamic(
+    () => import("@/components/generate/VoiceCloneList").then((mod) => mod.VoiceCloneList),
+    { ssr: false, loading: () => <div className="flex justify-center p-8"><Loader2 className="animate-spin text-purple-500" /></div> }
+);
+
+const SpeechPersonaList = dynamic(
+    () => import("@/components/generate/SpeechPersonaList").then((mod) => mod.SpeechPersonaList),
+    { ssr: false, loading: () => <div className="flex justify-center p-8"><Loader2 className="animate-spin text-purple-500" /></div> }
+);
 
 export default function AiTrainingStudio() {
     return (
