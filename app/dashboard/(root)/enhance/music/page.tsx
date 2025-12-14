@@ -1,7 +1,8 @@
+```javascript
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Loader2 } from "lucide-react";
+import { Play } from "lucide-react"; // Assuming Play icon is used and needs to be imported
+import { toast } from "@/components/ui/use-toast"; // Assuming toast is used and needs to be imported
 
 // ... (existing imports)
 
@@ -21,7 +25,8 @@ interface VideoData {
     createdAt: string;
 }
 
-export default function AddMusicPage() {
+// Internal component that uses search params
+function AddMusicContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const videoIdParam = searchParams.get("videoId");
@@ -69,7 +74,7 @@ export default function AddMusicPage() {
         toast({ title: "Success", description: `Music track applied to video.` });
         // Redirect to editor with the video and music context
         // For now, redirecting to editor for the selected video
-        setTimeout(() => router.push(`/dashboard/edit?videoId=${targetVideoId}`), 1000);
+        setTimeout(() => router.push(`/ dashboard / edit ? videoId = ${ targetVideoId } `), 1000);
     };
 
     const handleVideoSelect = (vid: VideoData) => {
@@ -144,6 +149,19 @@ export default function AddMusicPage() {
                 </DialogContent>
             </Dialog>
         </div>
+        </div>
+    );
+}
+
+export default function AddMusicPage() {
+    return (
+        <Suspense fallback={
+            <div className="min-h-screen flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin" />
+            </div>
+        }>
+            <AddMusicContent />
+        </Suspense>
     );
 }
 
@@ -151,5 +169,5 @@ function formatDuration(seconds: number) {
     if (!seconds) return "0:00";
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+    return `${ mins }:${ secs.toString().padStart(2, '0') } `;
 }
