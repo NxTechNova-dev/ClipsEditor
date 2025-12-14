@@ -1,5 +1,5 @@
-```javascript
 "use client";
+
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
@@ -74,7 +74,7 @@ function AddMusicContent() {
         toast({ title: "Success", description: `Music track applied to video.` });
         // Redirect to editor with the video and music context
         // For now, redirecting to editor for the selected video
-        setTimeout(() => router.push(`/ dashboard / edit ? videoId = ${ targetVideoId } `), 1000);
+        setTimeout(() => router.push(`/ dashboard / edit ? videoId = ${targetVideoId} `), 1000);
     };
 
     const handleVideoSelect = (vid: VideoData) => {
@@ -168,6 +168,5 @@ function formatDuration(seconds: number) {
     if (!seconds) return "0:00";
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
-    return `${ mins }:${ secs.toString().padStart(2, '0') } `;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
-```
