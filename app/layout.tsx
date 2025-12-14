@@ -31,46 +31,20 @@ const defaultBrandingSettings = {
   defaultFont: 'Poppins'
 };
 
+import { prisma } from "@/lib/prisma";
+
 // Add a function to fetch branding settings
 async function getBrandingSettings() {
   try {
-    // More robust build-time detection
-    const isBuildTime = process.env.NODE_ENV === 'production' && typeof window === 'undefined' && process.env.NEXT_PHASE === 'build';
+    // Attempt to fetch from database directly (server-side)
+    // This works during build because we now have a Safe/Mock Prisma client
+    const settings = await prisma.brandingSettings.findFirst();
 
-    // Skip API calls during build time to avoid ECONNREFUSED and timeouts
-    if (isBuildTime) {
-      console.log('Skipping branding API call during build phase');
-      // Return default values directly instead of making API call
-      return defaultBrandingSettings;
+    if (settings) {
+      return settings;
     }
 
-    // Only attempt API call in a try/catch with short timeout
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
-
-    try {
-      // Create a proper absolute URL for the API endpoint
-      const apiUrl = new URL(
-        `/api/branding`,
-        process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-      ).toString();
-
-      const response = await fetch(apiUrl, {
-        next: { revalidate: 3600 }, // Revalidate every hour
-        signal: controller.signal
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch branding: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (fetchError: any) {
-      console.log('Error fetching branding, using defaults:', fetchError.message);
-      return defaultBrandingSettings;
-    }
+    return defaultBrandingSettings;
   } catch (error) {
     console.error("Error in getBrandingSettings:", error);
     return defaultBrandingSettings;
