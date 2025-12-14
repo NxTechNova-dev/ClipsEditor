@@ -11,9 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Loader2 } from "lucide-react";
-import { Play } from "lucide-react"; // Assuming Play icon is used and needs to be imported
-import { toast } from "@/components/ui/use-toast"; // Assuming toast is used and needs to be imported
+import { Loader2, Play } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
 
 // ... (existing imports)
 
@@ -37,6 +36,7 @@ function AddMusicContent() {
     // Video Selection State
     const [showVideoSelector, setShowVideoSelector] = useState(false);
     const [userVideos, setUserVideos] = useState<VideoData[]>([]);
+    const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
     const [isLoadingVideos, setIsLoadingVideos] = useState(false);
 
     // ... (existing effects)
@@ -149,7 +149,6 @@ function AddMusicContent() {
                 </DialogContent>
             </Dialog>
         </div>
-        </div>
     );
 }
 
@@ -171,3 +170,4 @@ function formatDuration(seconds: number) {
     const secs = Math.floor(seconds % 60);
     return `${ mins }:${ secs.toString().padStart(2, '0') } `;
 }
+```
