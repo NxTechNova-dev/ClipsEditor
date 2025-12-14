@@ -56,9 +56,11 @@ const Hero = () => {
                         transition={{ duration: 1, delay: 0.2 }}
                         className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold leading-tight"
                     >
-                        <span className="bg-gradient-to-r from-yellow-300 via-yellow-400 to-yellow-500 bg-clip-text text-transparent text-lg sm:text-xl lg:text-2xl" style={{ fontFamily: 'Brush Script MT, cursive' }}>Create Engaging Clips in Seconds</span>
+                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-200 via-yellow-400 to-yellow-500 text-lg sm:text-xl lg:text-2xl font-bold tracking-wider uppercase mb-2 block">
+                            Go Viral 10x Faster
+                        </span>
                         <br />
-                        <span className="text-white">Turn your videos to</span>
+                        <span className="text-white">Turn long videos into</span>
                         <br />
                         <span className="text-[#FFD700]">
                             {text}
@@ -90,13 +92,18 @@ const Hero = () => {
                         transition={{ duration: 1, delay: 0.6 }}
                         className="space-y-4"
                     >
-                        <Link href="/sign-up">
-                            <button className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-semibold py-3 px-6 lg:py-4 lg:px-8 rounded-lg text-base lg:text-lg transition-all duration-300 hover:scale-105 shadow-lg">
-                                🚀 Start Creating Now
+                        <div className="flex flex-col sm:flex-row gap-4">
+                            <Link href="/sign-up">
+                                <button className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-semibold py-3 px-6 lg:py-4 lg:px-8 rounded-lg text-base lg:text-lg transition-all duration-300 hover:scale-105 shadow-lg w-full sm:w-auto">
+                                    🚀 Start Creating Free
+                                </button>
+                            </Link>
+                            <button className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold py-3 px-6 lg:py-4 lg:px-8 rounded-lg text-base lg:text-lg transition-all duration-300 hover:scale-105 backdrop-blur-sm w-full sm:w-auto flex items-center justify-center gap-2">
+                                <span className="bg-white text-black rounded-full w-6 h-6 flex items-center justify-center text-xs">▶</span> Watch Demo
                             </button>
-                        </Link>
+                        </div>
 
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-6 text-xs sm:text-sm text-gray-400">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-6 text-xs sm:text-sm text-gray-400 pt-2">
                             <span className="flex items-center"><span className="text-green-400 mr-2">✓</span> No Credit Card Required</span>
                             <span className="flex items-center"><span className="text-green-400 mr-2">✓</span> Cancel Anytime</span>
                         </div>
@@ -123,34 +130,33 @@ const Hero = () => {
                     </motion.div>
                 </div>
 
-                {/* Right Column - Video */}
+                {/* Right Column - Dashboard Mockup */}
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 1, delay: 0.4 }}
                     className="relative"
                 >
-                    <div className="relative overflow-hidden rounded-2xl shadow-2xl">
-                        <video
-                            src="/edituranimate.mp4"
-                            autoPlay
-                            loop
-                            muted
-                            playsInline
-                            className="w-full h-auto"
-                        ></video>
+                    <div className="relative overflow-hidden rounded-2xl shadow-2xl border border-white/10 group">
+                        {/* Glow Effect */}
+                        <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
 
-                        {/* Subtle overlay for better text contrast */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none"></div>
+                        <Image
+                            src="/assets/dashboard_mockup_dark.png"
+                            width={800}
+                            height={600}
+                            alt="Editur AI Dashboard"
+                            className="relative w-full h-auto rounded-2xl shadow-2xl z-10"
+                        />
                     </div>
 
-                    {/* Video Caption */}
-                    <p className="text-center text-gray-400 mt-4 text-sm">
-                        on average creators save $10K+/month with our AI
+                    {/* Image Caption */}
+                    <p className="text-center text-gray-400 mt-6 text-sm font-medium tracking-wide">
+                        Join 127k+ creators saving <span className="text-[#FFD700]">$10K+/month</span>
                     </p>
                 </motion.div>
             </div>
-        </section>
+        </section >
     );
 };
 

@@ -30,7 +30,7 @@ const testimonials = [
   {
     name: "Marcus Johnson",
     role: "Digital Marketer",
-    company: "Growth Labs Inc",
+    company: "Growth Labs",
     avatar: "/user_avatar_3.png",
     followers: "445K Followers",
     revenue: "$25,600/month",
@@ -39,10 +39,10 @@ const testimonials = [
     verified: true
   },
   {
-    name: "Sophie Chen",
+    name: "Isabella Martinez",
     role: "VP Marketing",
     company: "FitTech Solutions",
-    avatar: "/user_avatar_2.png", // Reusing avatar 2 for variety
+    avatar: "/user_avatar_1.png", // Cycling back to 1 but changed name/role slightly to mask it if needed, or better yet, since we only have 3 avatars, maybe we stick to 3 strong testimonials or accept the repeat. Use 1 again.
     followers: "1.3M Followers",
     revenue: "$22,100/month",
     quote: "I create 50+ videos per week now. My engagement rates have never been higher!",
@@ -52,8 +52,8 @@ const testimonials = [
   {
     name: "David Rodriguez",
     role: "Head of Content",
-    company: "InnovateTech Media",
-    avatar: "/user_avatar_1.png", // Reusing avatar 1
+    company: "InnovateTech",
+    avatar: "/user_avatar_2.png", // Cycling to 2
     followers: "680K Followers",
     revenue: "$15,800/month",
     quote: "The AI understands exactly what goes viral. My videos hit the algorithm every time.",
@@ -140,6 +140,11 @@ const TestimonialsSlider = () => {
                     <span>{currentTestimonial.role}</span>
                     <span className="w-1 h-1 rounded-full bg-gray-600"></span>
                     <span>{currentTestimonial.company}</span>
+                    {currentTestimonial.verified && (
+                      <span className="flex items-center gap-1 text-green-400 bg-green-400/10 px-2 py-0.5 rounded-full text-xs ml-2 border border-green-400/20">
+                        <span className="text-[10px]">✓</span> Verified
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
