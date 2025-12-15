@@ -55,8 +55,19 @@ export async function POST(req: Request) {
         if (type === 'admin') {
             logs.push("🚀 Starting Admin Seeding Process...");
 
-            // DUMMY HASH - Removing bcrypt entirely for now
-            const hashedPassword = '$2a$10$wIqX.u0.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ';
+            // 2. Encrypt Password
+            let hashedPassword;
+            try {
+                logs.push("🔹 Hashing password...");
+                // Use require to avoid top-level import issues
+                // eslint-disable-next-line @typescript-eslint/no-var-requires
+                const bcrypt = require('bcryptjs');
+                hashedPassword = await bcrypt.hash('123456789', 10);
+                logs.push("✅ Password hashed");
+            } catch (bcryptError: any) {
+                logs.push(`⚠️ Bcrypt failed: ${bcryptError.message}. Using fallback hash (Password will NOT be 123456789).`);
+                hashedPassword = '$2a$10$wIqX.u0.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ';
+            }
 
             // 1. Upsert Plan
             try {
