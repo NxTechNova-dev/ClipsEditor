@@ -76,7 +76,8 @@ export async function middleware(request: NextRequest) {
     '/about',
     '/terms',
     '/privacy',
-    '/lifetime'
+    '/lifetime',
+    '/setup'
   ].includes(path)
 
   // Define admin-only paths
