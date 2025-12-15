@@ -33,7 +33,7 @@ const ComparisonSection = () => {
         transition={{ duration: 1 }}
         className="text-3xl sm:text-6xl font-bold mb-8"
       >
-        <span className="text-white">The Old Way vs </span><span className="text-[#8B5CF6]">The Smart Way</span>
+        <span className="text-white">The Old Way vs </span><span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">The Smart Way</span>
       </motion.h2>
 
       {/* Subheading */}
@@ -168,7 +168,7 @@ const ComparisonSection = () => {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1, delay: 1.6 }}
-        className="mt-16 bg-gradient-to-r from-green-900/40 to-green-800/40 border border-green-500/50 rounded-xl p-6 max-w-2xl mx-auto"
+        className="mt-16 bg-gradient-to-r from-green-900/40 to-green-800/40 border border-green-500/50 rounded-xl p-6 max-w-7xl mx-auto"
       >
         <h3 className="text-2xl font-bold text-green-300 mb-4">Your ROI in First Month</h3>
         <div className="grid grid-cols-3 gap-4 text-center">
@@ -203,7 +203,7 @@ const ComparisonSection = () => {
           Stop throwing money away. <span className="text-[#8B5CF6] font-bold">Start your 3-month free trial</span> and see the difference.
         </p>
         <Link href="/dashboard">
-          <button className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white border-2 border-[#8B5CF6] font-bold py-5 px-10 rounded-full text-xl shadow-2xl transform transition-all duration-300 hover:scale-105">
+          <button className="bg-[#581c87] hover:bg-[#3b0764] text-white border-2 border-[#8B5CF6] font-bold py-5 px-10 rounded-full text-xl shadow-2xl transform transition-all duration-300 hover:scale-105">
             Save $49,200/Year - Start Free Trial
           </button>
         </Link>

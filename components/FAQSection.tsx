@@ -52,8 +52,8 @@ const FAQSection = () => {
           className="text-center mb-16"
         >
           <h2 className="text-3xl sm:text-5xl font-bold mb-6">
-            <span className="text-[#FFD700]">Questions?</span>{" "}
-            <span className="text-[#8B5CF6]">We've Got Answers</span>
+            <span className="text-white">Questions?</span>{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">We've Got Answers</span>
           </h2>
           <p className="text-xl text-gray-300 max-w-2xl mx-auto">
             Everything you need to know about making money with AI-generated videos
@@ -77,13 +77,12 @@ const FAQSection = () => {
                 <h3 className="text-lg font-semibold text-white pr-4">
                   {faq.question}
                 </h3>
-                <span className={`text-[#8B5CF6] text-2xl transform transition-transform duration-200 flex-shrink-0 ${
-                  openIndex === index ? 'rotate-45' : ''
-                }`}>
+                <span className={`text-[#8B5CF6] text-2xl transform transition-transform duration-200 flex-shrink-0 ${openIndex === index ? 'rotate-45' : ''
+                  }`}>
                   +
                 </span>
               </button>
-              
+
               {openIndex === index && (
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
@@ -110,19 +109,14 @@ const FAQSection = () => {
         >
           <div className="bg-gradient-to-r from-[#8B5CF6]/20 to-[#7C3AED]/20 border border-[#8B5CF6]/30 rounded-2xl p-8">
             <h3 className="text-2xl font-bold text-white mb-4">
-              Still have questions? 
+              Still have questions?
             </h3>
             <p className="text-gray-300 mb-6">
               Start your free trial and get answers from our success team
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/dashboard">
-                <button className="bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9] text-white font-bold py-3 px-8 rounded-full transition-all duration-300 hover:scale-105">
-                  🚀 Start Free Trial
-                </button>
-              </Link>
-              <a 
-                href="mailto:support@editurai.com" 
+              <a
+                href="mailto:support@editurai.com"
                 className="bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-8 rounded-full transition-all duration-300"
               >
                 💬 Contact Support

@@ -137,7 +137,7 @@ const CreatorsSection = () => {
             transition={{ duration: 0.8, delay: 0.8 + index * 0.2 }}
             className="bg-gray-800/50 border border-[#8B5CF6]/30 rounded-xl p-6 hover:border-[#8B5CF6]/50 transition-all duration-300 hover:transform hover:scale-105 relative"
           >
-            <div className="flex text-[#8B5CF6] absolute top-4 right-4">
+            <div className="flex text-[#FFD700] absolute top-4 right-4">
               ⭐⭐⭐⭐⭐
             </div>
 
@@ -158,7 +158,7 @@ const CreatorsSection = () => {
             </div>
 
             <div className="mb-4">
-              <div className="text-2xl font-bold text-[#FFD700] mb-2">{testimonial.revenue}</div>
+              <div className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#FFD700] to-[#F59E0B] mb-2">{testimonial.revenue}</div>
             </div>
 
             <p className="text-gray-200 text-sm leading-relaxed italic">
@@ -176,19 +176,19 @@ const CreatorsSection = () => {
         className="mt-16 grid grid-cols-2 sm:grid-cols-4 gap-8 max-w-4xl mx-auto"
       >
         <div className="text-center">
-          <div className="text-3xl sm:text-4xl font-bold text-[#FFD700]">127K+</div>
+          <div className="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">127K+</div>
           <div className="text-gray-400 text-sm mt-1">Happy Creators</div>
         </div>
         <div className="text-center">
-          <div className="text-3xl sm:text-4xl font-bold text-[#FFD700]">2.5M+</div>
+          <div className="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">2.5M+</div>
           <div className="text-gray-400 text-sm mt-1">Videos Created</div>
         </div>
         <div className="text-center">
-          <div className="text-3xl sm:text-4xl font-bold text-[#FFD700]">$50M+</div>
+          <div className="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">$50M+</div>
           <div className="text-gray-400 text-sm mt-1">Revenue Generated</div>
         </div>
         <div className="text-center">
-          <div className="text-3xl sm:text-4xl font-bold text-[#FFD700]">4.9★</div>
+          <div className="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">4.9★</div>
           <div className="text-gray-400 text-sm mt-1">Average Rating</div>
         </div>
       </motion.div>
@@ -200,8 +200,8 @@ const CreatorsSection = () => {
         transition={{ duration: 1, delay: 1.4 }}
         className="mt-12"
       >
-        <Link href="/dashboard">
-          <button className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white border-2 border-[#8B5CF6] font-bold py-4 px-8 rounded-full text-lg transform transition-all duration-300 hover:scale-105 shadow-xl">
+        <Link href="/auth/sign-up">
+          <button className="bg-gradient-to-r from-purple-700 to-pink-700 hover:from-purple-800 hover:to-pink-800 text-white border-2 border-[#8B5CF6] font-bold py-4 px-8 rounded-full text-lg transform transition-all duration-300 hover:scale-105 shadow-xl">
             Join 127K+ Successful Creators
           </button>
         </Link>

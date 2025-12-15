@@ -62,7 +62,7 @@ const Hero = () => {
                         <br />
                         <span className="text-white">Turn long videos into</span>
                         <br />
-                        <span className="text-[#FFD700]">
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
                             {text}
                             <motion.span
                                 className="inline-block w-[3px] h-[20px] lg:h-[30px] bg-[#FFD700] ml-2"
@@ -80,8 +80,7 @@ const Hero = () => {
                         className="space-y-4"
                     >
                         <p className="text-lg sm:text-xl text-gray-300 leading-relaxed max-w-lg">
-                            Our AI does what a <span className="text-[#FFD700] font-semibold">$3,000/month video editor</span> does for{" "}
-                            <span className="text-white font-semibold">just $19/month</span> - while you sleep
+                            Our AI does what a $3,000/month video editor does for just $19/month - while you sleep
                         </p>
                     </motion.div>
 
@@ -94,13 +93,10 @@ const Hero = () => {
                     >
                         <div className="flex flex-col sm:flex-row gap-4">
                             <Link href="/sign-up">
-                                <button className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-semibold py-3 px-6 lg:py-4 lg:px-8 rounded-lg text-base lg:text-lg transition-all duration-300 hover:scale-105 shadow-lg w-full sm:w-auto">
-                                    🚀 Start Creating Free
+                                <button className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold py-3 px-6 lg:py-4 lg:px-8 rounded-lg text-base lg:text-lg transition-all duration-300 hover:scale-105 backdrop-blur-sm w-full sm:w-auto shadow-lg">
+                                    Start Creating Free
                                 </button>
                             </Link>
-                            <button className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold py-3 px-6 lg:py-4 lg:px-8 rounded-lg text-base lg:text-lg transition-all duration-300 hover:scale-105 backdrop-blur-sm w-full sm:w-auto flex items-center justify-center gap-2">
-                                <span className="bg-white text-black rounded-full w-6 h-6 flex items-center justify-center text-xs">▶</span> Watch Demo
-                            </button>
                         </div>
 
                         <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-6 text-xs sm:text-sm text-gray-400 pt-2">
@@ -122,8 +118,8 @@ const Hero = () => {
                             <Image src="/user_avatar_3.png" width={32} height={32} className="rounded-full border-2 border-[#8B5CF6] object-cover" alt="Creator 3" />
                         </div>
                         <div>
-                            <div className="flex text-[#FFD700] text-sm">
-                                ⭐⭐⭐⭐⭐ <span className="text-white ml-2 font-semibold">4.9/5</span>
+                            <div className="flex text-sm items-center">
+                                <span className="text-[#FFD700] mr-1">⭐⭐⭐⭐⭐</span> <span className="text-white ml-2 font-semibold">4.9/5</span>
                             </div>
                             <p className="text-gray-400 text-sm">Trusted by <span className="font-semibold text-white">127,439+</span> creators worldwide</p>
                         </div>
@@ -155,7 +151,7 @@ const Hero = () => {
 
                     {/* Image Caption */}
                     <p className="text-center text-gray-400 mt-6 text-sm font-medium tracking-wide">
-                        Join 127k+ creators saving <span className="text-[#FFD700]">$10K+/month</span>
+                        Join 127k+ creators saving <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 font-bold">$10K+/month</span>
                     </p>
                 </motion.div>
             </div>
