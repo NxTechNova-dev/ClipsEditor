@@ -31,12 +31,27 @@ async function getSubscription(id: string) {
 
 const getInitials = (name: string | null): string => {
   if (!name) return "U";
-  
+
   const names = name.split(" ");
   if (names.length === 1) return names[0].charAt(0).toUpperCase();
-  
+
   return (names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase();
 };
+
+async function getPlans() {
+  const plans = await prisma.subscriptionPlan.findMany({
+    select: {
+      id: true,
+      name: true
+    },
+    orderBy: {
+      monthlyPrice: 'asc'
+    }
+  });
+  return plans;
+}
+
+// ... existing code ...
 
 export default async function EditSubscriptionPage({ params }: { params: { id: string } }) {
   const session = await auth();
@@ -50,6 +65,7 @@ export default async function EditSubscriptionPage({ params }: { params: { id: s
   }
 
   const subscription = await getSubscription(params.id);
+  const plans = await getPlans();
 
   if (!subscription) {
     redirect('/admin/subscriptions');
@@ -82,7 +98,7 @@ export default async function EditSubscriptionPage({ params }: { params: { id: s
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <SubscriptionEditForm subscription={subscription} />
+          <SubscriptionEditForm subscription={subscription} plans={plans} />
         </CardContent>
       </Card>
     </div>

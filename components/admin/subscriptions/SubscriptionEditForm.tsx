@@ -29,7 +29,7 @@ interface SubscriptionEditFormProps {
 }
 
 const formSchema = z.object({
-  plan: z.enum(["free", "basic", "pro", "enterprise"], {
+  planId: z.string({
     required_error: "Please select a plan",
   }),
   status: z.enum(["active", "canceled", "expired"], {
@@ -43,14 +43,19 @@ const formSchema = z.object({
   }),
 });
 
-export function SubscriptionEditForm({ subscription }: SubscriptionEditFormProps) {
+interface SubscriptionEditFormProps {
+  subscription: SubscriptionWithUser;
+  plans: { id: string; name: string }[];
+}
+
+export function SubscriptionEditForm({ subscription, plans }: SubscriptionEditFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      plan: subscription.plan as "free" | "basic" | "pro" | "enterprise",
+      planId: subscription.planId || "",
       status: subscription.status as "active" | "canceled" | "expired",
       minutesAllowed: subscription.minutesAllowed,
       minutesUsed: subscription.minutesUsed,
@@ -61,6 +66,9 @@ export function SubscriptionEditForm({ subscription }: SubscriptionEditFormProps
     setIsLoading(true);
 
     try {
+      // Find the plan name to send along with the ID (optional, but good for safety if backend doesn't fetch it)
+      // Actually strictly passing planId is better if backend supports it.
+      // We will assume backend handles planId.
       const response = await fetch(`/api/admin/subscriptions/${subscription.id}`, {
         method: "PATCH",
         headers: {
@@ -98,7 +106,7 @@ export function SubscriptionEditForm({ subscription }: SubscriptionEditFormProps
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <FormField
             control={form.control}
-            name="plan"
+            name="planId"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Subscription Plan</FormLabel>
@@ -113,10 +121,11 @@ export function SubscriptionEditForm({ subscription }: SubscriptionEditFormProps
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="free">Free</SelectItem>
-                    <SelectItem value="basic">Basic</SelectItem>
-                    <SelectItem value="pro">Pro</SelectItem>
-                    <SelectItem value="enterprise">Enterprise</SelectItem>
+                    {plans.map((plan) => (
+                      <SelectItem key={plan.id} value={plan.id}>
+                        {plan.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <FormDescription>
@@ -126,6 +135,7 @@ export function SubscriptionEditForm({ subscription }: SubscriptionEditFormProps
               </FormItem>
             )}
           />
+
 
           <FormField
             control={form.control}
