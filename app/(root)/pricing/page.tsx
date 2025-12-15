@@ -44,6 +44,7 @@ interface SubscriptionPlan {
   maxConcurrentRequests: number;
   storageLimit: number;
   isActive: boolean;
+  isPopular?: boolean;
   activeDiscount?: {
     code: string;
     type: "PERCENTAGE" | "FIXED_AMOUNT";
@@ -318,8 +319,16 @@ const PricingPage = () => {
                 whileHover={{ y: -10, transition: { duration: 0.3 } }}
                 className="bg-gray-900/40 backdrop-blur-sm rounded-2xl shadow-lg overflow-hidden border border-gray-700"
               >
-                <div className="p-8">
-                  <h3 className="text-3xl font-bold mb-2 text-white">{plan.name}</h3>
+                <div className="p-8 flex flex-col h-full relative border border-gray-700/50">
+                  {plan.isPopular && (
+                    <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                      <span className="bg-yellow-500 text-black text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-lg">
+                        Popular
+                      </span>
+                    </div>
+                  )}
+
+                  <h3 className={`text-3xl font-bold mb-2 ${plan.isPopular ? 'text-yellow-400' : 'text-white'}`}>{plan.name}</h3>
                   <p className="text-gray-400 h-12">{plan.description}</p>
 
                   <div className="mt-6 mb-8">
@@ -336,7 +345,7 @@ const PricingPage = () => {
                             </span>
                           </div>
                           <div className="flex items-baseline">
-                            <span className="text-4xl font-bold text-white">
+                            <span className={`text-4xl font-bold ${plan.isPopular ? 'text-yellow-400' : 'text-white'}`}>
                               ${(() => {
                                 const originalPrice = billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice;
                                 let finalPrice = originalPrice;
@@ -356,49 +365,51 @@ const PricingPage = () => {
                         </>
                       ) : (
                         <div className="flex items-baseline">
-                          <span className="text-4xl font-bold text-white">${billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice}</span>
+                          <span className={`text-4xl font-bold ${plan.isPopular ? 'text-yellow-400' : 'text-white'}`}>${billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice}</span>
                           <span className="text-gray-400 ml-2">/ {billingCycle === 'monthly' ? 'month' : 'year'}</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleCheckout(plan.id);
-                    }}
-                    className={`block w-full py-3 px-4  bg-purple-600 hover:bg-purple-700 text-white text-center rounded-lg font-medium transition ${redirectingPlanId === plan.id ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    disabled={redirectingPlanId !== null}
-                  >
-                    {redirectingPlanId === plan.id ? 'Redirecting...' : 'Get Started'}
-                  </button>
-
-                  <div className="mt-8 space-y-4">
+                  <div className="space-y-4 mb-6 flex-grow">
                     <p className="text-sm font-medium text-gray-300">Plan includes:</p>
                     <ul className="space-y-3">
                       {mapPlanFeatures(plan).map((feature, i) => (
                         <li key={i} className="flex items-center">
-                          <Check className="h-5 w-5 text-green-400 mr-3 flex-shrink-0" />
+                          <Check className={`h-5 w-5 mr-3 flex-shrink-0 ${plan.isPopular ? 'text-yellow-400' : 'text-green-400'}`} />
                           <span className="text-gray-300 text-sm">{feature}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="mt-6 pt-6 border-t border-gray-700">
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-gray-400">Video length</span>
-                      <span className="text-gray-300">Max {plan.minutesAllowed} minutes</span>
+                  <div className="mt-auto">
+                    <div className="pt-6 border-t border-gray-700 mb-6">
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="text-gray-400">Video length</span>
+                        <span className="text-gray-300">Max {plan.minutesAllowed} minutes</span>
+                      </div>
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="text-gray-400">Storage</span>
+                        <span className="text-gray-300">{plan.storageLimit} GB</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-400">Max file size</span>
+                        <span className="text-gray-300">{plan.maxFileSize} MB</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-gray-400">Storage</span>
-                      <span className="text-gray-300">{plan.storageLimit} GB</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-400">Max file size</span>
-                      <span className="text-gray-300">{plan.maxFileSize} MB</span>
-                    </div>
+
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleCheckout(plan.id);
+                      }}
+                      className={`block w-full py-3 px-4 ${plan.isPopular ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-purple-600 hover:bg-purple-700'} text-white text-center rounded-lg font-medium transition ${redirectingPlanId === plan.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      disabled={redirectingPlanId !== null}
+                    >
+                      {redirectingPlanId === plan.id ? 'Redirecting...' : 'Get Started'}
+                    </button>
                   </div>
                 </div>
               </motion.div>

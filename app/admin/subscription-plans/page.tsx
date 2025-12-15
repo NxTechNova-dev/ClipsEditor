@@ -61,6 +61,7 @@ interface SubscriptionPlan {
   maxConcurrentRequests: number;
   maxScheduledPosts: number;
   isActive: boolean;
+  isPopular?: boolean;
   isLifetime: boolean;
   lifetimePrice: number | null;
   isFree?: boolean;
@@ -103,7 +104,8 @@ function SubscriptionPlanForm({
     autoCaptions: plan?.autoCaptions || false,
     premiumTemplates: plan?.premiumTemplates || false,
     noWatermark: plan?.noWatermark || false,
-    isActive: plan?.isActive !== undefined ? plan.isActive : true
+    isActive: plan?.isActive !== undefined ? plan.isActive : true,
+    isPopular: plan?.isPopular || false
   });
   const [registryFeatures, setRegistryFeatures] = useState<FeatureDefinition[]>(FEATURE_DEFINITIONS);
   const [planFeatures, setPlanFeatures] = useState<Record<string, { enabled: boolean; limit?: number; config?: any }>>({});
@@ -540,6 +542,13 @@ function SubscriptionPlanForm({
             <p className="text-sm text-gray-500">Enable this plan</p>
           </div>
           <Switch checked={formData.isActive} onCheckedChange={(checked) => handleSwitchChange(checked, 'isActive')} />
+        </div>
+        <div className="flex items-center justify-between p-4 border rounded-lg">
+          <div>
+            <Label className="text-base font-medium">Popular Plan</Label>
+            <p className="text-sm text-gray-500">Highlight this plan as "Popular"</p>
+          </div>
+          <Switch checked={formData.isPopular} onCheckedChange={(checked) => handleSwitchChange(checked, 'isPopular')} />
         </div>
       </div>
     </div>

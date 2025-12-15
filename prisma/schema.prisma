@@ -96,6 +96,7 @@ model SubscriptionPlan {
   maxConcurrentRequests Int            @default(2)
   maxScheduledPosts     Int            @default(5)
   isActive              Boolean        @default(true)
+  isPopular             Boolean        @default(false)
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
   stripePriceId         String?
