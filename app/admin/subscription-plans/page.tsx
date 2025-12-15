@@ -210,7 +210,7 @@ function SubscriptionPlanForm({
               config = { maxAccounts: limit };
               break;
             case 'storage_management':
-              config = { storageLimitGB: limit };
+              config = { storageLimitGB: parseInt(formData.storageLimit.toString()) };
               break;
             case 'api_access':
               config = { rateLimit: limit };
@@ -450,7 +450,7 @@ function SubscriptionPlanForm({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {registryFeatures.filter((f) => f.category === category && f.key !== 'social_accounts').map((f) => {
                   const hasLimit = [
-                    'storage_management', 'api_access',
+                    'api_access',
                     'ai_clip_generation', 'short_to_short', 'faceless_video',
                     'auto_broll', 'direct_publishing', 'schedule_publishing',
                     'analytics_dashboard'
