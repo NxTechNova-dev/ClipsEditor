@@ -105,7 +105,7 @@ const Navbar = () => {
         </div>
 
         {/* ✅ Mobile Menu Toggle */}
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="md:hidden text-black text-2xl pr-4">
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="md:hidden text-white text-2xl pr-4">
           {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
         </button>
 

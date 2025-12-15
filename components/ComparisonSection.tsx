@@ -27,7 +27,7 @@ const ComparisonSection = () => {
   return (
     <section className="text-white py-20 px-4 sm:px-12 text-center">
       {/* Heading */}
-      <motion.h2 
+      <motion.h2
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1 }}
@@ -37,13 +37,13 @@ const ComparisonSection = () => {
       </motion.h2>
 
       {/* Subheading */}
-      <motion.p 
+      <motion.p
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1, delay: 0.2 }}
         className="mt-4 text-xl text-gray-300 max-w-4xl mx-auto mb-12"
       >
-        The old way costs you <span className="text-gray-400 font-bold">$4,000+/month</span> and <span className="text-gray-400 font-bold">80+ hours</span>. 
+        The old way costs you <span className="text-gray-400 font-bold">$4,000+/month</span> and <span className="text-gray-400 font-bold">80+ hours</span>.
         With <span className="text-[#8B5CF6] font-bold">{branding.siteName}</span>, get <span className="text-white font-bold">10x better results</span> for <span className="text-white font-bold">99% less cost</span>.
       </motion.p>
 
@@ -52,7 +52,7 @@ const ComparisonSection = () => {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1, delay: 0.4 }}
-        className="bg-gradient-to-r from-red-900/40 to-red-800/40 border border-red-500/50 rounded-xl p-6 max-w-2xl mx-auto mb-16"
+        className="bg-gradient-to-r from-red-900/40 to-red-800/40 border border-red-500/50 rounded-xl p-6 max-w-7xl mx-auto mb-16"
       >
         <h3 className="text-2xl font-bold text-red-300 mb-4">What You're Currently Spending</h3>
         <div className="grid grid-cols-2 gap-4 text-center">
@@ -75,7 +75,7 @@ const ComparisonSection = () => {
       {/* Comparison Table */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 max-w-7xl mx-auto items-stretch">
         {/* Without EditurAI */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1, delay: 0.6 }}
@@ -85,20 +85,20 @@ const ComparisonSection = () => {
             <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gray-600 text-white px-6 py-2 rounded-full text-sm font-bold z-20">
               OLD WAY
             </div>
-            
+
             <h3 className="text-2xl font-semibold text-gray-300 mb-6 mt-4">Without {branding.siteName}</h3>
-            
+
             <div className="space-y-4 flex-1">
               {beforeItems.map((item, index) => (
-                <motion.div 
-                  key={index} 
+                <motion.div
+                  key={index}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5, delay: 0.8 + index * 0.1 }}
                   className="flex items-center gap-4 p-4 bg-gray-800/50 rounded-lg border border-gray-500/20 hover:border-gray-500/40 transition-colors min-h-[80px]"
                 >
                   <span className="text-gray-400 text-2xl flex-shrink-0">✖</span>
-                  <div className="flex-grow flex flex-col justify-center h-full">
+                  <div className="flex-grow flex flex-col justify-center h-full text-left">
                     <p className="text-gray-200 text-sm mb-2">{item.text}</p>
                     <div className="flex justify-between text-xs">
                       <span className="text-gray-400 font-semibold">{item.cost}</span>
@@ -108,7 +108,7 @@ const ComparisonSection = () => {
                 </motion.div>
               ))}
             </div>
-            
+
             <div className="mt-6 p-4 bg-gray-600/20 rounded-lg text-center">
               <div className="text-2xl font-bold text-gray-300">Total: $4,100/month</div>
               <div className="text-sm text-gray-400">+ 83 hours of your time</div>
@@ -117,7 +117,7 @@ const ComparisonSection = () => {
         </motion.div>
 
         {/* With EditurAI */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1, delay: 0.8 }}
@@ -127,23 +127,23 @@ const ComparisonSection = () => {
             <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white px-6 py-2 rounded-full text-sm font-bold z-30">
               NEW WAY
             </div>
-            
+
             {/* Animated background */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#8B5CF6]/10 to-transparent animate-pulse"></div>
-            
+
             <h3 className="text-2xl font-semibold text-[#8B5CF6] mb-6 mt-4 relative z-10">With {branding.siteName}</h3>
-            
+
             <div className="space-y-4 relative z-10 flex-grow">
               {afterItems.map((item, index) => (
-                <motion.div 
-                  key={index} 
+                <motion.div
+                  key={index}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5, delay: 1.0 + index * 0.1 }}
                   className="flex items-center gap-4 p-4 bg-gray-800/30 rounded-lg border border-[#8B5CF6]/30 hover:border-[#8B5CF6]/60 hover:bg-[#8B5CF6]/10 transition-all duration-300 hover:scale-105 min-h-[80px]"
                 >
                   <span className="text-[#8B5CF6] text-2xl flex-shrink-0">✓</span>
-                  <div className="flex-grow flex flex-col justify-center h-full">
+                  <div className="flex-grow flex flex-col justify-center h-full text-left">
                     <p className="text-gray-200 text-sm mb-2">{item.text}</p>
                     <div className="flex justify-between text-xs">
                       <span className="text-[#8B5CF6] font-semibold">{item.benefit}</span>
@@ -153,7 +153,7 @@ const ComparisonSection = () => {
                 </motion.div>
               ))}
             </div>
-            
+
             <div className="mt-6 p-4 bg-gradient-to-r from-[#8B5CF6]/30 to-[#7C3AED]/30 rounded-lg text-center relative z-10">
               <div className="text-2xl font-bold text-white">Total: $19/month</div>
               <div className="text-sm text-gray-300">+ 2 hours saved weekly</div>

@@ -29,24 +29,101 @@ const PricingSection = () => {
   const [timeLeft, setTimeLeft] = useState(24 * 60 * 60);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft(prev => prev > 0 ? prev - 1 : 0);
     }, 1000);
     return () => clearInterval(timer);
   }, []);
-  
+
   useEffect(() => {
+    const defaultPlans: SubscriptionPlan[] = [
+      {
+        id: "default-1",
+        name: "Starter",
+        description: "Perfect for creators just starting their journey",
+        monthlyPrice: 29,
+        yearlyPrice: 290,
+        features: [
+          "2,000 credits per month",
+          "Input processing: ~200 minutes",
+          "Output generation: ~600 minutes",
+          "Cropping from long videos",
+          "300 MB/video",
+          "Import music and sound effects",
+          "Import your own video",
+          "Captions with styling"
+        ],
+        minutesAllowed: 200,
+        maxFileSize: 300,
+        storageLimit: 5,
+        isActive: true
+      },
+      {
+        id: "default-2",
+        name: "Pro",
+        description: "For serious creators growing their audience fast",
+        monthlyPrice: 79,
+        yearlyPrice: 790,
+        features: [
+          "5,000 credits per month",
+          "Input processing: ~500 minutes",
+          "Output generation: ~1500 minutes",
+          "Auto-Crop to vertical format (9:16)",
+          "2GB and 4 hours / long video",
+          "Import long video by local file or YouTube link",
+          "Faceless video: 20 per week"
+        ],
+        minutesAllowed: 500,
+        maxFileSize: 2000,
+        storageLimit: 20,
+        isActive: true
+      },
+      {
+        id: "default-3",
+        name: "Agency",
+        description: "Maximum power for scaling multiple channels",
+        monthlyPrice: 199,
+        yearlyPrice: 1990,
+        features: [
+          "15,000 credits per month",
+          "Input processing: ~1500 minutes",
+          "Output generation: ~5000 minutes",
+          "Program & Publish to all platforms (YouTube, TikTok, Instagram, etc)",
+          "Analyze content performance",
+          "Faceless video: 100 per week",
+          "Priority support"
+        ],
+        minutesAllowed: 1500,
+        maxFileSize: 5000,
+        storageLimit: 100,
+        isActive: true
+      }
+    ];
+
     const fetchPlans = async () => {
       try {
         const response = await fetch('/api/subscription-plans');
         if (response.ok) {
           const data = await response.json();
-          setPlans(data.subscriptionPlans || []);
+          let fetchedPlans = data.subscriptionPlans || [];
+
+          // Verify if fetched plans are updated (check Basic plan price)
+          // If first plan is around $15, it's the old data, so fallback to default
+          const isOldData = fetchedPlans.length > 0 && fetchedPlans[0].monthlyPrice < 20;
+
+          if (fetchedPlans.length === 0 || isOldData) {
+            setPlans(defaultPlans);
+          } else {
+            setPlans(fetchedPlans);
+          }
+        } else {
+          setPlans(defaultPlans);
         }
       } catch (error) {
         console.error('Error fetching plans:', error);
+        setPlans(defaultPlans);
       } finally {
         setIsLoading(false);
       }
@@ -131,27 +208,24 @@ const PricingSection = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 + (index * 0.2) }}
-              className={`rounded-2xl p-8 relative ${
-                index === 1 
-                  ? 'bg-gradient-to-br from-[#8B5CF6]/30 to-[#7C3AED]/30 border-2 border-[#8B5CF6] transform scale-105' 
+              className={`rounded-2xl p-8 relative ${index === 1
+                  ? 'bg-gradient-to-br from-[#8B5CF6]/30 to-[#7C3AED]/30 border-2 border-[#8B5CF6] transform scale-105'
                   : 'bg-gray-800/50 border border-gray-600'
-              }`}
+                }`}
             >
               {index === 1 && (
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#FFD700] to-[#F59E0B] text-black px-6 py-2 rounded-full text-sm font-bold">
                   🔥 POPULAR
                 </div>
               )}
-              
-              <h3 className={`text-2xl font-bold mb-4 ${
-                index === 1 ? 'mt-4' : ''
-              }`}>{plan.name}</h3>
+
+              <h3 className={`text-2xl font-bold mb-4 ${index === 1 ? 'mt-4' : ''
+                }`}>{plan.name}</h3>
               <p className="text-gray-300 text-sm mb-4">{plan.description}</p>
-              
+
               <div className="mb-6">
-                <div className={`text-5xl font-bold ${
-                  index === 1 ? 'text-[#FFD700]' : 'text-white'
-                }`}>${plan.monthlyPrice}</div>
+                <div className={`text-5xl font-bold ${index === 1 ? 'text-[#FFD700]' : 'text-white'
+                  }`}>${plan.monthlyPrice}</div>
                 <div className="text-gray-300">/month</div>
               </div>
 
@@ -163,7 +237,7 @@ const PricingSection = () => {
                   </li>
                 ))}
               </ul>
-              
+
               <div className="mt-6 pt-6 border-t border-gray-700">
                 <div className="flex justify-between text-sm mb-2">
                   <span className="text-gray-400">Video length</span>
@@ -178,13 +252,12 @@ const PricingSection = () => {
                   <span className="text-gray-300">{plan.maxFileSize} MB</span>
                 </div>
               </div>
-              
+
               <Link href="/pricing">
-                <button className={`w-full font-bold py-3 px-6 rounded-full transition-all duration-300 mt-4 ${
-                  index === 1
+                <button className={`w-full font-bold py-3 px-6 rounded-full transition-all duration-300 mt-4 ${index === 1
                     ? 'bg-gradient-to-r from-[#FFD700] to-[#F59E0B] hover:from-[#F59E0B] hover:to-[#D97706] text-black'
                     : 'bg-gray-700 hover:bg-gray-600 text-white'
-                }`}>
+                  }`}>
                   Get Started
                 </button>
               </Link>
@@ -205,7 +278,7 @@ const PricingSection = () => {
           <h3 className="text-2xl font-bold text-green-400">14-Day Money-Back Guarantee</h3>
         </div>
         <p className="text-gray-200 text-lg">
-          Not making money within 14 days? Get a <span className="text-green-400 font-bold">full refund</span>. 
+          Not making money within 14 days? Get a <span className="text-green-400 font-bold">full refund</span>.
           No questions asked. We're that confident you'll love it.
         </p>
         <div className="flex flex-wrap justify-center gap-6 mt-6 text-sm text-gray-300">

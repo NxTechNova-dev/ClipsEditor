@@ -3,6 +3,7 @@ import BgImage from '@/components/BgImage'
 import Navbar from '@/components/Navbar'
 import Hero from '@/components/Hero'
 import ScrollingLogos from '@/components/ScrollingLogos'
+import Features from '@/components/Features'
 import CreatorsSection from '@/components/CreatorsSection'
 import TestimonialsSlider from '@/components/TestimonialsSlider'
 import ComparisonSection from '@/components/ComparisonSection'
@@ -25,6 +26,9 @@ const page = () => {
       {/* ✅ Scrolling Logos Positioned Below Hero */}
       <div className='relative py-8'>
         <ScrollingLogos />
+      </div>
+      <div>
+        <Features />
       </div>
       <div>
         <CreatorsSection />
