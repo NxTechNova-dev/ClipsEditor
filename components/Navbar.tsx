@@ -69,7 +69,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="flex justify-center items-center w-full py-[1.7rem] mt-4 md:mt-2 sm:mt-4 relative z-50">
+    <nav className="flex justify-center items-center w-full py-[1.7rem] mt-4 md:mt-2 sm:mt-4 relative z-[99999]">
       <div className="flex items-center justify-between w-[22rem] sm:w-[30rem] md:w-[56rem] max-w-[56rem] px-4 py-3 rounded-full bg-[#050505]/60 backdrop-blur-xl border border-white/10 shadow-2xl">
         {/* Logo */}
         <Link href={"/"} className="flex items-center gap-2 pl-4">

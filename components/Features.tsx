@@ -76,7 +76,7 @@ const Features = () => {
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true }}
                             transition={{ delay: index * 0.1 }}
-                            className={`p-8 rounded-2xl border border-white/5 bg-gradient-to-br ${feature.gradient} hover:border-[#FFD700]/30 transition-all duration-300 group hover:-translate-y-1`}
+                            className={`p-8 rounded-2xl border border-white/5 bg-gradient-to-br ${feature.gradient} hover:border-[#FFD700]/30 transition-all duration-300 group hover:-translate-y-1 scroll-mt-32`}
                         >
                             <div className="bg-white/5 w-16 h-16 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 border border-white/5">
                                 {feature.icon}
