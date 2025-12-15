@@ -269,6 +269,10 @@ export async function POST(req: NextRequest) {
     // For the subtitles filter, we need proper path escaping
     const escapedAssPath = escapeFFmpegPath(assPath);
 
+    // Ensure fonts directory exists; when present, instruct libass to load fonts from there.
+    // This allows using our web fonts (ttf/otf) for burning captions, matching the preview.
+    const fontsDirArg = fs.existsSync(fontsDir) ? `:fontsdir='${fontsDir}'` : '';
+
     // Build FFmpeg command with proper syntax
     let cmd: string;
     let filterType = 'subtitles';
@@ -287,10 +291,6 @@ export async function POST(req: NextRequest) {
     if (!ffmpegInfo.hasLibass) {
       console.log(`⚠️ libass not confirmed - will try subtitles filter anyway`);
     }
-
-    // Ensure fonts directory exists; when present, instruct libass to load fonts from there.
-    // This allows using our web fonts (ttf/otf) for burning captions, matching the preview.
-    const fontsDirArg = fs.existsSync(fontsDir) ? `:fontsdir='${fontsDir}'` : '';
 
     cmd = [
       ffmpegInfo.path,

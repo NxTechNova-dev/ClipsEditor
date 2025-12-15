@@ -141,13 +141,16 @@ const Hero = () => {
                         {/* Glow Effect */}
                         <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
 
-                        <Image
-                            src="/assets/dashboard_mockup_dark.png"
-                            width={800}
-                            height={600}
-                            alt="Editur AI Dashboard"
-                            className="relative w-full h-auto rounded-2xl shadow-2xl z-10"
-                        />
+                        <video
+                            autoPlay
+                            loop
+                            muted
+                            playsInline
+                            className="relative w-full h-auto rounded-2xl shadow-2xl z-10 border border-white/10"
+                        >
+                            <source src="/edituranimate.mp4" type="video/mp4" />
+                            Your browser does not support the video tag.
+                        </video>
                     </div>
 
                     {/* Image Caption */}
