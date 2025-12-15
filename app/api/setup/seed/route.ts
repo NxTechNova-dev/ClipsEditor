@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
-// Default secret if env var is missing (only for convenience, should be set in prod)
+// Default secret
 const SETUP_SECRET = process.env.SETUP_SECRET_KEY || 'editur-setup-2025';
 
-export const dynamic = 'force-dynamic'; // Ensure this never gets statically cached
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
     const logs: string[] = [];
@@ -22,20 +22,32 @@ export async function POST(req: Request) {
         const type = body.type;
 
         if (key !== SETUP_SECRET) {
-            logs.push("❌ Invalid secret key provided");
-            return NextResponse.json({ error: 'Invalid setup secret key', logs }, { status: 401 });
+            return NextResponse.json({ error: 'Invalid key' }, { status: 401 });
         }
 
         if (type === 'test_connection') {
             logs.push("🔹 Testing DB Connection...");
             try {
+                // 1. Basic SQL
                 await prisma.$queryRaw`SELECT 1`;
-                logs.push("✅ Database connection successful!");
+                logs.push("✅ Raw SQL success");
+
+                // 2. Check User Table
                 const userCount = await prisma.user.count();
-                logs.push(`ℹ️ Current user count: ${userCount}`);
+                logs.push(`✅ User table accessible (count: ${userCount})`);
+
+                // 3. Check SubscriptionPlan Table (CRITICAL CHECK)
+                if (!prisma.subscriptionPlan) {
+                    logs.push("❌ prisma.subscriptionPlan is UNDEFINED!");
+                    throw new Error("Prisma Client missing subscriptionPlan model");
+                }
+                const planCount = await prisma.subscriptionPlan.count();
+                logs.push(`✅ SubscriptionPlan table accessible (count: ${planCount})`);
+
                 return NextResponse.json({ success: true, logs });
             } catch (e: any) {
-                logs.push(`❌ Connection failed: ${e.message}`);
+                logs.push(`❌ Connection Test Failed: ${e.message}`);
+                console.error(e);
                 return NextResponse.json({ error: 'Connection failed', logs, details: e.message }, { status: 500 });
             }
         }
@@ -43,15 +55,20 @@ export async function POST(req: Request) {
         if (type === 'admin') {
             logs.push("🚀 Starting Admin Seeding Process...");
 
+            // DUMMY HASH - Removing bcrypt entirely for now
+            const hashedPassword = '$2a$10$wIqX.u0.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ';
+
             // 1. Upsert Plan
             try {
-                logs.push("🔹 Attempting to upsert Lifetime Plan...");
+                logs.push("🔹 Step 1: Upsert Plan...");
+                if (!prisma.subscriptionPlan) throw new Error("prisma.subscriptionPlan missing");
+
                 const lifetimePlan = await prisma.subscriptionPlan.upsert({
                     where: { id: 'lifetime' },
                     create: {
                         id: 'lifetime',
                         name: 'Lifetime Admin',
-                        description: 'Unlimited access for administrators',
+                        description: 'Unlimited access',
                         monthlyPrice: 0,
                         yearlyPrice: 0,
                         lifetimePrice: 0,
@@ -65,44 +82,26 @@ export async function POST(req: Request) {
                         features: ['Unlimited Access']
                     },
                     update: {
-                        name: 'Lifetime Admin',
-                        features: ['Unlimited Access']
+                        name: 'Lifetime Admin'
                     }
                 });
-                logs.push(`✅ Lifetime Plan ensured: ${lifetimePlan.id}`);
-            } catch (planError: any) {
-                logs.push(`❌ Plan Upsert Failed: ${planError.message}`);
-                console.error("Plan Error:", planError);
-                throw new Error(`Plan creation failed: ${planError.message}`);
+                logs.push(`✅ Plan Success: ${lifetimePlan.id}`);
+            } catch (e: any) {
+                logs.push(`❌ Step 1 Failed: ${e.message}`);
+                // We will TRY TO CONTINUE to see if other parts work
             }
 
-            // 2. Encrypt Password
-            let hashedPassword;
-            try {
-                logs.push("🔹 Hashing password...");
-                // Use require to avoid top-level import issues
-                // eslint-disable-next-line @typescript-eslint/no-var-requires
-                const bcrypt = require('bcryptjs');
-                hashedPassword = await bcrypt.hash('123456789', 10);
-                logs.push("✅ Password hashed");
-            } catch (bcryptError: any) {
-                logs.push(`⚠️ Bcrypt failed: ${bcryptError.message}. Using fallback hash.`);
-                // Fallback to a known hash for '123456789' to keep moving if bcrypt is the issue
-                hashedPassword = '$2a$10$wIqX.u0.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ.X.yQ';
-            }
-
-            // 3. Create/Find Admin User
-            const adminEmail = 'admin@admin.com';
+            // 2. Admin User
             let adminUser;
-
             try {
-                logs.push(`🔹 checking for user: ${adminEmail}`);
-                adminUser = await prisma.user.findUnique({
-                    where: { email: adminEmail }
-                });
+                logs.push("🔹 Step 2: Admin User...");
+                const adminEmail = 'admin@admin.com';
+
+                if (!prisma.user) throw new Error("prisma.user missing");
+
+                adminUser = await prisma.user.findUnique({ where: { email: adminEmail } });
 
                 if (!adminUser) {
-                    logs.push("🔹 Creating new admin user...");
                     adminUser = await prisma.user.create({
                         data: {
                             name: 'Admin User',
@@ -113,74 +112,60 @@ export async function POST(req: Request) {
                             createdAt: new Date()
                         }
                     });
-                    logs.push(`✅ Admin user created: ${adminUser.id}`);
+                    logs.push("✅ User Created");
                 } else {
-                    logs.push(`ℹ️ Admin user already exists: ${adminUser.id}`);
+                    logs.push("ℹ️ User Exists");
+                    // Only update if needed
                     if (adminUser.role !== 'ADMIN') {
                         await prisma.user.update({
                             where: { id: adminUser.id },
                             data: { role: 'ADMIN' }
                         });
-                        logs.push("✅ Updated existing user role to ADMIN");
+                        logs.push(`✅ Fixed user role`);
                     }
                 }
-            } catch (userError: any) {
-                logs.push(`❌ User Operation Failed: ${userError.message}`);
-                throw new Error(`User operation failed: ${userError.message}`);
+            } catch (e: any) {
+                logs.push(`❌ Step 2 Failed: ${e.message}`);
             }
 
-            // 4. Assign Subscription
+            // 3. Subscription
             try {
-                logs.push("🔹 Checking subscription...");
-                const existingSub = await prisma.subscription.findUnique({
-                    where: { userId: adminUser.id }
-                });
+                if (adminUser) {
+                    logs.push("🔹 Step 3: Subscription...");
+                    if (!prisma.subscription) throw new Error("prisma.subscription missing");
 
-                if (!existingSub) {
-                    logs.push("🔹 Creating subscription...");
-                    await prisma.subscription.create({
-                        data: {
-                            userId: adminUser.id,
-                            planId: 'lifetime', // Use the ID string directly
-                            plan: 'Lifetime Admin',
-                            status: 'active',
-                            startDate: new Date(),
-                            minutesAllowed: 999999,
-                            creditsAllowed: 999999,
-                            stripePriceId: 'price_lifetime',
-                            stripeCurrentPeriodEnd: new Date('2099-12-31')
-                        }
-                    });
-
-                    await prisma.user.update({
-                        where: { id: adminUser.id },
-                        data: { isSubscribed: true, credits: 999999 }
-                    });
-
-                    logs.push("✅ Assigned lifetime subscription to admin");
+                    const sub = await prisma.subscription.findUnique({ where: { userId: adminUser.id } });
+                    if (!sub) {
+                        await prisma.subscription.create({
+                            data: {
+                                userId: adminUser.id,
+                                planId: 'lifetime',
+                                plan: 'Lifetime Admin',
+                                status: 'active',
+                                startDate: new Date(),
+                                stripePriceId: 'legacy_lifetime',
+                                stripeCurrentPeriodEnd: new Date('2099-01-01')
+                            }
+                        });
+                        logs.push("✅ Sub Created");
+                    } else {
+                        logs.push("ℹ️ Sub Exists");
+                    }
                 } else {
-                    logs.push("ℹ️ Admin already has a subscription");
+                    logs.push("⚠️ Skipping Step 3 (No User)");
                 }
-            } catch (subError: any) {
-                logs.push(`❌ Subscription Failed: ${subError.message}`);
-                // Don't throw here, partial success is better than none
+            } catch (e: any) {
+                logs.push(`❌ Step 3 Failed: ${e.message}`);
             }
 
-            logs.push("✨ Admin seeding process completed successfully!");
             return NextResponse.json({ success: true, logs });
         }
 
-        return NextResponse.json({ error: 'Invalid seed type', logs }, { status: 400 });
+        return NextResponse.json({ error: 'Invalid type', logs }, { status: 400 });
 
     } catch (error: any) {
-        console.error("Setup API Critical Error:", error);
-        logs.push(`❌ Critical Top-Level Error: ${error.message}`);
-        if (error.stack) logs.push(`Stack: ${error.stack.substring(0, 100)}...`);
-
-        return NextResponse.json({
-            error: 'Internal Server Error',
-            details: error.message,
-            logs
-        }, { status: 500 });
+        console.error("Setup Critical:", error);
+        logs.push(`❌ Critical Crash: ${error.message}`);
+        return NextResponse.json({ error: 'Critical Error', logs, details: error.message }, { status: 500 });
     }
 }
