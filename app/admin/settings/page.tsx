@@ -186,7 +186,15 @@ export default function SettingsPage() {
 
     try {
       // First save all general settings (including Stripe credentials)
-      await handleSaveSettings();
+      const success = await handleSaveSettings();
+      if (!success) {
+        setSaveStatus("error");
+        // Reset error status after 3 seconds
+        setTimeout(() => {
+          setSaveStatus("idle");
+        }, 3000);
+        return;
+      }
 
       console.log('Saving branding settings...');
 
@@ -401,7 +409,7 @@ export default function SettingsPage() {
   };
 
   // Update handleSaveSettings to use validation
-  const handleSaveSettings = async () => {
+  const handleSaveSettings = async (): Promise<boolean> => {
     setIsSaving(true);
 
     // Validate Stripe keys before saving
@@ -413,7 +421,7 @@ export default function SettingsPage() {
         variant: "destructive",
       });
       setIsSaving(false);
-      return;
+      return false;
     }
 
     try {
@@ -442,6 +450,7 @@ export default function SettingsPage() {
         description: "Your settings have been saved successfully.",
         variant: "default",
       });
+      return true;
     } catch (error) {
       console.error('Error saving settings:', error);
       toast({
@@ -449,6 +458,7 @@ export default function SettingsPage() {
         description: "Failed to save settings. Please try again.",
         variant: "destructive",
       });
+      return false;
     } finally {
       setIsSaving(false);
     }

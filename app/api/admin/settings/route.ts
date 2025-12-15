@@ -63,9 +63,9 @@ export async function GET() {
   } catch (error: any) {
     console.error("Error fetching settings:", error);
     return NextResponse.json(
-      { 
-        error: "Failed to fetch settings", 
-        details: error && error.message ? error.message : "Unknown error" 
+      {
+        error: "Failed to fetch settings",
+        details: error && error.message ? error.message : "Unknown error"
       },
       { status: 500 }
     );
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
     // Parse the request body
     const data = await req.json();
     console.log('⚙️ Received settings update request');
-    
+
     // Separate branding from other settings
     const { branding, ...appSettings } = data;
 
@@ -118,56 +118,57 @@ export async function POST(req: NextRequest) {
       defaultLanguage: appSettings.general?.defaultLanguage,
       enableEmailNotifications: appSettings.general?.enableEmailNotifications,
       maintenanceMode: appSettings.general?.maintenanceMode,
-      
+      enableGoogleLogin: appSettings.general?.enableGoogleLogin,
+
       // Email settings
       fromEmail: appSettings.email?.fromEmail,
       smtpHost: appSettings.email?.smtpHost,
       smtpPort: appSettings.email?.smtpPort,
       smtpUsername: appSettings.email?.smtpUsername,
-      smtpPassword: appSettings.email?.smtpPassword === '••••••••' 
+      smtpPassword: appSettings.email?.smtpPassword === '••••••••'
         ? undefined  // Don't update if masked
         : appSettings.email?.smtpPassword,
       enableSMTP: appSettings.email?.enableSMTP,
-      
+
       // Subscription settings
       trialPeriod: appSettings.subscription?.trialPeriod ? parseInt(appSettings.subscription.trialPeriod) : undefined,
       defaultPlan: appSettings.subscription?.defaultPlan,
       enableRecurring: appSettings.subscription?.enableRecurring,
       gracePeriod: appSettings.subscription?.gracePeriod ? parseInt(appSettings.subscription.gracePeriod) : undefined,
       allowCancellation: appSettings.subscription?.allowCancellation,
-      
+
       // Stripe settings
       stripePublishableKey: appSettings.stripe?.publishableKey,
       stripeSecretKey: appSettings.stripe?.secretKey,
       stripeWebhookSecret: appSettings.stripe?.webhookSecret,
       stripeLiveMode: appSettings.stripe?.enableLiveMode,
-      
+
       // Privacy settings
       privacyPolicy: appSettings.privacy?.privacyPolicy,
       termsOfService: appSettings.privacy?.termsOfService,
       cookiePolicy: appSettings.privacy?.cookiePolicy,
       dataRetentionDays: appSettings.privacy?.dataRetentionDays ? parseInt(appSettings.privacy.dataRetentionDays) : undefined,
       allowDataExport: appSettings.privacy?.allowDataExport,
-      
+
       // Storage settings
       storageProvider: appSettings.storage?.provider,
       s3BucketName: appSettings.storage?.s3BucketName,
       s3AccessKey: appSettings.storage?.s3AccessKey,
-      s3SecretKey: appSettings.storage?.s3SecretKey === '••••••••' 
-        ? undefined 
+      s3SecretKey: appSettings.storage?.s3SecretKey === '••••••••'
+        ? undefined
         : appSettings.storage?.s3SecretKey,
       s3Region: appSettings.storage?.s3Region,
       maxStorageGB: appSettings.storage?.maxStorageGB ? parseInt(appSettings.storage.maxStorageGB) : undefined,
     };
-    
+
     // Log Stripe settings being saved
     console.log('💾 Stripe settings being saved:', {
-      stripePublishableKey: appSettingsData.stripePublishableKey ? 'PRESENT' : 'EMPTY',  
+      stripePublishableKey: appSettingsData.stripePublishableKey ? 'PRESENT' : 'EMPTY',
       stripeSecretKey: appSettingsData.stripeSecretKey ? 'PRESENT' : 'EMPTY',
       stripeWebhookSecret: appSettingsData.stripeWebhookSecret ? 'PRESENT' : 'EMPTY',
       stripeLiveMode: appSettingsData.stripeLiveMode
     });
-    
+
     // Filter out undefined values
     const filteredAppSettingsData = Object.fromEntries(
       Object.entries(appSettingsData).filter(([_, v]) => v !== undefined)
@@ -207,9 +208,9 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error("Error updating settings:", error);
     return NextResponse.json(
-      { 
-        error: "Failed to update settings", 
-        details: error && error.message ? error.message : "Unknown error" 
+      {
+        error: "Failed to update settings",
+        details: error && error.message ? error.message : "Unknown error"
       },
       { status: 500 }
     );
