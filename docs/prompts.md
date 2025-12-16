@@ -40,7 +40,8 @@
 - Also i have uploaded some videos that you can find in the media library - make sure all features include "Add Video" from library so that you can process by selecting 
 
 ## important considerations
-- FFMPEG is already installed and used in captions burning for autocaptions feature etc - make sure you are still using the old correct methods for auto-captioning and clipping after revamping the dashboard on 7th december and make sure we still have FFMPEG installed 
+
+- Remember that FFMPEG is already installed on the boilerplate (Editur folder contains the boilerplate or say the websote) and FFMPEG is used in captions burning for autocaptions feature etc in boilerplate service deployed on railway app 
 
 - for resource heavy work only use APIs and dont make load on our servers but the light work like caption burning etc can be easily done via it - while for faceless videos and long to short we were and will be using our own backed api endpoints deployed on aws via api.editur.ai - however we are considering to move to Google Cloud 
 
