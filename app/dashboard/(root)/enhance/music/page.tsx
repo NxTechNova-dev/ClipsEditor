@@ -1,8 +1,7 @@
 "use client";
 
-
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -11,10 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Loader2, Play } from "lucide-react";
+import { Loader2, Play, Pause, Music, Upload, Search, Wand2, Volume2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-
-// ... (existing imports)
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 
 interface VideoData {
     id: string;
@@ -24,22 +23,76 @@ interface VideoData {
     createdAt: string;
 }
 
-// Internal component that uses search params
+interface AudioTrack {
+    id: string;
+    title: string;
+    duration: string;
+    genre: string;
+    url: string; // Preview URL
+}
+
+// Mock Data for Stock
+const MOCK_STOCK_MUSIC: AudioTrack[] = [
+    { id: '1', title: 'Upbeat Corporate', duration: '2:15', genre: 'Business', url: '#' },
+    { id: '2', title: 'Cinematic Epic', duration: '3:45', genre: 'Cinematic', url: '#' },
+    { id: '3', title: 'Lo-Fi Chill', duration: '2:30', genre: 'Lo-Fi', url: '#' },
+    { id: '4', title: 'Energetic Rock', duration: '1:55', genre: 'Rock', url: '#' },
+    { id: '5', title: 'Ambient Piano', duration: '4:10', genre: 'Ambient', url: '#' },
+];
+
 function AddMusicContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const videoIdParam = searchParams.get("videoId");
 
     const [activeTab, setActiveTab] = useState("ai-gen");
-    // ... (existing state)
+
+    // AI Gen State
+    const [prompt, setPrompt] = useState("");
+    const [duration, setDuration] = useState([30]);
+    const [mood, setMood] = useState("happy");
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [generatedTracks, setGeneratedTracks] = useState<AudioTrack[]>([]);
+
+    // Stock/Upload State
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchResults, setSearchResults] = useState<AudioTrack[]>(MOCK_STOCK_MUSIC);
+
+    // Common State
+    const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
+    const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
 
     // Video Selection State
     const [showVideoSelector, setShowVideoSelector] = useState(false);
     const [userVideos, setUserVideos] = useState<VideoData[]>([]);
-    const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
     const [isLoadingVideos, setIsLoadingVideos] = useState(false);
 
-    // ... (existing effects)
+    // Playback (Mock)
+    const togglePlayback = (trackId: string) => {
+        if (playingTrackId === trackId) {
+            setPlayingTrackId(null);
+        } else {
+            setPlayingTrackId(trackId);
+        }
+    };
+
+    const handleGenerate = async () => {
+        if (!prompt) return;
+        setIsGenerating(true);
+        // Simulate API call
+        setTimeout(() => {
+            const newTrack: AudioTrack = {
+                id: `gen-${Date.now()}`,
+                title: `AI: ${prompt.substring(0, 15)}...`,
+                duration: `${Math.floor(duration[0] / 60)}:${(duration[0] % 60).toString().padStart(2, '0')}`,
+                genre: mood,
+                url: '#'
+            };
+            setGeneratedTracks([newTrack, ...generatedTracks]);
+            setIsGenerating(false);
+            toast({ title: "Music Generated", description: "Your custom track is ready!" });
+        }, 2000);
+    };
 
     const fetchUserVideos = async () => {
         try {
@@ -51,7 +104,12 @@ function AddMusicContent() {
             }
         } catch (error) {
             console.error("Failed to fetch videos", error);
-            toast({ variant: "destructive", title: "Error", description: "Could not load your videos." });
+            // toast({ variant: "destructive", title: "Error", description: "Could not load your videos." });
+            // Mock videos for dev if API fails
+            setUserVideos([
+                { id: 'v1', title: 'My Awesome Vlog', duration: 125, createdAt: new Date().toISOString() },
+                { id: 'v2', title: 'Product Demo', duration: 45, createdAt: new Date().toISOString() }
+            ]);
         } finally {
             setIsLoadingVideos(false);
         }
@@ -66,15 +124,17 @@ function AddMusicContent() {
             return;
         }
 
-        // Existing logic for when videoId is present
         applyMusicToVideo(videoIdParam);
     };
 
     const applyMusicToVideo = (targetVideoId: string) => {
-        toast({ title: "Success", description: `Music track applied to video.` });
-        // Redirect to editor with the video and music context
-        // For now, redirecting to editor for the selected video
-        setTimeout(() => router.push(`/ dashboard / edit ? videoId = ${targetVideoId} `), 1000);
+        toast({ title: "Applying Music...", description: `Adding track to video...` });
+
+        // Simulate processing
+        setTimeout(() => {
+            toast({ title: "Success", description: "Music added successfully!" });
+            router.push(`/dashboard/edit?videoId=${targetVideoId}`);
+        }, 1500);
     };
 
     const handleVideoSelect = (vid: VideoData) => {
@@ -82,24 +142,184 @@ function AddMusicContent() {
         applyMusicToVideo(vid.id);
     };
 
-    // ... (existing render)
-
     return (
-        <div className="container mx-auto py-8 max-w-5xl space-y-6">
-            {/* ... (existing JSX) */}
+        <div className="container mx-auto py-8 max-w-5xl space-y-8 pb-32">
+            <div className="flex flex-col gap-2">
+                <h1 className="text-3xl font-bold flex items-center gap-2">
+                    <Music className="w-8 h-8 text-primary" />
+                    Add Music
+                </h1>
+                <p className="text-muted-foreground">
+                    Generate unique AI music, browse our library, or upload your own tracks to enhance your videos.
+                </p>
+            </div>
 
-            <div className="fixed bottom-0 left-0 right-0 p-4 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-50 md:pl-72">
-                <div className="container max-w-5xl flex justify-between items-center">
-                    <p className="text-sm text-muted-foreground">
-                        {selectedTrack ? "1 track selected" : "No track selected"}
-                    </p>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+                    <TabsTrigger value="ai-gen">AI Generator</TabsTrigger>
+                    <TabsTrigger value="stock">Stock Library</TabsTrigger>
+                    <TabsTrigger value="upload">Upload</TabsTrigger>
+                </TabsList>
+
+                {/* AI GENERATOR TAB */}
+                <TabsContent value="ai-gen" className="space-y-6 mt-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Generate Custom Music</CardTitle>
+                            <CardDescription>Describe the mood, style, or instruments you want.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            <div className="space-y-2">
+                                <Label>Prompt</Label>
+                                <Textarea
+                                    placeholder="E.g., An energetic pop song with synthesizers and a driving beat for a workout video..."
+                                    value={prompt}
+                                    onChange={(e) => setPrompt(e.target.value)}
+                                    rows={3}
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div className="space-y-4">
+                                    <div className="flex justify-between">
+                                        <Label>Duration (seconds)</Label>
+                                        <span className="text-sm text-muted-foreground">{duration[0]}s</span>
+                                    </div>
+                                    <Slider
+                                        value={duration}
+                                        onValueChange={setDuration}
+                                        min={10}
+                                        max={180}
+                                        step={5}
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label>Mood / Genre</Label>
+                                    <Select value={mood} onValueChange={setMood}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select mood" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="happy">Happy / Upbeat</SelectItem>
+                                            <SelectItem value="sad">Sad / Melancholic</SelectItem>
+                                            <SelectItem value="dramatic">Dramatic / Cinematic</SelectItem>
+                                            <SelectItem value="relaxed">Relaxed / Chill</SelectItem>
+                                            <SelectItem value="energetic">Energetic / Action</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+                        </CardContent>
+                        <CardFooter>
+                            <Button onClick={handleGenerate} disabled={isGenerating || !prompt} className="w-full">
+                                {isGenerating ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Generating Music...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Wand2 className="mr-2 h-4 w-4" />
+                                        Generate Track
+                                    </>
+                                )}
+                            </Button>
+                        </CardFooter>
+                    </Card>
+
+                    {generatedTracks.length > 0 && (
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold">Generated Tracks</h3>
+                            <div className="grid gap-4">
+                                {generatedTracks.map(track => (
+                                    <TrackItem
+                                        key={track.id}
+                                        track={track}
+                                        isSelected={selectedTrack === track.id}
+                                        isPlaying={playingTrackId === track.id}
+                                        onSelect={() => setSelectedTrack(track.id)}
+                                        onPlayToggle={() => togglePlayback(track.id)}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </TabsContent>
+
+                {/* STOCK LIBRARY TAB */}
+                <TabsContent value="stock" className="space-y-6 mt-6">
                     <div className="flex gap-2">
-                        <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-                        <Button onClick={handleApplyMusic} disabled={!selectedTrack}>Apply to Video</Button>
+                        <div className="relative flex-1">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search by genre, mood, or title..."
+                                className="pl-9"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
+                        <Button variant="secondary">Filter</Button>
+                    </div>
+
+                    <div className="space-y-2">
+                        {searchResults.map(track => (
+                            <TrackItem
+                                key={track.id}
+                                track={track}
+                                isSelected={selectedTrack === track.id}
+                                isPlaying={playingTrackId === track.id}
+                                onSelect={() => setSelectedTrack(track.id)}
+                                onPlayToggle={() => togglePlayback(track.id)}
+                            />
+                        ))}
+                    </div>
+                </TabsContent>
+
+                {/* UPLOAD TAB */}
+                <TabsContent value="upload" className="space-y-6 mt-6">
+                    <Card className="border-dashed border-2">
+                        <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-4">
+                            <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                                <Upload className="h-6 w-6 text-muted-foreground" />
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-semibold">Upload Audio File</h3>
+                                <p className="text-sm text-muted-foreground">Drag & drop or click to browse</p>
+                            </div>
+                            <Button variant="outline">Select File</Button>
+                            <p className="text-xs text-muted-foreground">Supported formats: MP3, WAV, AAC (Max 50MB)</p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+
+            {/* Bottom Floating Bar */}
+            <div className="fixed bottom-0 left-0 right-0 p-4 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-50 md:pl-72 transition-all">
+                <div className="container max-w-5xl flex justify-between items-center">
+                    <div className="flex items-center gap-4">
+                        {selectedTrack ? (
+                            <div className="flex items-center gap-3">
+                                <div className="h-10 w-10 bg-primary/20 rounded flex items-center justify-center">
+                                    <Music className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium">Track Selected</p>
+                                    <p className="text-xs text-muted-foreground">Ready to apply</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">Select a track to continue</p>
+                        )}
+                    </div>
+                    <div className="flex gap-3">
+                        <Button variant="ghost" onClick={() => router.back()}>Cancel</Button>
+                        <Button onClick={handleApplyMusic} disabled={!selectedTrack} className="bg-purple-600 hover:bg-purple-700">
+                            Apply to Video
+                        </Button>
                     </div>
                 </div>
             </div>
-            <div className="h-16" />
 
             {/* Video Selection Dialog */}
             <Dialog open={showVideoSelector} onOpenChange={setShowVideoSelector}>
@@ -107,7 +327,7 @@ function AddMusicContent() {
                     <DialogHeader>
                         <DialogTitle>Select a Video</DialogTitle>
                         <DialogDescription>
-                            Choose a video to apply the selected music track to.
+                            Choose a video to add this music track to.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -118,6 +338,7 @@ function AddMusicContent() {
                     ) : userVideos.length === 0 ? (
                         <div className="text-center py-12 text-muted-foreground">
                             <p>No videos found.</p>
+                            <Button variant="link" onClick={() => router.push('/dashboard/create')}>Create New Video</Button>
                         </div>
                     ) : (
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
@@ -128,7 +349,6 @@ function AddMusicContent() {
                                     onClick={() => handleVideoSelect(video)}
                                 >
                                     <div className="aspect-video bg-black/20 relative rounded-t-lg overflow-hidden">
-                                        {/* Placeholder or Thumbnail */}
                                         <div className="absolute inset-0 flex items-center justify-center text-muted-foreground bg-secondary/30">
                                             <Play className="w-8 h-8 opacity-50 group-hover:opacity-100 transition-opacity" />
                                         </div>
@@ -148,6 +368,41 @@ function AddMusicContent() {
                     )}
                 </DialogContent>
             </Dialog>
+        </div>
+    );
+}
+
+function TrackItem({ track, isSelected, isPlaying, onSelect, onPlayToggle }: any) {
+    return (
+        <div
+            className={`flex items-center justify-between p-3 rounded-lg border transition-all ${isSelected ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'
+                }`}
+        >
+            <div className="flex items-center gap-4">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-full"
+                    onClick={(e) => { e.stopPropagation(); onPlayToggle(); }}
+                >
+                    {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+                </Button>
+                <div>
+                    <h4 className="font-medium text-sm">{track.title}</h4>
+                    <div className="flex gap-2 text-xs text-muted-foreground">
+                        <span>{track.genre}</span>
+                        <span>•</span>
+                        <span>{track.duration}</span>
+                    </div>
+                </div>
+            </div>
+            <Button
+                variant={isSelected ? "default" : "secondary"}
+                size="sm"
+                onClick={onSelect}
+            >
+                {isSelected ? "Selected" : "Select"}
+            </Button>
         </div>
     );
 }
