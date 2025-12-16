@@ -8,6 +8,9 @@ Editur.ai is a powerful video editing web application that allows users to impor
 - Google authentication
 - Video import and processing
 - AI-powered clip generation
+- **Audio Enhancement**: Noise reduction and vocal clarity (AI)
+- **Music Generation**: AI-generated music tracks for videos
+- **Stock Music Library**: Integrated stock music search
 - Credit-based usage system
 - Subscription management (Free, Paid, Lifetime plans)
 - Social media scheduling
@@ -148,6 +151,11 @@ Editur.ai includes a comprehensive B2B API system that allows businesses and dev
 - `POST /api/v1/videos/process` - Upload and process video
 - `GET /api/v1/videos/{id}/status` - Check processing status
 - `GET /api/v1/videos/{id}/clips` - Get generated clips
+
+#### Audio & Music
+- `POST /api/enhance/audio` - Enhance audio (Denoise/Clarity)
+- `POST /api/generate/music` - Generate AI music
+- `GET /api/music/stock` - Search stock music library
 
 ### Quick Start
 

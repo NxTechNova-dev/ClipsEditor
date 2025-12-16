@@ -1,6 +1,36 @@
 # Changelog
 
-## [Latest Changes] - 2025-11-30
+## [Latest Changes] - 2025-12-16
+
+### Audio & Music Features Productionization
+
+**Issue**: Audio Enhancement and Music Generation pages relied on mock data, `setTimeout` simulations, and lacked real backend integration.
+
+**Solutions Applied**:
+1. ✅ **Removed Mocks**: Removed all `MOCK_STOCK_MUSIC` and `setTimeout` simulations from frontend.
+2. ✅ **Real API Integration**:
+    - **Audio Enhancement**: Implemented `POST /api/enhance/audio` (Uploads to S3 + Replicate Audio Denoise).
+    - **Music Generation**: Implemented `POST /api/generate/music` (Replicate MusicGen).
+    - **Stock Music**: Implemented `GET /api/music/stock` (Spotify API search with fallback).
+3. ✅ **TypeScript Fix**: Resolved `Input` component import error in `enhance/audio/page.tsx`.
+4. ✅ **Polling System**: Added `GET` endpoints for polling prediction status on audio/music generation.
+5. ✅ **Navigation**: Updated "Add Music" flow to pass selected track URL to the Editor via query params.
+
+**Files Modified**:
+- `app/dashboard/(root)/enhance/audio/page.tsx`
+- `app/dashboard/(root)/enhance/music/page.tsx`
+- `app/api/enhance/audio/route.ts` (New)
+- `app/api/generate/music/route.ts` (New)
+- `app/api/music/stock/route.ts` (New)
+
+**Impact**:
+- Audio/Music features are now fully functional and backed by real AI services.
+- "Add Music" flows correctly into the Video Editor.
+- Production-ready error handling for missing API keys.
+
+---
+
+## [Previous Changes] - 2025-11-30
 
 ### Fixed - Build & Linter Issues
 
