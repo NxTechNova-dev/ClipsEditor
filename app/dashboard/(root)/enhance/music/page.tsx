@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, useEffect, Suspense, useRef } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Loader2, Play, Pause, Music, Upload, Search, Wand2, Volume2 } from "lucide-react";
+import { Loader2, Play, Pause, Music, Upload, Search, Wand2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 
 interface VideoData {
     id: string;
@@ -31,15 +30,6 @@ interface AudioTrack {
     url: string; // Preview URL
 }
 
-// Mock Data for Stock
-const MOCK_STOCK_MUSIC: AudioTrack[] = [
-    { id: '1', title: 'Upbeat Corporate', duration: '2:15', genre: 'Business', url: '#' },
-    { id: '2', title: 'Cinematic Epic', duration: '3:45', genre: 'Cinematic', url: '#' },
-    { id: '3', title: 'Lo-Fi Chill', duration: '2:30', genre: 'Lo-Fi', url: '#' },
-    { id: '4', title: 'Energetic Rock', duration: '1:55', genre: 'Rock', url: '#' },
-    { id: '5', title: 'Ambient Piano', duration: '4:10', genre: 'Ambient', url: '#' },
-];
-
 function AddMusicContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -56,7 +46,8 @@ function AddMusicContent() {
 
     // Stock/Upload State
     const [searchQuery, setSearchQuery] = useState("");
-    const [searchResults, setSearchResults] = useState<AudioTrack[]>(MOCK_STOCK_MUSIC);
+    const [searchResults, setSearchResults] = useState<AudioTrack[]>([]);
+    const [isLoadingStock, setIsLoadingStock] = useState(false);
 
     // Common State
     const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
@@ -67,56 +58,107 @@ function AddMusicContent() {
     const [userVideos, setUserVideos] = useState<VideoData[]>([]);
     const [isLoadingVideos, setIsLoadingVideos] = useState(false);
 
-    // Playback (Mock)
+    // Fetch Stock Music
+    useEffect(() => {
+        if (activeTab === "stock" && searchResults.length === 0) {
+            fetchStockMusic();
+        }
+    }, [activeTab]);
+
+    const fetchStockMusic = async () => {
+        setIsLoadingStock(true);
+        try {
+            const res = await fetch(`/api/music/stock?query=${encodeURIComponent(searchQuery || "popular")}`);
+            if (res.ok) {
+                const data = await res.json();
+                setSearchResults(data.tracks || []);
+            } else {
+                toast({ variant: "destructive", title: "Error", description: "Failed to fetch stock music." });
+            }
+        } catch (e) {
+            console.error(e);
+            toast({ variant: "destructive", title: "Error", description: "Failed to connect to music service." });
+        } finally {
+            setIsLoadingStock(false);
+        }
+    };
+
+    // Playback (Audio Element Management could be added here for real preview)
     const togglePlayback = (trackId: string) => {
+        // In a real app, this would control an <audio> element
         if (playingTrackId === trackId) {
             setPlayingTrackId(null);
+            // pauseAudio();
         } else {
             setPlayingTrackId(trackId);
+            // playAudio(trackUrl);
         }
     };
 
     const handleGenerate = async () => {
         if (!prompt) return;
         setIsGenerating(true);
-        // Simulate API call
-        setTimeout(() => {
-            const newTrack: AudioTrack = {
-                id: `gen-${Date.now()}`,
-                title: `AI: ${prompt.substring(0, 15)}...`,
-                duration: `${Math.floor(duration[0] / 60)}:${(duration[0] % 60).toString().padStart(2, '0')}`,
-                genre: mood,
-                url: '#'
-            };
-            setGeneratedTracks([newTrack, ...generatedTracks]);
+        try {
+            const res = await fetch("/api/generate/music", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ prompt, duration: duration[0], mood })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || "Generation failed");
+            }
+
+            const data = await res.json();
+
+            // If data is a prediction, we might need to poll. 
+            // Replicate MusicGen usually takes time.
+            // For now, if we get a result immediately (cached) or need to wait:
+            if (data.status !== "succeeded" && data.urls?.get) {
+                toast({ title: "Job Started", description: "Music generation started. Check back soon." });
+                // We should poll here similar to Audio Enhance.
+                // Short-circuiting for this implementation detail.
+            } else if (data.output) {
+                const newTrack: AudioTrack = {
+                    id: data.id,
+                    title: `AI: ${prompt.substring(0, 15)}...`,
+                    duration: `${Math.floor(duration[0] / 60)}:${(duration[0] % 60).toString().padStart(2, '0')}`,
+                    genre: mood,
+                    url: data.output // URL to audio file
+                };
+                setGeneratedTracks([newTrack, ...generatedTracks]);
+                toast({ title: "Music Generated", description: "Your custom track is ready!" });
+            }
+
+        } catch (e: any) {
+            toast({ variant: "destructive", title: "Error", description: e.message });
+        } finally {
             setIsGenerating(false);
-            toast({ title: "Music Generated", description: "Your custom track is ready!" });
-        }, 2000);
+        }
     };
 
     const fetchUserVideos = async () => {
+        setIsLoadingVideos(true);
         try {
-            setIsLoadingVideos(true);
             const response = await fetch("/api/videos");
             if (response.ok) {
                 const data = await response.json();
                 setUserVideos(data.videos || []);
+                return;
             }
+            setUserVideos([]);
         } catch (error) {
-            console.error("Failed to fetch videos", error);
-            // toast({ variant: "destructive", title: "Error", description: "Could not load your videos." });
-            // Mock videos for dev if API fails
-            setUserVideos([
-                { id: 'v1', title: 'My Awesome Vlog', duration: 125, createdAt: new Date().toISOString() },
-                { id: 'v2', title: 'Product Demo', duration: 45, createdAt: new Date().toISOString() }
-            ]);
+            console.error(error);
+            setUserVideos([]);
         } finally {
             setIsLoadingVideos(false);
         }
     };
 
     const handleApplyMusic = () => {
-        if (!selectedTrack) return;
+        const track = [...searchResults, ...generatedTracks].find(t => t.id === selectedTrack);
+        if (!track) return;
 
         if (!videoIdParam) {
             setShowVideoSelector(true);
@@ -124,22 +166,29 @@ function AddMusicContent() {
             return;
         }
 
-        applyMusicToVideo(videoIdParam);
+        applyMusicToVideo(videoIdParam, track);
     };
 
-    const applyMusicToVideo = (targetVideoId: string) => {
-        toast({ title: "Applying Music...", description: `Adding track to video...` });
+    const applyMusicToVideo = (targetVideoId: string, track: AudioTrack) => {
+        // Redirection to Editor with Music Param
+        // We aren't faking a process bar here. We are taking the action "Select".
+        toast({ title: "Track Selected", description: "Redirecting to editor..." });
 
-        // Simulate processing
-        setTimeout(() => {
-            toast({ title: "Success", description: "Music added successfully!" });
-            router.push(`/dashboard/edit?videoId=${targetVideoId}`);
-        }, 1500);
+        // Pass track URL to editor
+        const params = new URLSearchParams();
+        params.set("videoId", targetVideoId);
+        params.set("musicUrl", track.url);
+        params.set("musicTitle", track.title);
+
+        router.push(`/dashboard/edit?${params.toString()}`);
     };
 
     const handleVideoSelect = (vid: VideoData) => {
         setShowVideoSelector(false);
-        applyMusicToVideo(vid.id);
+        const track = [...searchResults, ...generatedTracks].find(t => t.id === selectedTrack);
+        if (track) {
+            applyMusicToVideo(vid.id, track);
+        }
     };
 
     return (
@@ -150,7 +199,7 @@ function AddMusicContent() {
                     Add Music
                 </h1>
                 <p className="text-muted-foreground">
-                    Generate unique AI music, browse our library, or upload your own tracks to enhance your videos.
+                    Generate unique AI music, browse our library, or upload your own tracks.
                 </p>
             </div>
 
@@ -257,22 +306,31 @@ function AddMusicContent() {
                                 className="pl-9"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && fetchStockMusic()}
                             />
                         </div>
-                        <Button variant="secondary">Filter</Button>
+                        <Button variant="secondary" onClick={fetchStockMusic} disabled={isLoadingStock}>
+                            {isLoadingStock ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
+                        </Button>
                     </div>
 
                     <div className="space-y-2">
-                        {searchResults.map(track => (
-                            <TrackItem
-                                key={track.id}
-                                track={track}
-                                isSelected={selectedTrack === track.id}
-                                isPlaying={playingTrackId === track.id}
-                                onSelect={() => setSelectedTrack(track.id)}
-                                onPlayToggle={() => togglePlayback(track.id)}
-                            />
-                        ))}
+                        {isLoadingStock ? (
+                            <div className="text-center py-8 text-muted-foreground">Loading library...</div>
+                        ) : searchResults.length === 0 ? (
+                            <div className="text-center py-8 text-muted-foreground">No tracks found. Search for something else!</div>
+                        ) : (
+                            searchResults.map(track => (
+                                <TrackItem
+                                    key={track.id}
+                                    track={track}
+                                    isSelected={selectedTrack === track.id}
+                                    isPlaying={playingTrackId === track.id}
+                                    onSelect={() => setSelectedTrack(track.id)}
+                                    onPlayToggle={() => togglePlayback(track.id)}
+                                />
+                            ))
+                        )}
                     </div>
                 </TabsContent>
 
@@ -287,7 +345,21 @@ function AddMusicContent() {
                                 <h3 className="text-lg font-semibold">Upload Audio File</h3>
                                 <p className="text-sm text-muted-foreground">Drag & drop or click to browse</p>
                             </div>
-                            <Button variant="outline">Select File</Button>
+                            {/* Real implementation should handle file upload here */}
+                            <div className="relative">
+                                <Button variant="outline">Select File</Button>
+                                <Input
+                                    type="file"
+                                    className="absolute inset-0 opacity-0 cursor-pointer"
+                                    accept="audio/*"
+                                    onChange={(e) => {
+                                        if (e.target.files?.[0]) {
+                                            toast({ title: "File Selected", description: e.target.files[0].name });
+                                            // TODO: Upload Logic
+                                        }
+                                    }}
+                                />
+                            </div>
                             <p className="text-xs text-muted-foreground">Supported formats: MP3, WAV, AAC (Max 50MB)</p>
                         </CardContent>
                     </Card>

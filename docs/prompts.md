@@ -39,9 +39,14 @@
 
 - Also i have uploaded some videos that you can find in the media library - make sure all features include "Add Video" from library so that you can process by selecting 
 
+## important considerations
+- FFMPEG is already installed and used in captions burning for autocaptions feature etc - make sure you are still using the old correct methods for auto-captioning and clipping after revamping the dashboard on 7th december and make sure we still have FFMPEG installed 
+
+- for resource heavy work only use APIs and dont make load on our servers but the light work like caption burning etc can be easily done via it - while for faceless videos and long to short we were and will be using our own backed api endpoints deployed on aws via api.editur.ai - however we are considering to move to Google Cloud 
 
 ## BACKEND TESTING
 AS A RUTHLESS SOFTWARE ENGINEER DEEPLY ANALYSE THE BACKEND FOLDER AND SEE IF I WANT TO RUN IT ON GOOGLE INSTEAD OF AWS WHAT WILL BE THE PROCESS AND WILL IT BE EASY?
 ALSO TELL ME IF YOU CAN RECOMMEND ME SOME OTHER PROVIDERS 
 FOR EVERYTHING GIVE ME SUGGESTIONS IN THE AREAS THAT I CAN IMPROVE AND WHERE CAN I DEPLOY OR WHICH PARTS SHOULD I RUN ON GPUs RATHER THAN CPUs AND IF RUN THAT ON GPUs WHAT WILL WE NEED TO CHANGE - WHAT WILL BE EASY AND WHAT WILL BE HARD 
 TELL ME EVERYTHING
+
