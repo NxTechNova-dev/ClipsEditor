@@ -200,10 +200,10 @@ const ComparisonSection = () => {
         className="mt-16 text-center"
       >
         <p className="text-xl text-gray-300 mb-6">
-          Stop throwing money away. <span className="text-[#8B5CF6] font-bold">Start your 1-month free trial</span> and see the difference.
+          Stop throwing money away. <span className="text-purple-400 font-bold">Start your 1-month free trial</span> and see the difference.
         </p>
         <Link href="/dashboard">
-          <button className="bg-[#581c87] hover:bg-[#3b0764] text-white border-2 border-[#8B5CF6] font-bold py-5 px-10 rounded-full text-xl shadow-2xl transform transition-all duration-300 hover:scale-105">
+          <button className="bg-[#581c87] hover:bg-[#3b0764] text-white font-bold py-5 px-10 rounded-full text-xl shadow-2xl transform transition-all duration-300 hover:scale-105">
             Save $49,200/Year - Start Free Trial
           </button>
         </Link>

@@ -107,7 +107,7 @@ const PricingSection = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 + (index * 0.2) }}
-              className={`rounded-2xl p-8 relative ${plan.isPopular
+              className={`rounded-2xl p-8 relative flex flex-col h-full ${plan.isPopular
                 ? 'bg-gradient-to-br from-[#8B5CF6]/30 to-[#7C3AED]/30 border-2 border-[#8B5CF6] transform scale-105 shadow-2xl shadow-purple-900/20'
                 : 'bg-gray-800/50 border border-gray-600'
                 }`}
@@ -126,7 +126,7 @@ const PricingSection = () => {
                 <div className="text-gray-300">/month</div>
               </div>
 
-              <ul className="text-left space-y-3 mb-8">
+              <ul className="text-left space-y-3 mb-8 flex-grow">
                 {mapPlanFeatures(plan).map((feature, i) => (
                   <li key={i} className="flex items-start">
                     <span className={`mr-2 flex-shrink-0 ${plan.isPopular ? 'text-yellow-400' : 'text-green-400'}`}>✓</span>
