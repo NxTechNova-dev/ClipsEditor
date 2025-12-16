@@ -23,6 +23,7 @@ interface SubscriptionPlan {
   maxFileSize: number;
   storageLimit: number;
   isActive: boolean;
+  isPopular?: boolean;
 }
 
 const PricingSection = () => {
@@ -106,31 +107,29 @@ const PricingSection = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.6 + (index * 0.2) }}
-              className={`rounded-2xl p-8 relative ${index === 1
-                ? 'bg-gradient-to-br from-[#8B5CF6]/30 to-[#7C3AED]/30 border-2 border-[#8B5CF6] transform scale-105'
+              className={`rounded-2xl p-8 relative ${plan.isPopular
+                ? 'bg-gradient-to-br from-[#8B5CF6]/30 to-[#7C3AED]/30 border-2 border-[#8B5CF6] transform scale-105 shadow-2xl shadow-purple-900/20'
                 : 'bg-gray-800/50 border border-gray-600'
                 }`}
             >
-              {index === 1 && (
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#FFD700] to-[#F59E0B] text-black px-6 py-2 rounded-full text-sm font-bold">
+              {plan.isPopular && (
+                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#FFD700] to-[#F59E0B] text-black px-6 py-2 rounded-full text-sm font-bold shadow-lg">
                   🔥 POPULAR
                 </div>
               )}
 
-              <h3 className={`text-2xl font-bold mb-4 ${index === 1 ? 'mt-4' : ''
-                }`}>{plan.name}</h3>
+              <h3 className={`text-2xl font-bold mb-4 ${plan.isPopular ? 'text-yellow-400' : 'text-white'}`}>{plan.name}</h3>
               <p className="text-gray-300 text-sm mb-4">{plan.description}</p>
 
               <div className="mb-6">
-                <div className={`text-5xl font-bold ${index === 1 ? 'text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400' : 'text-white'
-                  }`}>${plan.monthlyPrice}</div>
+                <div className={`text-5xl font-bold ${plan.isPopular ? 'text-yellow-400' : 'text-white'}`}>${plan.monthlyPrice}</div>
                 <div className="text-gray-300">/month</div>
               </div>
 
               <ul className="text-left space-y-3 mb-8">
                 {mapPlanFeatures(plan).map((feature, i) => (
                   <li key={i} className="flex items-start">
-                    <span className={`mr-2 flex-shrink-0 text-green-400`}>✓</span>
+                    <span className={`mr-2 flex-shrink-0 ${plan.isPopular ? 'text-yellow-400' : 'text-green-400'}`}>✓</span>
                     <span className="text-sm">{feature}</span>
                   </li>
                 ))}
@@ -152,8 +151,8 @@ const PricingSection = () => {
               </div>
 
               <Link href="/pricing">
-                <button className={`w-full font-bold py-3 px-6 rounded-full transition-all duration-300 mt-4 ${index === 1
-                  ? 'bg-gradient-to-r from-[#FFD700] to-[#F59E0B] hover:from-[#F59E0B] hover:to-[#D97706] text-black'
+                <button className={`w-full font-bold py-3 px-6 rounded-full transition-all duration-300 mt-4 ${plan.isPopular
+                  ? 'bg-gradient-to-r from-[#FFD700] to-[#F59E0B] hover:from-[#F59E0B] hover:to-[#D97706] text-black shadow-lg shadow-orange-500/20'
                   : 'bg-gray-700 hover:bg-gray-600 text-white'
                   }`}>
                   Get Started
@@ -169,7 +168,7 @@ const PricingSection = () => {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1, delay: 1.2 }}
-        className="mt-16 bg-gradient-to-r from-green-600/20 to-green-500/20 border border-green-500/30 rounded-2xl p-8 w-full mx-auto"
+        className="mt-16 bg-gradient-to-r from-green-600/20 to-green-500/20 border border-green-500/30 rounded-2xl p-8 max-w-7xl mx-auto w-full"
       >
         <div className="flex items-center justify-center mb-4">
           <span className="text-4xl mr-3">🛡️</span>
@@ -194,22 +193,22 @@ const PricingSection = () => {
         transition={{ duration: 1, delay: 1.4 }}
         className="mt-16"
       >
-        <div className="flex flex-wrap justify-center items-center gap-8">
+        <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16">
           <div className="text-center">
-            <div className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">127,439+</div>
-            <div className="text-xs text-gray-200">Happy Creators</div>
+            <div className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">127,439+</div>
+            <div className="text-sm text-gray-200 mt-2">Happy Creators</div>
           </div>
           <div className="text-center">
-            <div className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">$50M+</div>
-            <div className="text-xs text-gray-200">Revenue Generated</div>
+            <div className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">$50M+</div>
+            <div className="text-sm text-gray-200 mt-2">Revenue Generated</div>
           </div>
           <div className="text-center">
-            <div className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">4.9⭐</div>
-            <div className="text-xs text-gray-200">Average Rating</div>
+            <div className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">4.9⭐</div>
+            <div className="text-sm text-gray-200 mt-2">Average Rating</div>
           </div>
           <div className="text-center">
-            <div className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">2.5M+</div>
-            <div className="text-xs text-gray-200">Videos Created</div>
+            <div className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">2.5M+</div>
+            <div className="text-sm text-gray-200 mt-2">Videos Created</div>
           </div>
         </div>
       </motion.div>
