@@ -56,7 +56,16 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
 
         if (providerSlug.includes('replicate') || providerIdUpper === 'REPLICATE') {
             // Use token from provider config or env
-            const token = apiKey || process.env.REPLICATE_API_TOKEN;
+            let token = apiKey;
+            if (!token || token === 'configured-in-env') {
+                token = process.env.REPLICATE_API_TOKEN;
+            }
+
+            if (!token) {
+                console.error("[Replicate] No API Token found in Database or Environment!");
+                throw new Error("Missing Replicate API Token. Please configure it in Settings > AI Providers.");
+            }
+
             const replicate = new Replicate({ auth: token });
 
             // Special Handler for WhisperX (Replicate)
