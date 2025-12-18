@@ -169,6 +169,10 @@ model Video {
   wordTimestampFormat String?
   wordTimestampId     String?
   wordTimestampUrl    String?
+  // Quality Settings
+  targetFps           Int?   // 30, 60 or null (original)
+  targetHeight        Int?   // 1080, 720 or null (original)
+  crf                 Int?   // 18, 23, 28
   clips               Clip[]
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

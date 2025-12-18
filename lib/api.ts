@@ -33,9 +33,12 @@ export async function createVideoProcessingJob(
   nrMethod: string = "afftdn",
   onProgress?: (progress: number) => void,
   duration?: number,
-  resolution?: string
+  resolution?: string,
+  qualityPreset?: string,
+  targetFps?: string,
+  targetRes?: string
 ): Promise<Response> {
-  console.log('🚀 createVideoProcessingJob (Internal):', { fileName: file.name, numClips, aspectRatio, duration, resolution });
+  console.log('🚀 createVideoProcessingJob (Internal):', { fileName: file.name, numClips, aspectRatio, duration, resolution, qualityPreset, targetFps, targetRes });
 
   const formData = new FormData();
   formData.append("file", file);
@@ -45,6 +48,10 @@ export async function createVideoProcessingJob(
   formData.append("nr_method", nrMethod);
   if (duration) formData.append("duration", duration.toString());
   if (resolution) formData.append("resolution", resolution);
+  // New Params
+  if (qualityPreset) formData.append("quality_preset", qualityPreset);
+  if (targetFps) formData.append("target_fps", targetFps);
+  if (targetRes) formData.append("target_res", targetRes);
 
   // Use the internal API route which handles auth, credits, and forwarding
   const url = '/api/v1/videos/process';

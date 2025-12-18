@@ -26,24 +26,35 @@ export interface UploadOptions {
     aspectRatio: string;
     noiseReduction: boolean;
     nrMethod: string;
+    // New Quality Options
+    qualityPreset: 'fast' | 'balanced' | 'quality'; // Maps to CRF 28/23/18
+    targetFps: string; // 'original', '30', '60'
+    targetRes: string; // 'original', '1080', '720'
 }
 
 export function UploadZone({ onUpload, isUploading, disabled }: UploadZoneProps) {
     const [isDragOver, setIsDragOver] = useState(false);
 
+    // State for options
+    const [quality, setQuality] = useState<'fast' | 'balanced' | 'quality'>('quality');
+    const [fps, setFps] = useState<string>('original');
+    const [res, setRes] = useState<string>('original');
+
     const onDrop = useCallback(
         (acceptedFiles: File[]) => {
             if (acceptedFiles.length > 0) {
-                // Simplified: Just pass file. Options are handled by parent/defaults.
                 onUpload(acceptedFiles[0], {
-                    numClips: 3, // Default
-                    aspectRatio: "9:16", // Default
-                    noiseReduction: false, // Default
-                    nrMethod: "afftdn", // Default
+                    numClips: 3,
+                    aspectRatio: "9:16",
+                    noiseReduction: false,
+                    nrMethod: "afftdn",
+                    qualityPreset: quality,
+                    targetFps: fps,
+                    targetRes: res
                 });
             }
         },
-        [onUpload]
+        [onUpload, quality, fps, res]
     );
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -59,7 +70,50 @@ export function UploadZone({ onUpload, isUploading, disabled }: UploadZoneProps)
 
     return (
         <div className="w-full space-y-4">
-            {/* Settings Bar Removed as per user request (Upload means only Upload) */}
+            {/* Quality Settings */}
+            <div className="grid grid-cols-3 gap-4 p-4 bg-muted/30 rounded-lg border border-border/50">
+                <div className="space-y-2">
+                    <Label className="text-xs font-medium">Quality Priority</Label>
+                    <Select value={quality} onValueChange={(v: any) => setQuality(v)}>
+                        <SelectTrigger className="h-8 text-xs">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="quality">High Quality (Slower)</SelectItem>
+                            <SelectItem value="balanced">Balanced</SelectItem>
+                            <SelectItem value="fast">Fast (Lower Size)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <div className="space-y-2">
+                    <Label className="text-xs font-medium">Target FPS</Label>
+                    <Select value={fps} onValueChange={setFps}>
+                        <SelectTrigger className="h-8 text-xs">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="original">Original</SelectItem>
+                            <SelectItem value="30">30 FPS</SelectItem>
+                            <SelectItem value="60">60 FPS</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <div className="space-y-2">
+                    <Label className="text-xs font-medium">Target Resolution</Label>
+                    <Select value={res} onValueChange={setRes}>
+                        <SelectTrigger className="h-8 text-xs">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="original">Original</SelectItem>
+                            <SelectItem value="1080">1080p (Height)</SelectItem>
+                            <SelectItem value="720">720p (Height)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
 
             {/* Drop Area */}
             <div

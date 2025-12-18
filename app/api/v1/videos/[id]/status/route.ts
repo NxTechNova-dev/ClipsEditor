@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { executePipelineStep } from "@/lib/pipelines/runner";
 import { saveToLocalStorage } from "@/lib/storage/local-upload";
+import path from "path";
 
 function formatTranscript(data: any): string {
     // Fal uses 'chunks', Replicate normally uses 'segments' or 'output.segments'
@@ -150,35 +151,128 @@ export async function GET(
             }
 
             try {
+                // 3. Intelligence (LLM) - Get Viral Segments
                 const formattedTranscript = formatTranscript(transcriptData);
-
                 const result = await executePipelineStep('LONG_TO_SHORT', 'clip_selection', {
                     transcript: formattedTranscript
                 });
 
-                if (result && result.clips && Array.isArray(result.clips)) {
-                    for (const clip of result.clips) {
+                if (result && result.clips && Array.isArray(result.clips) && result.clips.length > 0) {
+                    console.log(`[Orchestrator] Found ${result.clips.length} viral clips. Starting local processing...`);
+
+                    // 4. Local Processing (The Muscle)
+                    // We spawn the python script to do the heavy lifting (Cut & Crop)
+
+                    const clipsInput = { clips: result.clips.map((c: any, i: number) => ({ ...c, id: i })) };
+                    const tempJsonPath = path.join(process.cwd(), 'public/uploads', `${videoId}_clips.json`);
+                    const outputDir = path.join(process.cwd(), 'public/outputs', videoId);
+
+                    // Ensure output dir exists
+                    const fs = require('fs');
+                    if (!fs.existsSync(outputDir)) {
+                        fs.mkdirSync(outputDir, { recursive: true });
+                    }
+
+                    // Write Input JSON for Python
+                    fs.writeFileSync(tempJsonPath, JSON.stringify(clipsInput));
+
+                    // Construct Python Command
+                    const crf = video.crf || 18;
+                    const preset = 'slow'; // We stick to slow for best compression/quality balance
+
+                    const pythonArgs = [
+                        'scripts/process_clips.py',
+                        '--video', path.join(process.cwd(), video.uploadPath || ''),
+                        '--clips-json', tempJsonPath,
+                        '--output-dir', outputDir,
+                        '--crf', crf.toString(),
+                        '--preset', preset
+                    ];
+
+                    if (video.targetFps) {
+                        pythonArgs.push('--fps', video.targetFps.toString());
+                    }
+                    if (video.targetHeight) {
+                        pythonArgs.push('--height', video.targetHeight.toString());
+                    }
+
+                    // Resolve absolute path for video if needed
+                    const videoAbsolutePath = path.join(process.cwd(), video.uploadPath || '');
+                    // Update index 2 which is video path
+                    pythonArgs[2] = videoAbsolutePath;
+
+                    console.log("[Orchestrator] Spawning Python Worker:", pythonArgs.join(' '));
+
+                    const { spawn } = require('child_process');
+                    const pythonProcess = spawn('python3', pythonArgs);
+
+                    // Collect Output
+                    let pythonData = '';
+                    let pythonError = '';
+
+                    await new Promise<void>((resolve, reject) => {
+                        pythonProcess.stdout.on('data', (data: any) => { pythonData += data.toString(); });
+                        pythonProcess.stderr.on('data', (data: any) => {
+                            const str = data.toString();
+                            pythonError += str;
+                            console.log(`[Python Worker] ${str}`);
+                        });
+
+                        pythonProcess.on('close', (code: number) => {
+                            if (code === 0) resolve();
+                            else reject(new Error(`Python processed failed with code ${code}: ${pythonError}`));
+                        });
+                    });
+
+                    // Parse Python Result (JSON array of processed files)
+                    // The script prints the JSON to stdout at the end
+                    const lines = pythonData.trim().split('\n');
+                    const lastLine = lines[lines.length - 1]; // JSON should be last line
+                    let processedClips = [];
+
+                    try {
+                        processedClips = JSON.parse(lastLine);
+                    } catch (e) {
+                        console.error("Failed to parse Python output", e);
+                        // Fallback: we created the DB records anyway? No, we haven't yet.
+                    }
+
+                    // 5. Store Results in DB
+                    for (const processed of processedClips) {
+                        // Find original metadata
+                        const meta = result.clips.find((c: any, i: number) => i === processed.id) || {};
+
+                        // Construct public URL
+                        // Assuming public/outputs is served as /outputs
+                        const publicUrl = `/outputs/${videoId}/${processed.filename}`;
+
                         await prisma.clip.create({
                             data: {
                                 videoId: videoId,
-                                title: clip.title || 'Untitled Clip',
-                                url: video.originalUrl,
-                                startTime: clip.start || 0,
-                                endTime: clip.end || 0,
-                                duration: (clip.end - clip.start) || 0,
-                                filename: `clip_${Date.now()}.mp4`,
-                                reason: clip.reason,
+                                title: meta.title || `Clip ${processed.id}`,
+                                url: publicUrl, // NOW points to the actual cropped file!
+                                startTime: meta.start || 0,
+                                endTime: meta.end || 0,
+                                duration: (meta.end - meta.start) || 0,
+                                filename: processed.filename,
+                                reason: meta.reason,
                                 processingId: video.externalJobId
                             }
                         });
                     }
+
+                    // Cleanup Temp JSON
+                    if (fs.existsSync(tempJsonPath)) fs.unlinkSync(tempJsonPath);
+
                     externalStatus = 'COMPLETED';
+
                 } else {
+                    console.warn("[Orchestrator] No clips found by LLM.");
                     externalStatus = 'COMPLETED';
                 }
             } catch (err) {
-                console.error("[Orchestrator] Clip Selection Failed:", err);
-                externalStatus = 'COMPLETED';
+                console.error("[Orchestrator] Clip Selection/Processing Failed:", err);
+                externalStatus = 'COMPLETED'; // Mark completed so UI doesn't hang, maybe add error flag
             }
         }
 

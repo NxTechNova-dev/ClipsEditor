@@ -142,7 +142,10 @@ export function MediaLibrary() {
                     setStatusMessage("Uploading..."); // Avoid duplicate % text
                 },
                 duration,   // Pass real duration
-                resolutionLabel // Pass resolution label
+                resolutionLabel, // Pass resolution label
+                options.qualityPreset,
+                options.targetFps,
+                options.targetRes
             );
 
             if (!jobResponse.ok) {

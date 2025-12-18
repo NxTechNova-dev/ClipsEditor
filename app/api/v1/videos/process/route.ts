@@ -106,6 +106,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Concurrent limit reached' }, { status: 429 });
     }
 
+    // Parse Quality Settings
+    const qualityPreset = formData.get('quality_preset') as string;
+    const targetFpsStr = formData.get('target_fps') as string;
+    const targetResStr = formData.get('target_res') as string;
+
+    let crf = 18; // Default Quality
+    if (qualityPreset === 'fast') crf = 28;
+    else if (qualityPreset === 'balanced') crf = 23;
+
+    const targetFps = (targetFpsStr && targetFpsStr !== 'original') ? parseInt(targetFpsStr) : null;
+    const targetHeight = (targetResStr && targetResStr !== 'original') ? parseInt(targetResStr) : null;
+
     // --- 4. Database Record Creation (Start Transaction) ---
     const processingJob = await prisma.$transaction(async (tx) => {
       const video = await tx.video.create({
@@ -120,7 +132,10 @@ export async function POST(request: NextRequest) {
           status: 'UPLOADING',
           aspectRatio,
           numClipsRequested: numClips,
-          creditsDeducted: totalCreditsRequired
+          creditsDeducted: totalCreditsRequired,
+          crf: crf,
+          targetFps: targetFps,
+          targetHeight: targetHeight
         }
       });
 
