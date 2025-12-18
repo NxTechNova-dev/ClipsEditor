@@ -8,6 +8,7 @@ import Replicate from 'replicate';
 import path from 'path';
 import { extractAudioFromBuffer } from '@/lib/media/audio-extractor';
 import { fal } from '@/lib/ai/fal';
+import { executePipelineStep } from '@/lib/pipelines/runner';
 
 // Credit costs
 const API_CREDIT_COSTS = {
@@ -229,42 +230,36 @@ export async function POST(request: NextRequest) {
     let externalJobId = null;
     let statusPrefix = '';
 
-    console.log(`[Pipeline] Starting Transcription with Provider: ${sttProviderId}`);
+    console.log(`[Pipeline] Starting Transcription via Runner...`);
 
-    if (sttProviderId === 'FAL_AI' || sttProviderId.includes('FAL')) {
-      // Use Fal
-      // We use the async mode (skipPolling=true) to avoid timeout
-      const result = await fal.transcribe(audioUrl, undefined, true);
-
-      if (result.request_id) {
-        externalJobId = result.request_id;
-        statusPrefix = 'FAL:';
-      } else {
-        // Should not happen with skipPolling=true unless immediate result
-        // If immediate result (unlikely for audio), we'd sort it out, but let's handle standard queue case
-        externalJobId = 'COMPLETED'; // Placeholder if synchronous?
-      }
-    } else {
-      // Default to Replicate (Wait, Replicate requires KEY)
-      if (!process.env.REPLICATE_API_TOKEN) {
-        throw new Error("REPLICATE_API_TOKEN missing");
-      }
-      const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN });
-
-      const prediction = await replicate.predictions.create({
-        version: "4d50797290df275329f202e48c76360b3f22b08d2f21ed22090e6b08080d9ea1",
-        input: {
-          task: "transcribe",
-          language: "en",
-          word_timestamps: true,
-          audio: audioUrl
-        },
-        webhook: webhookUrl || undefined,
-        webhook_events_filter: ["completed"]
+    try {
+      // Use the centralized runner which handles API Keys from DB correctly
+      const result = await executePipelineStep('LONG_TO_SHORT', 'transcription', {
+        audioUrl: audioUrl
       });
 
-      externalJobId = prediction.id;
-      statusPrefix = 'REPLICATE:';
+      // Parse Result
+      if (result && result.request_id) {
+        externalJobId = result.request_id;
+        // Determine prefix based on provider return
+        if (result.provider === 'FAL_AI' || (sttProviderId && sttProviderId.includes('FAL'))) {
+          statusPrefix = 'FAL:';
+        } else {
+          statusPrefix = 'REPLICATE:';
+        }
+      } else if (result && result.text) {
+        // Immediate result (unlikely for async STT but possible for mock/small)
+        // We might need to store it immediately, but for consistency we usually wait for polling
+        console.log("Got immediate transcription result?");
+      }
+
+    } catch (e: any) {
+      console.error("Transcription Start Failed:", e);
+      return NextResponse.json({ error: `Transcription Failed: ${e.message}` }, { status: 500 });
+    }
+
+    if (!externalJobId) {
+      return NextResponse.json({ error: "Failed to start transcription job (No Job ID returned)" }, { status: 500 });
     }
 
     // Update DB with Job ID
