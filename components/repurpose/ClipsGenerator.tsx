@@ -23,6 +23,10 @@ export default function ClipsGenerator() {
   const [aspectRatio, setAspectRatio] = useState("9:16");
   const [noiseReduction, setNoiseReduction] = useState(false);
   const [nrMethod, setNrMethod] = useState("afftdn");
+  const [qualityPreset, setQualityPreset] = useState("quality");
+  const [targetFps, setTargetFps] = useState("original");
+  const [targetRes, setTargetRes] = useState("original");
+
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +59,10 @@ export default function ClipsGenerator() {
       formData.append("file", file);
       formData.append("num_clips", numClips);
       formData.append("aspect_ratio", aspectRatio);
+      formData.append("quality_preset", qualityPreset);
+      formData.append("target_fps", targetFps);
+      formData.append("target_res", targetRes);
+
       if (noiseReduction) {
         formData.append("noise_reduction", "true");
         formData.append("nr_method", nrMethod);
@@ -167,6 +175,57 @@ export default function ClipsGenerator() {
                   <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          {/* Quality Settings */}
+          <div className="space-y-4 pt-4 border-t border-white/10">
+            <Label className="text-base text-gray-200">Video Quality Controls</Label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Quality Priority */}
+              <div className="space-y-2">
+                <Label htmlFor="quality-preset" className="text-xs text-gray-400">Quality Priority</Label>
+                <Select value={qualityPreset} onValueChange={setQualityPreset} disabled={isUploading}>
+                  <SelectTrigger id="quality-preset" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                    <SelectValue placeholder="Priority" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                    <SelectItem value="quality">High Quality (Slower)</SelectItem>
+                    <SelectItem value="balanced">Balanced</SelectItem>
+                    <SelectItem value="fast">Fast (Lower Size)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Target FPS */}
+              <div className="space-y-2">
+                <Label htmlFor="target-fps" className="text-xs text-gray-400">Target FPS</Label>
+                <Select value={targetFps} onValueChange={setTargetFps} disabled={isUploading}>
+                  <SelectTrigger id="target-fps" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                    <SelectValue placeholder="FPS" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                    <SelectItem value="original">Original</SelectItem>
+                    <SelectItem value="30">30 FPS</SelectItem>
+                    <SelectItem value="60">60 FPS</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Target Resolution */}
+              <div className="space-y-2">
+                <Label htmlFor="target-res" className="text-xs text-gray-400">Target Resolution</Label>
+                <Select value={targetRes} onValueChange={setTargetRes} disabled={isUploading}>
+                  <SelectTrigger id="target-res" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                    <SelectValue placeholder="Resolution" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                    <SelectItem value="original">Original</SelectItem>
+                    <SelectItem value="1080">1080p (Height)</SelectItem>
+                    <SelectItem value="720">720p (Height)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
 
