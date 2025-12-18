@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, FileVideo, Upload, AlertCircle, Check } from "lucide-react";
+import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings } from "lucide-react";
 
 export default function ClipsGenerator() {
   const [file, setFile] = useState<File | null>(null);

@@ -230,12 +230,38 @@ export async function POST(request: NextRequest) {
     let externalJobId = null;
     let statusPrefix = '';
 
+    // Prepare Audio Input for API (Replicate needs public URL or Data URI)
+    // If we have a local upload URL (starts with /uploads), Replicate can't reach it.
+    // So we use Data URI if possible, or the URL if it's external (e.g. S3/R2 in future).
+    let audioInput = audioUrl;
+
+    // If we extracted audio locally, we have the buffer. Let's use it for Data URI to be safe.
+    // However, the buffer variable is inside the try block above. 
+    // Let's re-read the file if needed or better, refactor slightly.
+    // Actually, simple fix: check if URL is local path.
+    if (audioUrl && !audioUrl.startsWith('http') && !audioUrl.startsWith('data:')) {
+      // It's a relative path. We need to Convert to Data URI.
+      // We can re-read the audio file we just saved.
+      try {
+        const fs = require('fs');
+        const audioPath = path.join(process.cwd(), 'public', audioUrl); // Assuming local-upload puts it in public/
+        if (fs.existsSync(audioPath)) {
+          const audioData = fs.readFileSync(audioPath);
+          const b64 = audioData.toString('base64');
+          audioInput = `data:audio/mp3;base64,${b64}`;
+          console.log("[Pipeline] Converted local audio to Data URI for API.");
+        }
+      } catch (e) {
+        console.error("Failed to convert local audio to Data URI:", e);
+      }
+    }
+
     console.log(`[Pipeline] Starting Transcription via Runner...`);
 
     try {
       // Use the centralized runner which handles API Keys from DB correctly
       const result = await executePipelineStep('LONG_TO_SHORT', 'transcription', {
-        audioUrl: audioUrl
+        audioUrl: audioInput // Pass the Data URI or Public URL
       });
 
       // Parse Result
