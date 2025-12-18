@@ -27,12 +27,28 @@ import { useState, useEffect } from "react";
 import HomeHeader from "@/components/HomeHeader";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function DashboardHome() {
     const { data: session } = useSession();
     const router = useRouter();
+    const { toast } = useToast();
     const [recentVideos, setRecentVideos] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        // Check for subscription success
+        const searchParams = new URLSearchParams(window.location.search);
+        if (searchParams.get('subscription_success') === 'true') {
+            toast({
+                title: "Subscription Activated",
+                description: "Your plan has been successfully updated. Enjoy!",
+                variant: "default",
+            });
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    }, [toast]);
 
     useEffect(() => {
         const fetchRecentVideos = async () => {

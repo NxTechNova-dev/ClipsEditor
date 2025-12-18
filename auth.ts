@@ -157,8 +157,18 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 name: user.name || "",
                 profileImage: user.image || "",
                 role: Role.USER, // Explicitly set role for new users
+                credits: 10, // Give new users 10 free credits
                 createdAt: new Date(),
-                updatedAt: new Date()
+                updatedAt: new Date(),
+                subscription: {
+                  create: {
+                    plan: 'Free',
+                    status: 'active',
+                    startDate: new Date(),
+                    creditsAllowed: 10,
+                    minutesAllowed: 5
+                  }
+                }
               }
             });
 

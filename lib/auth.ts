@@ -135,9 +135,18 @@ export const signUpWithCredentials = async (name: string, email: string, passwor
                     name,
                     email,
                     password: hashedPassword,
-                    credits: 100, // Give new users 100 free credits
+                    credits: 10, // Give new users 10 free credits
                     createdAt: new Date(),
-                    updatedAt: new Date()
+                    updatedAt: new Date(),
+                    subscription: {
+                        create: {
+                            plan: 'Free',
+                            status: 'active',
+                            startDate: new Date(),
+                            creditsAllowed: 10,
+                            minutesAllowed: 5
+                        }
+                    }
                 }
             })
 

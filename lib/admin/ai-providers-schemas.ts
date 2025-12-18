@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const AiCategoryEnum = z.enum(["TEXT", "VOICE", "IMAGE", "VIDEO"]);
+export const AiCategoryEnum = z.enum(["TEXT", "VOICE", "IMAGE", "VIDEO", "TRANSCRIPTION"]);
 export type AiCategory = z.infer<typeof AiCategoryEnum>;
 
 export const AiModelSchema = z.object({

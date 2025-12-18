@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
         }
       ],
       mode: 'subscription',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin}/dashboard/subscription/success?session_id={CHECKOUT_SESSION_ID}`,      
+      success_url: `${process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin}/dashboard?subscription_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin}/dashboard/pricing`,
       metadata: {
         userId: session.user.id,
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     console.log('Checkout session created:', checkoutSession.id);
     console.log('Metadata attached to session:', checkoutSession.metadata);
-    
+
     return NextResponse.json({ url: checkoutSession.url });
   } catch (error: any) {
     console.error('Stripe checkout error:', error);
