@@ -81,8 +81,8 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                         batch_size: 64,
                         align_output: true, // Vital for word timestamps
                         debug: false
-                    },
-                    webhook_events_filter: ["completed"]
+                    }
+                    // webhook_events_filter requires a webhook URL, which we don't are not using here (we poll).
                 });
 
                 return {
