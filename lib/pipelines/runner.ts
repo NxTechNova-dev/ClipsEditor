@@ -1,0 +1,208 @@
+
+import { prisma } from '@/lib/prisma';
+import { fal } from '@/lib/ai/fal';
+import Replicate from "replicate";
+
+interface PipelineInput {
+    text?: string;
+    transcript?: string;
+    audioUrl?: string;
+    imageUrl?: string;
+    videoUrl?: string;
+    [key: string]: any;
+}
+
+/**
+ * Executes a pipeline step based on configuration.
+ */
+export async function executePipelineStep(featureKey: string, stepId: string, input: PipelineInput) {
+    console.log(`[Pipeline] Executing ${featureKey} -> ${stepId}`);
+
+    // 1. Fetch Config
+    const pipeline = await prisma.featurePipeline.findUnique({
+        where: { featureKey }
+    });
+
+    if (!pipeline || !pipeline.config) {
+        throw new Error(`Pipeline ${featureKey} not configured.`);
+    }
+
+    // @ts-ignore
+    const step = pipeline.config.steps.find((s: any) => s.id === stepId);
+    if (!step) {
+        throw new Error(`Step ${stepId} not found in pipeline ${featureKey}.`);
+    }
+
+    // 2. Route Execution
+    if (step.source === 'EXTERNAL_API') {
+        const { providerId, modelId } = step.config;
+
+        // Fetch Provider Details for API Key and Type
+        const provider = await prisma.aiProvider.findUnique({
+            where: { id: providerId }
+        });
+
+        const providerSlug = provider?.slug?.toLowerCase() || '';
+        const providerIdUpper = providerId?.toUpperCase() || '';
+        let apiKey = provider?.apiKey;
+
+        if (apiKey === 'configured-in-env') {
+            apiKey = undefined;
+        }
+
+        if (providerSlug.includes('fal') || providerIdUpper === 'FAL_AI' || providerIdUpper === 'FAL-AI') {
+            return executeFalStep(stepId, modelId, input, apiKey);
+        }
+
+        if (providerSlug.includes('replicate') || providerIdUpper === 'REPLICATE') {
+            // Use token from provider config or env
+            const token = apiKey || process.env.REPLICATE_API_TOKEN;
+            const replicate = new Replicate({ auth: token });
+
+            // Special Handler for WhisperX (Replicate)
+            if (modelId.includes('whisperx')) {
+                console.log("[Replicate] Starting WhisperX job...", modelId);
+                // Extract version ID if present "author/name:version"
+                const version = modelId.split(':')[1] || "1395a1d7aa48a01094887250475f384d4bae08fd0616f9c405bb81d4174597ea";
+
+                const prediction = await replicate.predictions.create({
+                    version: version,
+                    input: {
+                        audio: input.audioUrl,
+                        batch_size: 64,
+                        align_output: true, // Vital for word timestamps
+                        debug: false
+                    },
+                    webhook_events_filter: ["completed"]
+                });
+
+                return {
+                    request_id: prediction.id,
+                    status_url: prediction.urls.get,
+                    status: 'QUEUED',
+                    provider: 'REPLICATE'
+                };
+            }
+
+            // Standard Replicate (Fallback / Legacy)
+            console.log("[Replicate] Starting Standard job...");
+            // ... existing logic could go here if needed, or assume STT
+            // For now, assuming WhisperX is the primary use case for Replicate in this pipeline
+        }
+
+        if (providerSlug.includes('openrouter') || providerIdUpper === 'OPENROUTER') {
+            return executeOpenRouterStep(stepId, modelId, input);
+        }
+
+        if (providerIdUpper === 'ELEVENLABS') {
+            console.warn("ElevenLabs implementation pending. Skipping...");
+            return { audioUrl: "mock_audio_url_pending_key" };
+        }
+
+        throw new Error(`Provider ${providerId} not implemented in Local Runner.`);
+    }
+
+    else if (step.source === 'BUILT_IN') {
+        console.log("Executing built-in logic...");
+        return { status: "skipped", reason: "built-in logic not connected" };
+    }
+
+    throw new Error(`Source ${step.source} not supported.`);
+}
+
+/**
+ * Routes Fal.ai specific logic based on step type.
+ */
+async function executeFalStep(stepId: string, modelId: string, input: PipelineInput, apiKey?: string) {
+    if (stepId === 'visual_generation' || stepId.includes('image')) {
+        if (!input.text) throw new Error("Missing text prompt for image generation.");
+        return await fal.generateImage(input.text, modelId !== 'default' ? modelId : undefined, apiKey);
+    }
+
+    if (stepId === 'transcription' || stepId.includes('audio')) {
+        if (!input.audioUrl) throw new Error("Missing audioUrl for transcription.");
+        return await fal.transcribe(input.audioUrl, apiKey);
+    }
+
+    throw new Error(`Unknown Fal step type: ${stepId}`);
+}
+
+/**
+ * Execute OpenRouter Logic (LLM)
+ */
+async function executeOpenRouterStep(stepId: string, modelId: string, input: PipelineInput) {
+    const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY;
+    if (!OPENROUTER_KEY) throw new Error("Missing OPENROUTER_API_KEY");
+
+    let messages = [];
+
+    if (stepId === 'script_generation') {
+        messages = [
+            { role: "system", content: "You are a specialized viral video script writer." },
+            { role: "user", content: input.text || "Write a script about AI." }
+        ];
+    } else if (stepId === 'clip_selection') {
+        const systemPrompt = `You are an expert video editor specializing in viral short-form content (TikTok, Reels, Shorts). 
+Your goal is to extract the most engaging segments from the provided transcript.
+
+### Criteria for Viral Clips:
+1. **Hook**: Must have a strong opening line.
+2. **Coherence**: The clip must stand alone and make sense.
+3. **Value**: High emotional impact, informational value, or humor.
+4. **Duration**: Strictly between 15 and 60 seconds (unless a perfect nugget is slightly shorter/longer).
+
+### Output Format:
+You MUST respond with a raw JSON array of objects (no markdown, no backticks).
+Schema:
+[{
+  "start": number, // start time in seconds (float)
+  "end": number,   // end time in seconds (float)
+  "title": string, // Catchy title for the clip
+  "reason": string, // Why this is viral
+  "virality_score": number // 1-100
+}]
+
+Return at least 3 clips if possible.`;
+
+        messages = [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: `Here is the transcript with timestamps:\n${input.transcript || input.text}` }
+        ];
+    } else {
+        messages = [{ role: "user", content: input.text || "Hello" }];
+    }
+
+    console.log(`[OpenRouter] Call to ${modelId}...`);
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${OPENROUTER_KEY}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            model: modelId,
+            messages: messages
+        })
+    });
+
+    if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`OpenRouter Error: ${error}`);
+    }
+
+    const data = await response.json();
+
+    if (stepId === 'clip_selection') {
+        try {
+            const content = data.choices[0]?.message?.content || "[]";
+            const cleanContent = content.replace(/```json/g, '').replace(/```/g, '').trim();
+            const clips = JSON.parse(cleanContent);
+            return { cls: "ClipSelection", clips: clips, raw: data };
+        } catch (e) {
+            console.error("Failed to parse clip selection JSON", e);
+            return { error: "Failed to parse clips", raw: data };
+        }
+    }
+
+    return data;
+}

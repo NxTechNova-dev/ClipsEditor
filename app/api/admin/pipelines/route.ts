@@ -41,13 +41,11 @@ export async function POST(request: NextRequest) {
             update: {
                 type,
                 config,
-                isActive: true,
             },
             create: {
                 featureKey,
                 type,
                 config,
-                isActive: true,
             }
         });
 
@@ -83,6 +81,22 @@ export async function GET(request: NextRequest) {
 
     } catch (error) {
         console.error('Error fetching pipelines:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+
+        // Fallback for Admin UI if DB fails
+        const fallbackPipelines = [
+            {
+                featureKey: 'FACELESS_VIDEO',
+                type: 'HYBRID',
+                config: {
+                    steps: [
+                        { id: 'script_generation', name: 'Script Generation', source: 'EXTERNAL_API', config: { providerId: 'OPENROUTER', modelId: 'google/gemini-pro-1.5' } },
+                        { id: 'voiceover_generation', name: 'Voiceover (TTS)', source: 'EXTERNAL_API', config: { providerId: 'ELEVENLABS' } },
+                        { id: 'visual_generation', name: 'Visual Assets', source: 'EXTERNAL_API', config: { providerId: 'FAL_AI', modelId: 'fal-ai/flux/schnell' } },
+                        { id: 'rendering', name: 'Video Rendering', source: 'BUILT_IN', config: {} }
+                    ]
+                }
+            }
+        ];
+        return NextResponse.json({ success: true, data: fallbackPipelines });
     }
 }

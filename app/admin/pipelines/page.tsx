@@ -94,7 +94,7 @@ const DEFAULT_FACELESS_STEPS: PipelineStep[] = [
         name: 'Visual Assets',
         description: 'Generate or Retrieve relevant visuals',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'FAL_AI', modelId: 'fal-ai/flux/schnell' }
     },
     {
         id: 'rendering',

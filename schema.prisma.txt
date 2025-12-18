@@ -1,0 +1,851 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String               @id @default(cuid())
+  email                  String               @unique
+  name                   String?
+  password               String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  profileImage           String?
+  role                   Role                 @default(USER)
+  isSubscribed           Boolean              @default(false)
+  stripeCurrentPeriodEnd DateTime?
+  stripeCustomerId       String?
+  stripePriceId          String?
+  stripeSubscriptionId   String?
+  cartAbandonedAt        DateTime?
+  events                 UserEvent[]
+
+  trialCreditsUsed       Int                  @default(0)
+  hasRequiredPayment     Boolean              @default(false)
+
+  subscription           Subscription?
+  videos                 Video[]
+  editedVideos           EditedVideo[]
+  socialAccounts         SocialMediaAccount[]
+  scheduledPosts         ScheduledPost[]
+  creditTransactions     CreditTransaction[]
+  apiClients             ApiClient[]
+  featurePurchases       UserFeaturePurchase[]
+
+  credits                Int                  @default(0)
+  storageLimit           Int                  @default(0) // Extra storage in bytes
+  maxConcurrentRequests  Int                  @default(0) // Extra concurrent requests
+  maxScheduledPosts      Int                  @default(0) // Extra scheduled posts allowed
+
+  aiFaces                AiFace[]
+  aiVoices               AiVoice[]
+  aiPersonas             AiPersona[]
+}
+
+model Subscription {
+  id                     String            @id @default(cuid())
+  userId                 String            @unique
+  plan                   String
+  status                 String
+  startDate              DateTime          @default(now())
+  endDate                DateTime?
+
+  minutesAllowed         Int               @default(60)
+  minutesUsed            Int               @default(0)
+
+  creditsAllowed         Int               @default(0)
+  creditsUsed            Int               @default(0)
+  additionalCredits      Int               @default(0)
+
+  stripeCustomerId       String?
+  stripeSubscriptionId   String?
+  planId                 String?
+  stripeCurrentPeriodEnd DateTime?
+  stripePriceId          String?
+  subscriptionPlan       SubscriptionPlan? @relation(fields: [planId], references: [id])
+  user                   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  featureOverrides       SubscriptionFeatureOverride[]
+}
+
+model SubscriptionPlan {
+  id                    String         @id @default(cuid())
+  name                  String
+  description           String
+  monthlyPrice          Float
+  yearlyPrice           Float
+  lifetimePrice         Float?         // One-time payment for lifetime access
+  isLifetime            Boolean        @default(false)
+  isFree                Boolean        @default(false) // Free plans don't require checkout
+  features              String[]
+
+  minutesAllowed        Int            @default(60)
+
+  creditsAllowed        Int            @default(0)
+
+  maxSocialAccounts     Int            @default(1)
+  autoCaptions          Boolean        @default(false)
+  premiumTemplates      Boolean        @default(false)
+  noWatermark           Boolean        @default(false)
+
+  maxFileSize           Int            @default(100)
+  storageLimit          Int            @default(1)
+  maxConcurrentRequests Int            @default(2)
+  maxScheduledPosts     Int            @default(5)
+  isActive              Boolean        @default(true)
+  isPopular             Boolean        @default(false)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  stripePriceId         String?
+  stripeLifetimePriceId String?        // Stripe price ID for lifetime purchase
+  subscriptions         Subscription[]
+  planFeatures          PlanFeature[]
+}
+
+model Feature {
+  id                     String                        @id @default(cuid())
+  key                    String                        @unique
+  name                   String
+  description            String?
+  category               String?
+  isExperimental         Boolean                       @default(false)
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+  planFeatures           PlanFeature[]
+  subscriptionOverrides  SubscriptionFeatureOverride[]
+}
+
+model PlanFeature {
+  id        String           @id @default(cuid())
+  planId    String
+  featureId String
+  enabled   Boolean          @default(false)
+  config    Json?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  plan    SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature Feature          @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureId])
+}
+
+model SubscriptionFeatureOverride {
+  id             String        @id @default(cuid())
+  subscriptionId String
+  featureId      String
+  enabled        Boolean?
+  config         Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  feature        Feature       @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, featureId])
+}
+
+// Other models...
+model Video {
+  id              String    @id @default(cuid())
+  userId          String
+  title           String
+  description     String?
+  originalUrl     String
+  duration        Int
+  fileSize        Int
+  uploadedAt      DateTime  @default(now())
+  status          String
+  processedAt     DateTime?
+  uploadPath      String
+  error           String?
+  externalJobId   String?
+  lastStatusCheck DateTime?
+  aspectRatio     String?
+  numClipsRequested Int?
+  externalCreatedAt   DateTime?
+  externalId          String?
+  filename            String?
+  previewText         String?
+  clipId              String?
+  processingId        String?
+  hasSrt              Boolean   @default(false)
+  hasWordTimestamps   Boolean   @default(false)
+  reason              String?
+  subtitleFormat      String?
+  subtitleId          String?
+  subtitleUrl         String?
+  withCaptions        Boolean   @default(false)
+  wordTimestampFormat String?
+  wordTimestampId     String?
+  wordTimestampUrl    String?
+
+  creditsDeducted Int       @default(0)
+
+  clips           Clip[]
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Clip {
+  id                  String    @id @default(cuid())
+  videoId             String
+  title               String?
+  url                 String
+  startTime           Float
+  endTime             Float
+  createdAt           DateTime  @default(now())
+  duration            Float
+  externalCreatedAt   DateTime?
+  externalId          String?
+  filename            String
+  fileSize            String?
+  previewText         String?
+  clipId              String?
+  processingId        String?
+  hasSrt              Boolean   @default(false)
+  hasWordTimestamps   Boolean   @default(false)
+  reason              String?
+  subtitleFormat      String?
+  subtitleId          String?
+  subtitleUrl         String?
+  withCaptions        Boolean   @default(false)
+  wordTimestampFormat String?
+  wordTimestampId     String?
+  wordTimestampUrl    String?
+
+  creditsDeducted     Int       @default(0)
+
+  video               Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
+
+model EditedVideo {
+  id           String   @id @default(cuid())
+  userId       String
+  title        String
+  sourceType   String
+  sourceId     String
+  fileSize     Int
+  duration     Int
+  filePath     String
+  captionStyle Json?
+  editedAt     DateTime @default(now())
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheduledPosts ScheduledPost[]
+
+  @@index([userId])
+}
+
+model BrandingSettings {
+  id           String   @id @default(cuid())
+  siteName     String   @default("Reels Creator")
+  logoUrl      String?
+  logoPath     String?
+  faviconUrl   String?
+  faviconPath  String?
+  primaryColor String   @default("#8B5CF6")
+  accentColor  String   @default("#F59E0B")
+  defaultFont  String   @default("Poppins")
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+}
+
+model AppSettings {
+  id                       String   @id @default(cuid())
+  userRegistration         Boolean  @default(true)
+  maxUploadSize            Int      @default(500)
+  defaultVideoQuality      String   @default("720p")
+  defaultLanguage          String   @default("en")
+  enableEmailNotifications Boolean  @default(true)
+  maintenanceMode          Boolean  @default(false)
+  fromEmail                String   @default("noreply@reelscreator.com")
+  smtpHost                 String?
+  smtpPort                 String?
+  smtpUsername             String?
+  smtpPassword             String?
+  enableSMTP               Boolean  @default(false)
+  trialPeriod              Int      @default(14)
+  defaultPlan              String   @default("basic")
+  enableRecurring          Boolean  @default(true)
+  gracePeriod              Int      @default(3)
+  allowCancellation        Boolean  @default(true)
+  stripePublishableKey     String?
+  stripeSecretKey          String?
+  stripeWebhookSecret      String?
+  stripeLiveMode           Boolean  @default(false)
+  privacyPolicy            String?
+  termsOfService           String?
+  cookiePolicy             String?
+  dataRetentionDays        Int      @default(90)
+  allowDataExport          Boolean  @default(true)
+  storageProvider          String   @default("local")
+  s3BucketName             String?
+  s3AccessKey              String?
+  s3SecretKey              String?
+  s3Region                 String?
+  maxStorageGB             Int      @default(50)
+  googleJsonAuth           String?  @db.Text
+  
+  defaultTextModel         String?
+  defaultVoiceModel        String?
+  defaultImageModel        String?
+  defaultVideoModel        String?
+  defaultStockMusicProviderId String?
+  defaultAiMusicProviderId    String?
+
+  youtubeClientId          String?
+  youtubeClientSecret      String?
+  tiktokClientId           String?
+  tiktokClientSecret       String?
+  instagramClientId        String?
+  instagramClientSecret    String?
+  facebookClientId         String?
+  facebookClientSecret     String?
+  twitterClientId          String?
+  twitterClientSecret      String?
+
+  enableGoogleLogin        Boolean  @default(true)
+
+  updatedAt                DateTime @updatedAt
+  createdAt                DateTime @default(now())
+}
+
+model CreditTransaction {
+  id          String      @id @default(cuid())
+  userId      String
+  type        CreditType
+  amount      Int         // Positive for addition, negative for usage
+  description String      // "Video upload: 5 min", "Clip generation: 2 min"
+  videoId     String?     // Reference to related video
+  clipId      String?     // Reference to related clip
+  createdAt   DateTime    @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([type])
+}
+
+enum CreditType {
+  INPUT      // Heavy processing (upload/analysis)
+  OUTPUT     // Light processing (clip generation)
+  PURCHASE   // Bought credits
+  TRIAL      // Free trial credits
+  PLAN       // Monthly plan allocation
+  REFUND     // Credit refund
+  BONUS      // Bonus credits
+  FREE_SIGNUP // Welcome bonus
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model SocialMediaAccount {
+  id           String         @id @default(cuid())
+  userId       String
+  platform     SocialPlatform
+  accountName  String // Username or handle
+  accessToken  String // Encrypted OAuth token
+  refreshToken String? // Encrypted refresh token (if applicable)
+  tokenExpiry  DateTime? // When the token expires
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheduledPosts ScheduledPost[]
+
+  @@unique([userId, platform, accountName])
+  @@index([userId])
+}
+
+model ScheduledPost {
+  id                String            @id @default(cuid())
+  userId            String
+  socialAccountId   String
+  videoId           String
+  caption           String?           // Post caption/text
+  hashtags          String[]          // Array of hashtags
+  scheduledFor      DateTime          // When to publish
+  status            PostStatus        @default(SCHEDULED)
+  postUrl           String?           // URL to the published post (after successful publish)
+  externalPostId    String?           // ID of the post on the social platform
+  failureReason     String?           // If publishing failed
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  socialAccount     SocialMediaAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  video             EditedVideo       @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([scheduledFor])
+  @@index([status])
+}
+
+enum SocialPlatform {
+  YOUTUBE
+  TIKTOK
+  INSTAGRAM
+  FACEBOOK
+  TWITTER
+}
+
+enum PostStatus {
+  SCHEDULED
+  PROCESSING
+  PUBLISHED
+  FAILED
+  DRAFT
+}
+
+model ApiClient {
+  id                  String           @id @default(cuid())
+  userId              String           // User who manages this API client
+  companyName         String
+  contactEmail        String
+  webhookUrl          String?
+  webhookSecret       String?          // HMAC secret for webhook verification
+  creditBalance       Int              @default(0)
+  monthlyQuota        Int              @default(0)
+  quotaResetDate      DateTime?
+  status              ApiClientStatus  @default(ACTIVE)
+  packageId           String?          // Current credit package
+  subscriptionId      String?          // Stripe subscription for recurring billing
+  lastActivityAt      DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package             CreditPackage?   @relation(fields: [packageId], references: [id])
+  apiKeys             ApiKey[]
+  usageLogs           ApiUsage[]
+  creditTransactions  ApiCreditTransaction[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([contactEmail])
+}
+
+model ApiKey {
+  id            String        @id @default(cuid())
+  clientId      String
+  keyHash       String        @unique  // SHA-256 hash of the actual key
+  keyPrefix     String        // First 8 characters for identification (editur_live_12345678)
+  name          String        // User-defined name for the key
+  permissions   Json          // Array of allowed endpoints/actions
+  lastUsedAt    DateTime?
+  expiresAt     DateTime?     // Optional expiration
+  isActive      Boolean       @default(true)
+  requestCount  Int           @default(0)  // Total requests made with this key
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  client        ApiClient     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  usageLogs     ApiUsage[]
+
+  @@index([clientId])
+  @@index([keyHash])
+  @@index([keyPrefix])
+  @@index([isActive])
+}
+
+model CreditPackage {
+  id                String        @id @default(cuid())
+  name              String        // "Starter", "Professional", "Enterprise"
+  description       String
+  creditsIncluded   Int           // Number of credits included
+  monthlyPrice      Float         // Monthly price in USD
+  yearlyPrice       Float         // Yearly price in USD (with discount)
+  maxMonthlyQuota   Int           // Maximum API calls per month
+  features          Json          // Array of included features
+  stripePriceId     String?       // Stripe price ID for billing
+  stripeYearlyPriceId String?     // Stripe yearly price ID
+  priority          Int           @default(0)  // For ordering packages
+  isActive          Boolean       @default(true)
+  isCustom          Boolean       @default(false)  // For enterprise/custom packages
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  clients           ApiClient[]
+
+  @@index([isActive])
+  @@index([priority])
+}
+
+model ApiUsage {
+  id                    String      @id @default(cuid())
+  clientId              String
+  apiKeyId              String
+  endpoint              String      // e.g., "/api/v1/videos/process"
+  method                String      // GET, POST, PUT, DELETE
+  creditsConsumed       Int         // Credits used for this request
+  requestPayloadSize    Int?        // Size in bytes
+  responsePayloadSize   Int?        // Size in bytes
+  processingTimeMs      Int?        // Processing time in milliseconds
+  statusCode            Int         // HTTP status code
+  videoId               String?     // Related video if applicable
+  clipId                String?     // Related clip if applicable
+  ipAddress             String?     // Client IP address
+  userAgent             String?     // Client user agent
+  errorMessage          String?     // Error details if request failed
+  timestamp             DateTime    @default(now())
+
+  client                ApiClient   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  apiKey                ApiKey      @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([apiKeyId])
+  @@index([timestamp])
+  @@index([endpoint])
+}
+
+model ApiCreditTransaction {
+  id            String              @id @default(cuid())
+  clientId      String
+  type          ApiCreditType
+  amount        Int                 // Positive for addition, negative for usage
+  description   String              // "Package purchase", "Video processing", etc.
+  packageId     String?             // Related package if applicable
+  videoId       String?             // Related video if applicable
+  usageLogId    String?             // Related API usage log
+  balanceBefore Int                 // Credit balance before transaction
+  balanceAfter  Int                 // Credit balance after transaction
+  createdAt     DateTime            @default(now())
+
+  client        ApiClient           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model FeaturePricing {
+  id          String   @id @default(cuid())
+  featureKey  String   @unique // References Feature.key
+  name        String   // Display name
+  description String?
+  price       Float    // Price per unit
+  unit        String   // "GB", "credits", "accounts", etc.
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([featureKey])
+  @@index([isActive])
+}
+
+model UserFeaturePurchase {
+  id          String   @id @default(cuid())
+  userId      String
+  featureKey  String   // Feature being purchased
+  quantity    Int      // Amount purchased (e.g., 5 GB, 1000 credits)
+  totalPrice  Float    // Total cost paid
+  stripePaymentId String? // Stripe payment ID
+  purchasedAt DateTime @default(now())
+  expiresAt   DateTime? // For expirable purchases
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([featureKey])
+  @@index([purchasedAt])
+}
+
+model WebhookDelivery {
+  id            String              @id @default(cuid())
+  clientId      String
+  eventType     String              // "video.processed", "credit.low", etc.
+  payload       Json                // Event payload
+  url           String              // Webhook URL
+  attempts      Int                 @default(0)
+  maxAttempts   Int                 @default(3)
+  status        WebhookStatus       @default(PENDING)
+  statusCode    Int?                // HTTP response status
+  response      String?             // Response body
+  nextAttemptAt DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime            @default(now())
+
+  @@index([clientId])
+  @@index([status])
+  @@index([nextAttemptAt])
+}
+
+enum ApiClientStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  PENDING_VERIFICATION
+}
+
+enum ApiCreditType {
+  PACKAGE_PURCHASE     // Credits from package purchase
+  VIDEO_PROCESSING     // Credits used for video processing
+  CLIP_GENERATION      // Credits used for clip generation
+  WEBHOOK_DELIVERY     // Credits used for webhook delivery
+  API_REQUEST          // Credits used for API requests
+  REFUND              // Credit refund
+  BONUS               // Bonus credits
+  ADJUSTMENT          // Manual adjustment by admin
+}
+
+enum WebhookStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+// --- CMS Models ---
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  company   String
+  quote     String
+  avatarUrl String
+  rating    Int      @default(5)
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([isActive])
+  @@index([order])
+}
+
+model FAQ {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String   @db.Text
+  category  String?  @default("General")
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([category])
+  @@index([order])
+}
+
+model UrgencyBanner {
+  id        String   @id @default(cuid())
+  title     String   // Internal name
+  text      String   // Display text
+  link      String?  // CTA link
+  btnText   String?  // CTA button text
+  isActive  Boolean  @default(false)
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+// --- AI & System Models ---
+
+model AiProvider {
+  id          String   @id @default(cuid())
+  name        String   // "OpenAI", "Anthropic", "Google", "OpenRouter"
+  slug        String   @unique // "openai", "anthropic"
+  apiKey      String   // Encrypted
+  baseUrl     String?
+  models      Json     // List of available models specific to this provider
+  isActive    Boolean  @default(true)
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+enum DiscountScope {
+  GLOBAL
+  SUBSCRIPTION
+  CREDITS
+}
+
+enum DiscountInterval {
+  MONTHLY
+  YEARLY
+  LIFETIME
+}
+
+model Discount {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  type        DiscountType
+  scope       DiscountScope     @default(GLOBAL)
+  value       Float             // Percentage (0-100) or Fixed Amount
+  validFrom   DateTime?
+  validUntil  DateTime?
+  maxUses     Int?
+  usedCount   Int               @default(0)
+  isActive    Boolean           @default(true)
+  
+  // Targeting
+  planId      String?           // Specific plan restriction (optional)
+  planInterval DiscountInterval? // Specific interval restriction (optional)
+  
+  isPublic    Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([code])
+  @@index([isActive])
+}
+
+model AutomationRule {
+  id          String    @id @default(cuid())
+  name        String
+  triggerType String    // "ABANDON_CART", "VISIT_PAGE", "USER_SIGNUP"
+  actionType  String    // "SEND_EMAIL", "OFFER_DISCOUNT"
+  config      Json      // Configuration for trigger/action
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model UserEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType   String   // "VIEW_PRICING", "START_CHECKOUT", "PURCHASE", "ABANDON_RECOVERY_SENT"
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([eventType])
+  @@index([createdAt])
+}
+
+// --- AI Models (User Trained) ---
+
+model AiFace {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  mainImage   String   // processed main image URL
+  backupImages String[] // array of backup image URLs
+  originalImages String[] // original uploaded images
+  status      String   @default("ready") // processing, ready, failed
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+
+model AiVoice {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  elevenLabsId String? // or other provider ID
+  sampleUrl   String?
+  status      String   @default("training")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AiPersona {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  style       String?
+  prompt      String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UGCTemplate {
+  id          String   @id @default(cuid())
+  label       String   // e.g. "SELFIE"
+  code        String   // e.g. "pov" (used for logic: review, pov, problem, list, podcast, car)
+  imageUrl    String
+  category    String?  // "UGC", "Video Ad", etc.
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([order])
+}
+
+model FeaturePipeline {
+  id          String       @id @default(cuid())
+  featureKey  String       @unique // "LONG_TO_SHORT"
+  type        PipelineType @default(AWS_BACKEND)
+  config      Json?        // Stores configuration specific to the pipeline type
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([featureKey])
+}
+
+enum PipelineType {
+  AWS_BACKEND
+  EXTERNAL_API
+  HYBRID
+  BUILT_IN_ORCHESTRATION
+}
+
+model PipelineStep {
+  id          String   @id @default(cuid())
+  pipelineId  String
+  name        String
+  description String?
+  order       Int
+  type        String   // "SCRIPT", "VOICE", "VIDEO", "CAPTION"
+  config      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// --- Music Settings ---
+
+model MusicProvider {
+  id          String            @id @default(cuid())
+  name        String
+  slug        String            @unique // "suno", "theaudiodb", "spotify", "mubert"
+  type        MusicProviderType
+  apiKey      String?           // Encrypted
+  clientId    String?           // For OAuth/API
+  clientSecret String?          // For OAuth/API
+  baseUrl     String?
+  isActive    Boolean           @default(true)
+  config      Json?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([type])
+  @@index([isActive])
+}
+
+enum MusicProviderType {
+  AI_GENERATION
+  STOCK_LIBRARY
+}

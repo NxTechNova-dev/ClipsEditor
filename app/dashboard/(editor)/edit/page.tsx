@@ -12,6 +12,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, RefObject, Suspense } from "react";
 import AudioSection from "@/components/edit/AudioSection";
 import TimelineSection from "@/components/edit/TimelineSection";
+import LibrarySection from "@/components/edit/LibrarySection";
 
 interface Subtitle {
   startTime: number;
@@ -89,6 +90,22 @@ function VideoEditorContent() {
             // Also set title if available and not already set
             // Note: Navbar takes videoName from props, which comes from searchParams. 
             // Ideally we should update the URL or pass it down, but for now getting the src is key.
+
+            // Load timestamps from API record if not provided in URL
+            if (data.wordTimestampUrl && !wordTimestampsUrl) {
+              console.log("Found timestamps in API data:", data.wordTimestampUrl);
+              try {
+                const tsRes = await fetch(data.wordTimestampUrl);
+                if (tsRes.ok) {
+                  const tsData = await tsRes.json();
+                  setWordTimestampsData(tsData);
+                  const parsed = parseWordTimestamps(tsData, selectedPreset);
+                  setSubtitles(parsed);
+                }
+              } catch (e) {
+                console.error("Failed to load timestamps from API url", e);
+              }
+            }
           }
         } else {
           console.error("Failed to fetch video by ID");
@@ -296,11 +313,37 @@ function VideoEditorContent() {
       {/* Main Workspace (Middle Section) */}
       <div className="flex flex-1 overflow-hidden relative">
 
-        {/* LEFT: Tools Sidebar - Increased width for better Caption Styles visibility */}
-        <div className="w-16 md:w-80 bg-[#130720] border-r border-white/10 shadow-sm flex-shrink-0 flex flex-col z-20">
-          {/* Tool selection logic here typically switching components */}
-          <div className="flex-1 overflow-y-auto p-2 md:p-4">
+        {/* LEFT: Tools Sidebar - Mobile Overlay / Desktop Fixed */}
+        <div className={`
+          fixed md:relative inset-0 z-50 md:z-20 
+          w-full md:w-80 bg-[#130720] border-r border-white/10 shadow-sm flex flex-col 
+          transition-transform duration-300 ease-in-out
+          ${selectedTool && selectedTool !== 'timeline' ? 'translate-y-0' : 'translate-y-full md:translate-y-0'}
+          ${/* Hide on mobile if no relevant tool selected, but keep layout for desktop */ ''}
+          md:translate-y-0
+        `}>
+          {/* Mobile Header with Close Button */}
+          <div className="flex md:hidden items-center justify-between p-4 border-b border-white/10">
+            <h3 className="font-semibold text-lg capitalize">{selectedTool}</h3>
+            <button
+              onClick={() => setSelectedTool("timeline")}
+              className="p-2 bg-white/5 rounded-full hover:bg-white/10"
+            >
+              <span className="sr-only">Close</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+          </div>
+
+          {/* Tool selection logic */}
+          <div className="flex-1 overflow-y-auto p-4">
             {selectedTool === "crop" && <CropSection />}
+            {selectedTool === "library" && (
+              <LibrarySection
+                onSelectVideo={(url, id) => {
+                  window.location.href = `/dashboard/edit?videoId=${id}`;
+                }}
+              />
+            )}
             {selectedTool === "caption" && (
               <CaptionSection
                 subtitles={subtitles}
@@ -309,7 +352,8 @@ function VideoEditorContent() {
             )}
             {selectedTool === "style" && <EditSection onPresetChange={handlePresetChange} />}
             {selectedTool === "translate" && <AutoTranslateSection />}
-            {selectedTool === "timeline" && <TimelineSection />}
+            {selectedTool === "timeline" && <div className="p-4 text-center text-gray-400 md:hidden">Use the bottom timeline to edit.</div>}
+            {selectedTool === "timeline" && <div className="hidden md:block"><TimelineSection /></div>}
             {selectedTool === "audio" && (
               <AudioSection
                 videoVolume={videoVolume}

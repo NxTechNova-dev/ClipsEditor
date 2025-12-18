@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Avatar } from "@/components/ui/avatar";
-import { Crop, Edit, Grid, Languages, Save, User, ChevronLeft, Sparkles, Edit2, Edit3Icon, Captions, Edit3, Download, CheckCircle2, Share, Volume2 } from "lucide-react";
+import { Crop, Edit, Grid, Languages, Save, User, ChevronLeft, Sparkles, Edit2, Edit3Icon, Captions, Edit3, Download, CheckCircle2, Share, Volume2, Film } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { CaptionPreset } from "./EditSection";
@@ -357,67 +357,88 @@ export default function Navbar({
   };
 
   return (
-    <div className="flex items-center justify-between bg-[#0a0118] border-b border-white/10 p-3">
-      {/* Left Section */}
-      <div className="flex items-center gap-4">
+    <div className="flex flex-col md:flex-row items-center justify-between bg-[#0a0118] border-b border-white/10 p-3">
+      {/* Left Section - Mobile Header Row */}
+      <div className="flex items-center justify-between w-full md:w-auto gap-4 mb-3 md:mb-0">
         <Link href="/dashboard/home" className="border border-white/10 hover:bg-white/5 text-white py-2 px-3 font-medium flex items-center justify-center gap-1 rounded-md transition-colors">
-          <ChevronLeft size={20} /> Leave
+          <ChevronLeft size={20} /> <span className="hidden md:inline">Leave</span>
         </Link>
 
-        {/* Title Input Field */}
-        <div className="relative w-60">
+        {/* Title Input Field - Full width on mobile/desktop */}
+        <div className="relative flex-1 md:w-60">
           <input
             type="text"
             value={editableTitle}
             onChange={(e) => setEditableTitle(e.target.value)}
             placeholder="Enter video title"
-            className="w-full py-2 px-3 bg-[#130720] border border-white/10 text-white rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent placeholder:text-gray-500"
+            className="w-full py-2 px-3 bg-[#130720] border border-white/10 text-white rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent placeholder:text-gray-500 text-sm"
           />
+        </div>
+
+        {/* Mobile: Export Button shows here too for easy reach */}
+        <div className="flex md:hidden items-center gap-2">
+          <Button
+            variant="default"
+            size="sm"
+            className="bg-[#312F37] text-white hover:bg-[#312F37]"
+            onClick={() => setShowExportOptions(true)}
+            disabled={isExporting || !videoSrc}
+          >
+            <Save size={18} />
+          </Button>
         </div>
       </div>
 
-      {/* Center Section */}
-      <ToggleGroup type="single" value={selectedTool} onValueChange={setSelectedTool} className="flex rounded-xl overflow-hidden bg-[#130720] shadow-md border border-white/10">
-        <ToggleGroupItem
-          value="crop"
-          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
-        >
-          <Crop size={20} /> Crop
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="caption"
-          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
-        >
-          <Captions size={20} /> Captions
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="style"
-          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
-        >
-          <Edit size={20} /> Style
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="translate"
-          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
-        >
-          <Languages size={20} /> Auto Translate
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="timeline"
-          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
-        >
-          <Grid size={20} /> Timeline
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="audio"
-          className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white"
-        >
-          <Volume2 size={20} /> Audio
-        </ToggleGroupItem>
-      </ToggleGroup>
+      {/* Center Section - Scrollable Toolbar */}
+      <div className="w-full md:w-auto overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
+        <ToggleGroup type="single" value={selectedTool} onValueChange={setSelectedTool} className="flex min-w-max md:min-w-0 rounded-xl overflow-hidden bg-[#130720] shadow-md border border-white/10">
+          <ToggleGroupItem
+            value="crop"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <Crop size={20} /> <span className="hidden md:inline ml-2">Crop</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="caption"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <Captions size={20} /> <span className="hidden md:inline ml-2">Captions</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="style"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <Edit size={20} /> <span className="hidden md:inline ml-2">Style</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="translate"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <Languages size={20} /> <span className="hidden md:inline ml-2">Auto Translate</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="timeline"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <Grid size={20} /> <span className="hidden md:inline ml-2">Timeline</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="audio"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <Volume2 size={20} /> <span className="hidden md:inline ml-2">Audio</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="library"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <Film size={20} /> <span className="hidden md:inline ml-2">Library</span>
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
 
-      {/* Right Section */}
-      <div className="flex items-center gap-4">
+      {/* Right Section - Desktop Only actions */}
+      <div className="hidden md:flex items-center gap-4">
         <Button variant="ghost" className="text-gray-400 hover:text-white hover:bg-white/5">Tall Portrait (9:16)</Button>
         <Button
           variant="default"

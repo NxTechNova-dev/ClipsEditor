@@ -25,9 +25,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
 import HomeHeader from "@/components/HomeHeader";
+import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 
 export default function DashboardHome() {
     const { data: session } = useSession();
+    const router = useRouter();
     const [recentVideos, setRecentVideos] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -181,8 +184,16 @@ export default function DashboardHome() {
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center py-10 bg-[#1f1035]/50 rounded-xl border border-dashed border-gray-700">
-                        <p className="text-gray-400">No recent projects found.</p>
+                    <div className="flex flex-col items-center justify-center py-12 bg-[#1f1035]/30 border border-dashed border-white/10 rounded-xl group hover:border-purple-500/50 hover:bg-[#1f1035]/50 transition-all cursor-pointer" onClick={() => router.push('/dashboard/generate')}>
+                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-purple-500/20 transition-all">
+                            <Plus className="w-8 h-8 text-gray-400 group-hover:text-purple-400" />
+                        </div>
+                        <h3 className="text-lg font-semibold text-white mb-2">Start Your First Project</h3>
+                        <p className="text-gray-400 text-sm max-w-md text-center mb-6">Create stunning videos with AI, repurpose existing content, or edit your own footage.</p>
+                        <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white border-0">
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Create New Video
+                        </Button>
                     </div>
                 )}
             </div>

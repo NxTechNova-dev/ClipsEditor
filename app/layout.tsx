@@ -46,7 +46,8 @@ async function getBrandingSettings() {
 
     return defaultBrandingSettings;
   } catch (error) {
-    console.error("Error in getBrandingSettings:", error);
+    console.warn("Retrying branding fetch failed, using defaults:", error);
+    // Ensure we ALWAYS return defaults on error, never throw
     return defaultBrandingSettings;
   }
 }

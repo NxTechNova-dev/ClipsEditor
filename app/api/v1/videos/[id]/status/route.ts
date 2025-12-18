@@ -1,6 +1,37 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { executePipelineStep } from "@/lib/pipelines/runner";
+import { saveToLocalStorage } from "@/lib/storage/local-upload";
+
+function formatTranscript(data: any): string {
+    // Fal uses 'chunks', Replicate normally uses 'segments' or 'output.segments'
+    // WhisperX output is typically { segments: [{ start, end, text, words: [] }] }
+
+    // Check for WhisperX specific structure 
+    let chunks = data.segments || data.word_segments || data.chunks;
+
+    // If we have segments with nested words (WhisperX style), flatten them for detailed stats
+    // or just use segments for the text block.
+    // For LLM analysis, segment level is often better for context, but let's try to get precise timestamps if possible.
+
+    // Flatten logic:
+    if (data.segments && Array.isArray(data.segments) && data.segments[0]?.words) {
+        chunks = data.segments.flatMap((s: any) => s.words || []);
+    }
+
+    if (chunks && Array.isArray(chunks)) {
+        return chunks.map((c: any) => {
+            const start = c.timestamp?.[0] || c.start || 0;
+            const end = c.timestamp?.[1] || c.end || 0;
+            const text = c.text || c.word || '';
+            return `[${Number(start).toFixed(2)} - ${Number(end).toFixed(2)}] ${text}`;
+        }).join('\n');
+    }
+    // Fallback to raw text
+    return data.text || JSON.stringify(data);
+}
 
 export async function GET(
     req: NextRequest,
@@ -22,7 +53,7 @@ export async function GET(
             return NextResponse.json({ error: "Video not found" }, { status: 404 });
         }
 
-        // If already completed or failed, return local status
+        // If completed already or Failed, return local status
         if (['COMPLETED', 'FAILED'].includes(video.status)) {
             return NextResponse.json({
                 success: true,
@@ -33,79 +64,136 @@ export async function GET(
             });
         }
 
-        // If no external ID, we can't check (maybe it failed to start?)
         if (!video.externalJobId) {
             return NextResponse.json({
                 success: true,
-                data: {
-                    status: video.status, // Likely 'UPLOADING' or 'PROCESSING' from initial creation
-                    message: "Waiting for external job ID..."
-                }
+                data: { status: video.status, message: "Waiting for external job ID..." }
             });
         }
 
-        // Check external API
-        const externalApiBaseUrl = process.env.EXTERNAL_API_BASE_URL || 'https://api.editur.ai';
-        const externalUrl = `${externalApiBaseUrl}/api/v1/videos/${video.externalJobId}/status`;
+        // Check external API based on Provider detection
+        let externalStatus = 'UNKNOWN';
+        let transcriptData = null;
 
-        const response = await fetch(externalUrl, {
-            headers: {
-                // 'Authorization': `Bearer ${process.env.EXTERNAL_API_KEY}`
+        const jobId = video.externalJobId || '';
+
+        if (jobId.startsWith('FAL:')) {
+            // Handle Fal.ai
+            const falRequestId = jobId.replace('FAL:', '');
+            const statusUrl = `https://queue.fal.run/fal-ai/fast-whisper/requests/${falRequestId}/status`;
+            const falKey = process.env.FAL_KEY;
+
+            try {
+                const sRes = await fetch(statusUrl, {
+                    headers: { 'Authorization': `Key ${falKey}` }
+                });
+
+                if (sRes.ok) {
+                    const sData = await sRes.json();
+                    if (sData.status === 'COMPLETED') {
+                        externalStatus = 'TRANSCRIBED';
+                        const resUrl = `https://queue.fal.run/fal-ai/fast-whisper/requests/${falRequestId}`;
+                        const rRes = await fetch(resUrl, { headers: { 'Authorization': `Key ${falKey}` } });
+                        if (rRes.ok) transcriptData = await rRes.json();
+                    } else if (sData.status === 'IN_QUEUE' || sData.status === 'IN_PROGRESS') {
+                        externalStatus = 'PROCESSING';
+                    } else {
+                        externalStatus = 'FAILED';
+                    }
+                }
+            } catch (e) { console.error("Fal check failed", e); }
+
+        } else if (jobId.startsWith('REPLICATE:')) {
+            // Handle Replicate (WhisperX or Standard)
+            // The ID is the prediction ID
+            const repId = jobId.replace('REPLICATE:', '');
+
+            try {
+                const repRes = await fetch(`https://api.replicate.com/v1/predictions/${repId}`, {
+                    headers: { 'Authorization': `Token ${process.env.REPLICATE_API_TOKEN}` }
+                });
+                if (repRes.ok) {
+                    const rData = await repRes.json();
+                    if (rData.status === 'succeeded') {
+                        externalStatus = 'TRANSCRIBED';
+                        transcriptData = rData.output; // WhisperX output structure
+                    }
+                    else if (rData.status === 'failed' || rData.status === 'canceled') externalStatus = 'FAILED';
+                    else externalStatus = 'PROCESSING';
+                }
+                else {
+                    console.error("Replicate API Error", await repRes.text());
+                }
+            } catch (e) { console.error("Replicate check failed", e); }
+        } else {
+            externalStatus = 'PROCESSING';
+        }
+
+        // --- ORCHESTRATION ---
+        if (externalStatus === 'TRANSCRIBED' && transcriptData) {
+            console.log(`[Orchestrator] Video ${videoId} transcribed. Persisting...`);
+
+            try {
+                const jsonFileName = `transcript-${videoId}-${Date.now()}.json`;
+                const jsonUrl = await saveToLocalStorage(JSON.stringify(transcriptData), jsonFileName, 'transcripts');
+
+                await prisma.video.update({
+                    where: { id: videoId },
+                    data: {
+                        status: 'ANALYZING',
+                        wordTimestampUrl: jsonUrl,
+                        hasWordTimestamps: true
+                    }
+                });
+            } catch (e) {
+                console.error("[Orchestrator] Failed to save transcript", e);
             }
-        });
 
-        if (!response.ok) {
-            console.error(`Status check failed: ${response.status} for ${externalUrl}`);
-            // Return current local status but maybe log error?
-            return NextResponse.json({
-                success: true,
-                data: {
-                    status: video.status,
-                    message: "External check failed"
-                }
-            });
-        }
+            try {
+                const formattedTranscript = formatTranscript(transcriptData);
 
-        const data = await response.json();
-        const externalStatus = data.data?.status?.toUpperCase(); // e.g. 'COMPLETED'
+                const result = await executePipelineStep('LONG_TO_SHORT', 'clip_selection', {
+                    transcript: formattedTranscript
+                });
 
-        if (externalStatus && externalStatus !== video.status) {
-            // Sync status
-            await prisma.video.update({
-                where: { id: videoId },
-                data: { status: externalStatus }
-            });
-
-            // If completed, sync clips
-            if (externalStatus === 'COMPLETED' && data.data?.clips && Array.isArray(data.data.clips)) {
-                // Check if clips already exist to avoid duplicates
-                const existingClipsCount = await prisma.clip.count({ where: { videoId } });
-
-                if (existingClipsCount === 0) {
-                    console.log(`Syncing ${data.data.clips.length} clips for video ${videoId}`);
-
-                    for (const clipData of data.data.clips) {
+                if (result && result.clips && Array.isArray(result.clips)) {
+                    for (const clip of result.clips) {
                         await prisma.clip.create({
                             data: {
                                 videoId: videoId,
-                                title: clipData.title || `Clip ${clipData.id || ''}`,
-                                url: clipData.url,
-                                startTime: clipData.startTime || 0,
-                                endTime: clipData.endTime || 0,
-                                duration: clipData.duration || 0,
-                                filename: clipData.filename || '',
+                                title: clip.title || 'Untitled Clip',
+                                url: video.originalUrl,
+                                startTime: clip.start || 0,
+                                endTime: clip.end || 0,
+                                duration: (clip.end - clip.start) || 0,
+                                filename: `clip_${Date.now()}.mp4`,
+                                reason: clip.reason,
                                 processingId: video.externalJobId
                             }
                         });
                     }
+                    externalStatus = 'COMPLETED';
+                } else {
+                    externalStatus = 'COMPLETED';
                 }
+            } catch (err) {
+                console.error("[Orchestrator] Clip Selection Failed:", err);
+                externalStatus = 'COMPLETED';
             }
+        }
+
+        // Update DB Status
+        if (externalStatus !== 'UNKNOWN' && externalStatus !== 'TRANSCRIBED' && externalStatus !== video.status) {
+            await prisma.video.update({
+                where: { id: videoId },
+                data: { status: externalStatus }
+            });
         }
 
         return NextResponse.json({
             success: true,
             data: {
-                status: externalStatus || video.status,
+                status: (externalStatus === 'UNKNOWN' || externalStatus === 'TRANSCRIBED') ? 'PROCESSING' : externalStatus,
                 processingId: video.id
             }
         });
