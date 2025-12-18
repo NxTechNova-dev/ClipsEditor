@@ -52,55 +52,64 @@ export default function ClipsGenerator() {
     setIsUploading(true);
     setError(null);
     setSuccess(null);
-    setUploadProgress(10); // Initial progress
+    setUploadProgress(0);
 
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("num_clips", numClips);
-      formData.append("aspect_ratio", aspectRatio);
-      formData.append("quality_preset", qualityPreset);
-      formData.append("target_fps", targetFps);
-      formData.append("target_res", targetRes);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("num_clips", numClips);
+    formData.append("aspect_ratio", aspectRatio);
+    formData.append("quality_preset", qualityPreset);
+    formData.append("target_fps", targetFps);
+    formData.append("target_res", targetRes);
 
-      if (noiseReduction) {
-        formData.append("noise_reduction", "true");
-        formData.append("nr_method", nrMethod);
-      }
-
-      setUploadProgress(30);
-
-      const response = await fetch("/api/v1/videos/process", {
-        method: "POST",
-        body: formData,
-      });
-
-      setUploadProgress(70);
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to upload video");
-      }
-
-      setUploadProgress(100);
-      setSuccess(
-        data.message || "Video processing started successfully. Check your clips shortly."
-      );
-
-      // Reset file input if desired or leave it
-    } catch (err: any) {
-      console.error("Upload error:", err);
-      // Handle "User not found" specifically
-      if (err.message && (err.message.includes("User not found") || err.message.includes("re-authenticate"))) {
-        setError("Your session has expired or is invalid. Please sign out and sign in again.");
-      } else {
-        setError(err.message || "An error occurred during upload.");
-      }
-      setUploadProgress(0);
-    } finally {
-      setIsUploading(false);
+    if (noiseReduction) {
+      formData.append("noise_reduction", "true");
+      formData.append("nr_method", nrMethod);
     }
+
+    const xhr = new XMLHttpRequest();
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        const percentComplete = (event.loaded / event.total) * 100;
+        // Cap at 90% until processing starts
+        setUploadProgress(Math.min(Math.round(percentComplete), 95));
+      }
+    };
+
+    xhr.onload = async () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          setUploadProgress(100);
+          setSuccess(data.message || "Video processing started successfully.");
+          // Optionally start polling here if we have a job ID (data.jobId?)
+        } catch (jsonErr) {
+          setError("Invalid response from server");
+        }
+      } else {
+        try {
+          const errorData = JSON.parse(xhr.responseText);
+          // Handle "User not found" specifically
+          if (errorData.error && (errorData.error.includes("User not found") || errorData.error.includes("re-authenticate"))) {
+            setError("Your session has expired. Please login again.");
+          } else {
+            setError(errorData.error || "Upload failed");
+          }
+        } catch (e) {
+          setError(`Upload failed with status: ${xhr.status}`);
+        }
+      }
+      setIsUploading(false);
+    };
+
+    xhr.onerror = () => {
+      setError("Network error occurred during upload.");
+      setIsUploading(false);
+    };
+
+    xhr.open("POST", "/api/v1/videos/process");
+    xhr.send(formData);
   };
 
   return (
@@ -221,8 +230,12 @@ export default function ClipsGenerator() {
                   </SelectTrigger>
                   <SelectContent className="bg-[#1f1035] border-white/20 text-white">
                     <SelectItem value="original">Original</SelectItem>
-                    <SelectItem value="1080">1080p (Height)</SelectItem>
-                    <SelectItem value="720">720p (Height)</SelectItem>
+                    {(!videoMetadata || videoMetadata.height >= 1080) && (
+                      <SelectItem value="1080">1080p (Height)</SelectItem>
+                    )}
+                    {(!videoMetadata || videoMetadata.height >= 720) && (
+                      <SelectItem value="720">720p (Height)</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
