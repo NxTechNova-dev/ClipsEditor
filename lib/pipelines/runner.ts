@@ -77,7 +77,7 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                 const prediction = await replicate.predictions.create({
                     version: version,
                     input: {
-                        audio: input.audioUrl,
+                        audio_file: input.audioUrl,
                         batch_size: 64,
                         align_output: true, // Vital for word timestamps
                         debug: false
