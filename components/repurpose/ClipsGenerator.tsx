@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 
 export default function ClipsGenerator() {
   const [file, setFile] = useState<File | null>(null);
@@ -318,6 +319,7 @@ export default function ClipsGenerator() {
 
 
 
+
           {/* Messages */}
           {error && (
             <Alert variant="destructive" className="bg-red-900/20 border-red-900 text-red-200">
@@ -335,6 +337,17 @@ export default function ClipsGenerator() {
             </Alert>
           )}
 
+          {/* Progress Bar */}
+          {isUploading && (
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm text-gray-400">
+                <span>Uploading...</span>
+                <span>{uploadProgress}%</span>
+              </div>
+              <Progress value={uploadProgress} className="h-2" />
+            </div>
+          )}
+
           {/* Submit Button */}
           <Button
             type="submit"
@@ -344,7 +357,7 @@ export default function ClipsGenerator() {
             {isUploading ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Processing video... {uploadProgress}%
+                Processing video...
               </>
             ) : (
               "Generate Clips"
