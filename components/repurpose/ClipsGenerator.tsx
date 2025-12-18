@@ -27,6 +27,10 @@ export default function ClipsGenerator() {
   const [targetFps, setTargetFps] = useState("original");
   const [targetRes, setTargetRes] = useState("original");
 
+  // State for Advanced Options
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [videoMetadata, setVideoMetadata] = useState<{ width: number, height: number, duration: number } | null>(null);
+
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -36,9 +40,28 @@ export default function ClipsGenerator() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+      const selectedFile = e.target.files[0];
+      setFile(selectedFile);
       setError(null);
       setSuccess(null);
+
+      // Reset options
+      setTargetRes('original');
+      setTargetFps('original');
+
+      // Metadata Detection
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.onloadedmetadata = () => {
+        window.URL.revokeObjectURL(video.src);
+        setVideoMetadata({
+          width: video.videoWidth,
+          height: video.videoHeight,
+          duration: video.duration
+        });
+        console.log("Video Metadata:", video.videoWidth, video.videoHeight);
+      };
+      video.src = URL.createObjectURL(selectedFile);
     }
   };
 
@@ -242,38 +265,7 @@ export default function ClipsGenerator() {
             </div>
           </div>
 
-          {/* Noise Reduction */}
-          <div className="space-y-4 pt-4 border-t border-white/10">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="noise-reduction" className="text-base text-gray-200">Noise Reduction</Label>
-                <div className="text-sm text-gray-400">Reduce background noise from audio</div>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="noise-reduction"
-                  checked={noiseReduction}
-                  onCheckedChange={setNoiseReduction}
-                  disabled={isUploading}
-                />
-              </div>
-            </div>
 
-            {noiseReduction && (
-              <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200 space-y-2">
-                <Label htmlFor="nr-method" className="text-sm text-gray-300">Method</Label>
-                <Select value={nrMethod} onValueChange={setNrMethod} disabled={isUploading}>
-                  <SelectTrigger id="nr-method" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
-                    <SelectValue placeholder="Select method" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                    <SelectItem value="afftdn">Standard (Fast)</SelectItem>
-                    <SelectItem value="arnndn">High Quality (RNNoise) - Slower</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
 
           {/* Messages */}
           {error && (
