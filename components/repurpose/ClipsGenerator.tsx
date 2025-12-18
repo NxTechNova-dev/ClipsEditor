@@ -233,7 +233,7 @@ export default function ClipsGenerator() {
                   {/* Quality Priority */}
                   <div className="space-y-2">
                     <Label htmlFor="quality-preset" className="text-xs text-gray-400">Quality Priority</Label>
-                    <Select value={qualityPreset} onValueChange={setQualityPreset} disabled={isUploading}>
+                    <Select value={qualityPreset} onValueChange={setQualityPreset} disabled={isUploading || !file}>
                       <SelectTrigger id="quality-preset" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="Priority" />
                       </SelectTrigger>
@@ -248,7 +248,7 @@ export default function ClipsGenerator() {
                   {/* Target FPS */}
                   <div className="space-y-2">
                     <Label htmlFor="target-fps" className="text-xs text-gray-400">Target FPS</Label>
-                    <Select value={targetFps} onValueChange={setTargetFps} disabled={isUploading}>
+                    <Select value={targetFps} onValueChange={setTargetFps} disabled={isUploading || !file}>
                       <SelectTrigger id="target-fps" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="FPS" />
                       </SelectTrigger>
@@ -263,16 +263,16 @@ export default function ClipsGenerator() {
                   {/* Target Resolution */}
                   <div className="space-y-2">
                     <Label htmlFor="target-res" className="text-xs text-gray-400">Target Resolution</Label>
-                    <Select value={targetRes} onValueChange={setTargetRes} disabled={isUploading}>
+                    <Select value={targetRes} onValueChange={setTargetRes} disabled={isUploading || !file}>
                       <SelectTrigger id="target-res" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="Resolution" />
                       </SelectTrigger>
                       <SelectContent className="bg-[#1f1035] border-white/20 text-white">
                         <SelectItem value="original">Original</SelectItem>
-                        {(!videoMetadata || videoMetadata.height >= 1080) && (
+                        {videoMetadata && videoMetadata.height >= 1080 && (
                           <SelectItem value="1080">1080p (Height)</SelectItem>
                         )}
-                        {(!videoMetadata || videoMetadata.height >= 720) && (
+                        {videoMetadata && videoMetadata.height >= 720 && (
                           <SelectItem value="720">720p (Height)</SelectItem>
                         )}
                       </SelectContent>
