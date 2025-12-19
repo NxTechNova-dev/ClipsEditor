@@ -1,0 +1,311 @@
+
+import { prisma } from "@/lib/prisma";
+import { executePipelineStep } from "@/lib/pipelines/runner";
+import { saveToLocalStorage } from "@/lib/storage/local-upload";
+import path from "path";
+import fs from "fs";
+import { spawn } from "child_process";
+
+export interface PipelineStatusResult {
+    status: string;
+    progress?: number;
+    message?: string;
+    transcript?: any;
+    clips?: any[];
+    error?: string;
+}
+
+function formatTranscript(data: any): string {
+    let chunks = data.segments || data.word_segments || data.chunks;
+
+    if (data.segments && Array.isArray(data.segments) && data.segments[0]?.words) {
+        chunks = data.segments.flatMap((s: any) => s.words || []);
+    }
+
+    if (chunks && Array.isArray(chunks)) {
+        return chunks.map((c: any) => {
+            const start = c.timestamp?.[0] || c.start || 0;
+            const end = c.timestamp?.[1] || c.end || 0;
+            const text = c.text || c.word || '';
+            return `[${Number(start).toFixed(2)} - ${Number(end).toFixed(2)}] ${text}`;
+        }).join('\n');
+    }
+    return data.text || JSON.stringify(data);
+}
+
+export async function checkVideoStatus(videoId: string): Promise<PipelineStatusResult> {
+    try {
+        const video = await prisma.video.findUnique({
+            where: { id: videoId }
+        });
+
+        if (!video) {
+            return { status: "NOT_FOUND", error: "Video not found" };
+        }
+
+        // Return immediately if in terminal state or intermediate analyzing
+        // Note: ANALYZING is handled here to prevent re-triggering logic unless we want to poll analysis progress?
+        // Currently Analysis is internal function call, so status route just returns 'ANALYZING' 
+        // until 'COMPLETED' is set by the background worker.
+        if (['COMPLETED', 'FAILED', 'ANALYZING'].includes(video.status)) {
+            return { status: video.status };
+        }
+
+        if (!video.externalJobId) {
+            return { status: video.status, message: "Waiting for external job ID..." };
+        }
+
+        let externalStatus = 'UNKNOWN';
+        let transcriptData = null;
+        const jobId = video.externalJobId;
+
+        console.log(`[Orchestrator] Checking status for ${videoId} (External: ${jobId})...`);
+
+        if (jobId.startsWith('FAL:')) {
+            const falRequestId = jobId.replace('FAL:', '');
+            const statusUrl = `https://queue.fal.run/fal-ai/fast-whisper/requests/${falRequestId}/status`;
+
+            const provider = await prisma.aiProvider.findFirst({ where: { slug: 'fal-ai' } });
+            const falKey = provider?.apiKey || process.env.FAL_KEY;
+
+            try {
+                const sRes = await fetch(statusUrl, { headers: { 'Authorization': `Key ${falKey}` } });
+                if (sRes.ok) {
+                    const sData = await sRes.json();
+                    console.log(`[Orchestrator] Fal Status: ${sData.status}`);
+                    if (sData.status === 'COMPLETED') {
+                        externalStatus = 'TRANSCRIBED';
+                        const resUrl = `https://queue.fal.run/fal-ai/fast-whisper/requests/${falRequestId}`;
+                        const rRes = await fetch(resUrl, { headers: { 'Authorization': `Key ${falKey}` } });
+                        if (rRes.ok) transcriptData = await rRes.json();
+                    } else if (sData.status === 'IN_QUEUE' || sData.status === 'IN_PROGRESS') {
+                        externalStatus = 'TRANSCRIBED_PROCESSING';
+                    } else {
+                        externalStatus = 'FAILED';
+                    }
+                } else {
+                    console.error("[Orchestrator] Fal status check failed:", await sRes.text());
+                }
+            } catch (e) { console.error("Fal check exception", e); }
+
+        } else if (jobId.startsWith('REPLICATE:')) {
+            const repId = jobId.replace('REPLICATE:', '');
+            // Fetch token from DB or fallback
+            const provider = await prisma.aiProvider.findFirst({ where: { slug: 'replicate' } });
+            const token = provider?.apiKey || process.env.REPLICATE_API_TOKEN;
+
+            try {
+                const repRes = await fetch(`https://api.replicate.com/v1/predictions/${repId}`, {
+                    headers: { 'Authorization': `Token ${token}` }
+                });
+                if (repRes.ok) {
+                    const rData = await repRes.json();
+                    console.log(`[Orchestrator] Replicate Status: ${rData.status}`);
+                    if (rData.status === 'succeeded') {
+                        externalStatus = 'TRANSCRIBED';
+                        transcriptData = rData.output;
+                    }
+                    else if (rData.status === 'failed' || rData.status === 'canceled') externalStatus = 'FAILED';
+                    else externalStatus = 'TRANSCRIBED_PROCESSING';
+                } else {
+                    console.error("Replicate API Error", await repRes.text());
+                }
+            } catch (e) { console.error("Replicate check exception", e); }
+        } else {
+            console.warn(`[Orchestrator] Unknown Job Prefix: ${jobId}`);
+            externalStatus = 'TRANSCRIBED_PROCESSING';
+        }
+
+        // Map internal status
+        let mappedStatus = externalStatus;
+        if (externalStatus === 'TRANSCRIBED_PROCESSING') mappedStatus = 'TRANSCRIBING';
+
+        // --- ORCHESTRATION TRANSITION ---
+        if (externalStatus === 'TRANSCRIBED' && transcriptData) {
+            console.log(`[Orchestrator] Video ${videoId} transcribed. Triggering background analysis...`);
+
+            // 1. Update DB to ANALYZING
+            await prisma.video.update({
+                where: { id: videoId },
+                data: { status: 'ANALYZING' }
+            });
+
+            // 2. Trigger Background Work (Fire & Forget, or await using custom runner?)
+            // We'll execute inline here but caught, so it runs "in background" relative to HTTP request which would have finished if we called this from route.
+            // But since this is a library function, the caller decides whether to await or not.
+            // For the script we want to await. For route we want to fire-forget.
+            // We'll return a special flag or promise. 
+            // Actually, let's keep it async here but the ROUTE will not await the whole thing if it takes too long? 
+            // No, the route logic was IIFE. We should expose the "Advance" logic as a separate function.
+
+            // Re-design: checkVideoStatus returns "READY_TO_ADVANCE" and data.
+            // Caller calls `advancePipeline(videoId, transcriptData)`.
+
+            return {
+                status: 'ANALYZING',
+                message: "Transcription complete. Starting analysis.",
+                transcript: transcriptData
+            };
+        }
+
+        // If status changed in DB (e.g. FAILED)
+        if (mappedStatus !== 'UNKNOWN' && mappedStatus !== 'TRANSCRIBED' && mappedStatus !== video.status) {
+            await prisma.video.update({
+                where: { id: videoId },
+                data: { status: mappedStatus }
+            });
+            return { status: mappedStatus };
+        }
+
+        // Fallback
+        return {
+            status: (mappedStatus === 'UNKNOWN' || mappedStatus === 'TRANSCRIBED') ? 'TRANSCRIBING' : mappedStatus
+        };
+
+    } catch (error: any) {
+        console.error("Orchestrator Error:", error);
+        return { status: "ERROR", error: error.message };
+    }
+}
+
+export async function advancePipeline(videoId: string, transcriptData: any) {
+    try {
+        const video = await prisma.video.findUnique({ where: { id: videoId } });
+        if (!video) return;
+
+        console.log(`[Orchestrator] Advancing pipeline for ${videoId}...`);
+
+        // Persist Transcript
+        const jsonFileName = `transcript-${videoId}-${Date.now()}.json`;
+        const jsonUrl = await saveToLocalStorage(JSON.stringify(transcriptData), jsonFileName, 'transcripts');
+
+        await prisma.video.update({
+            where: { id: videoId },
+            data: {
+                wordTimestampUrl: jsonUrl,
+                hasWordTimestamps: true
+            }
+        });
+
+        // 3. Intelligence (LLM) - Get Viral Segments
+        console.log(`[Orchestrator] Running LLM Analysis...`);
+        const formattedTranscript = formatTranscript(transcriptData);
+        const result = await executePipelineStep('LONG_TO_SHORT', 'clip_selection', {
+            transcript: formattedTranscript
+        });
+
+        if (result && result.clips && Array.isArray(result.clips) && result.clips.length > 0) {
+            console.log(`[Orchestrator] Found ${result.clips.length} viral clips. Starting local processing...`);
+
+            // 4. Local Processing (The Muscle)
+            const clipsInput = { clips: result.clips.map((c: any, i: number) => ({ ...c, id: i })) };
+            const tempJsonPath = path.join(process.cwd(), 'public/uploads', `${videoId}_clips.json`);
+            const outputDir = path.join(process.cwd(), 'public/outputs', videoId);
+
+            // Ensure output dir exists
+            if (!fs.existsSync(outputDir)) {
+                fs.mkdirSync(outputDir, { recursive: true });
+            }
+
+            // Write Input JSON for Python
+            fs.writeFileSync(tempJsonPath, JSON.stringify(clipsInput));
+
+            // Construct Python Command
+            const crf = video.crf || 18;
+            const preset = 'slow';
+
+            let videoAbsolutePath = path.join(process.cwd(), video.uploadPath || '');
+            if (!fs.existsSync(videoAbsolutePath)) {
+                const publicAttempt = path.join(process.cwd(), 'public', video.uploadPath || '');
+                if (fs.existsSync(publicAttempt)) videoAbsolutePath = publicAttempt;
+            }
+
+            const pythonArgs = [
+                'scripts/process_clips.py',
+                '--video', videoAbsolutePath,
+                '--clips-json', tempJsonPath,
+                '--output-dir', outputDir,
+                '--crf', crf.toString(),
+                '--preset', preset
+            ];
+
+            if (video.targetFps) pythonArgs.push('--fps', video.targetFps.toString());
+            if (video.targetHeight) pythonArgs.push('--height', video.targetHeight.toString());
+            if (video.aspectRatio && video.aspectRatio.includes(':')) {
+                pythonArgs.push('--aspect-ratio', video.aspectRatio);
+            }
+
+            console.log("[Orchestrator] Spawning Python Worker:", pythonArgs.join(' '));
+
+            const pythonProcess = spawn('python3', pythonArgs);
+
+            // Collect Output
+            const pythonDataChunks: Buffer[] = [];
+            let pythonError = '';
+
+            await new Promise<void>((resolve, reject) => {
+                pythonProcess.stdout.on('data', (data: Buffer) => {
+                    process.stdout.write(`[Python] ${data}`); // Stream to main log
+                    pythonDataChunks.push(data);
+                });
+                pythonProcess.stderr.on('data', (data: any) => {
+                    const str = data.toString();
+                    pythonError += str;
+                    console.log(`[Python Err] ${str}`);
+                });
+
+                pythonProcess.on('close', (code: number) => {
+                    if (code === 0) resolve();
+                    else reject(new Error(`Python processed failed with code ${code}: ${pythonError}`));
+                });
+            });
+
+            const pythonData = Buffer.concat(pythonDataChunks).toString();
+
+            // Parse Python Result
+            const lines = pythonData.trim().split('\n');
+            const lastLine = lines[lines.length - 1];
+            let processedClips = [];
+
+            try {
+                processedClips = JSON.parse(lastLine);
+            } catch (e) {
+                console.error("Failed to parse Python output", e);
+            }
+
+            // 5. Store Results in DB
+            for (const processed of processedClips) {
+                const meta = result.clips.find((c: any, i: number) => i === processed.id) || {};
+                const publicUrl = `/outputs/${videoId}/${processed.filename}`;
+
+                await prisma.clip.create({
+                    data: {
+                        videoId: videoId,
+                        title: meta.title || `Clip ${processed.id}`,
+                        url: publicUrl,
+                        startTime: meta.start || 0,
+                        endTime: meta.end || 0,
+                        duration: (meta.end - meta.start) || 0,
+                        filename: processed.filename,
+                        reason: meta.reason,
+                        processingId: video.externalJobId
+                    }
+                });
+            }
+
+            // Cleanup Temp JSON
+            if (fs.existsSync(tempJsonPath)) fs.unlinkSync(tempJsonPath);
+
+            // MARK COMPLETED
+            await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
+            console.log(`[Orchestrator] Video ${videoId} COMPLETED successfully.`);
+
+        } else {
+            console.warn("[Orchestrator] No clips found by LLM.");
+            await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
+        }
+    } catch (err) {
+        console.error("[Orchestrator] Background Processing Failed:", err);
+        await prisma.video.update({ where: { id: videoId }, data: { status: 'FAILED' } });
+    }
+}

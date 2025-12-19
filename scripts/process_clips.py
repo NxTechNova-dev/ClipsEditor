@@ -57,7 +57,7 @@ class VideoProcessor:
         cap.release()
         return w, h
 
-    def process(self, video_path, clips_data, target_height=None, target_fps=None, crf=18, preset='slow'):
+    def process(self, video_path, clips_data, target_height=None, target_fps=None, crf=18, preset='slow', target_ratio=(9, 16)):
         results = []
         
         # Get source dims first
@@ -93,7 +93,18 @@ class VideoProcessor:
                 subprocess.run(trim_cmd, check=True, capture_output=True)
 
                 # 2. Smart Crop & Transcode to Target
-                final_filename = f"clip_{clip_id}_916.mp4"
+                import re
+                base_name = clip.get('filename')
+                if not base_name and clip.get('title'):
+                    # Sanitize title
+                    slug = re.sub(r'[^a-zA-Z0-9]', '_', clip.get('title'))
+                    slug = re.sub(r'_+', '_', slug).lower().strip('_')
+                    # Keep suffix clean, maybe without ratio hardcoding in name
+                    base_name = f"{slug}.mp4"
+                
+                final_filename = base_name or f"clip_{clip_id}.mp4"
+                if not final_filename.endswith('.mp4'): final_filename += '.mp4'
+                
                 final_path = self.output_dir / final_filename
                 
                 # Determine final scale
@@ -103,6 +114,7 @@ class VideoProcessor:
                 success = self.auto_crop_with_yolo(
                     str(temp_path), 
                     str(final_path), 
+                    target_ratio=target_ratio,
                     target_height=target_height, 
                     target_fps=target_fps,
                     crf=crf,
@@ -284,13 +296,21 @@ if __name__ == "__main__":
     parser.add_argument("--fps", type=int, help="Target FPS (e.g. 60)")
     parser.add_argument("--height", type=int, help="Target Height (e.g. 1920)")
     parser.add_argument("--crf", type=int, default=18, help="Quality (Lower is better, 18=Visual Lossless)")
-    parser.add_argument("--preset", default="slow", help="Encoding Speed (slower=better compression)")
+    parser.add_argument("--aspect-ratio", default="9:16", help="Target Aspect Ratio (e.g. 9:16, 1:1)")
     
     args = parser.parse_args()
 
     with open(args.clips_json) as f:
         data = json.load(f)
         clips = data.get('clips', data) if isinstance(data, dict) else data
+
+    # Parse Ratio
+    try:
+        w, h = map(int, args.aspect_ratio.split(':'))
+        target_ratio = (w, h)
+    except:
+        print(f"⚠️ Invalid aspect ratio {args.aspect_ratio}, using 9:16")
+        target_ratio = (9, 16)
 
     processor = VideoProcessor(args.output_dir)
     results = processor.process(
@@ -299,7 +319,8 @@ if __name__ == "__main__":
         target_height=args.height,
         target_fps=args.fps,
         crf=args.crf,
-        preset=args.preset
+        preset=args.preset,
+        target_ratio=target_ratio
     )
     
     print(json.dumps(results))

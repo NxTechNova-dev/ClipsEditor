@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -18,6 +19,7 @@ import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video } from 
 import { Progress } from "@/components/ui/progress";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import VideoStatusCard from "./VideoStatusCard";
+import { TemplatesList } from "./TemplatesList";
 
 interface MediaItem {
   id: string;
@@ -28,6 +30,7 @@ interface MediaItem {
 }
 
 export default function ClipsGenerator() {
+  const searchParams = useSearchParams();
   const [file, setFile] = useState<File | null>(null);
   const [numClips, setNumClips] = useState("3");
   const [aspectRatio, setAspectRatio] = useState("9:16");
@@ -36,6 +39,8 @@ export default function ClipsGenerator() {
   const [qualityPreset, setQualityPreset] = useState("quality");
   const [targetFps, setTargetFps] = useState("original");
   const [targetRes, setTargetRes] = useState("original");
+  const [autoCaption, setAutoCaption] = useState(false);
+  const [templateId, setTemplateId] = useState("hormozi");
 
   // State for Advanced Options
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -100,6 +105,28 @@ export default function ClipsGenerator() {
     }
   };
 
+  useEffect(() => {
+    const videoId = searchParams.get("videoId");
+    if (videoId) {
+      // Simulate quick fetch or use existing API
+      fetch(`/api/videos/${videoId}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data && (data.video || data.id)) {
+            const v = data.video || data;
+            handleMediaSelect({
+              id: v.id,
+              title: v.title,
+              duration: v.duration,
+              width: v.width || (v.resolution?.split('x')[0] ? parseInt(v.resolution.split('x')[0]) : undefined),
+              height: v.height || (v.resolution?.split('x')[1] ? parseInt(v.resolution.split('x')[1]) : undefined)
+            });
+          }
+        })
+        .catch(err => console.error("Failed to auto-select video", err));
+    }
+  }, [searchParams]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file && !selectedMedia) {
@@ -134,6 +161,9 @@ export default function ClipsGenerator() {
     formData.append("quality_preset", qualityPreset);
     formData.append("target_fps", targetFps);
     formData.append("target_res", targetRes);
+
+    formData.append("auto_caption", autoCaption.toString());
+    formData.append("template_id", templateId);
 
     if (noiseReduction) {
       formData.append("noise_reduction", "true");
@@ -312,6 +342,30 @@ export default function ClipsGenerator() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            {/* Auto Captioning */}
+            <div className="space-y-4 pt-4 border-t border-white/10">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="auto-caption" className="text-base text-gray-200">Auto Captions</Label>
+                  <div className="text-sm text-gray-400">Automatically generate subtitles with style</div>
+                </div>
+                <Switch
+                  id="auto-caption"
+                  checked={autoCaption}
+                  onCheckedChange={setAutoCaption}
+                  disabled={isFileUploading}
+                />
+              </div>
+              {autoCaption && (
+                <div className="animate-in fade-in pt-2">
+                  <TemplatesList
+                    selectedId={templateId}
+                    onSelect={setTemplateId}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Advanced Options Toggle */}

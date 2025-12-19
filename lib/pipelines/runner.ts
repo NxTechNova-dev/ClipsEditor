@@ -93,10 +93,61 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                 };
             }
 
-            // Standard Replicate (Fallback / Legacy)
-            console.log("[Replicate] Starting Standard job...");
-            // ... existing logic could go here if needed, or assume STT
-            // For now, assuming WhisperX is the primary use case for Replicate in this pipeline
+            // Standard Replicate (Fallback for LLM/Other)
+            console.log("[Replicate] Starting Standard job...", modelId);
+
+            const prompt = input.transcript || input.text || "";
+            // Construct System Prompt for Clip Selection if applicable
+            let systemPrompt = "";
+            if (stepId === 'clip_selection') {
+                systemPrompt = `You are an expert video editor. Extract viral clips (15-60s) from the transcript.
+CRITICAL: Ensure clips start and end at complete sentence boundaries.
+Schema (JSON Array): [{"start": float, "end": float, "title": string, "filename": string, "reason": string, "virality_score": int}]`;
+            }
+
+            try {
+                // If modelID does not look like owner/name:version, this might fail, but let's try generic run
+                // Note: Replicate 'run' usually expects "owner/model" or "owner/model:version"
+                // If the user selected "ChatGPT 5.2" in UI, we hope key maps to a real model ID in backend config.
+                // Assuming modelId is valid Replicate identifier.
+
+                // Map inputs dynamically
+                const predictionInput: any = {
+                    prompt: prompt,
+                    system_prompt: systemPrompt
+                };
+
+                // Common params
+                if (input.max_tokens) predictionInput.max_length = input.max_tokens;
+
+                // Run and Wait (Blocking for LLM flow)
+                console.log(`[Replicate] Running ${modelId} with input length ${prompt.length}...`);
+                const output = await replicate.run(modelId as any, { input: predictionInput });
+
+                // Output is usually array of strings or simple string
+                const textOutput = Array.isArray(output) ? output.join('') : String(output);
+                console.log("[Replicate] Output received length:", textOutput.length);
+
+                if (stepId === 'clip_selection') {
+                    try {
+                        // Extract JSON
+                        const jsonMatch = textOutput.match(/\[[\s\S]*\]/);
+                        const jsonStr = jsonMatch ? jsonMatch[0] : textOutput;
+                        const clips = JSON.parse(jsonStr);
+                        return { cls: "ClipSelection", clips: clips, raw: output };
+                    } catch (e) {
+                        console.error("Failed to parse Replicate LLM JSON", e);
+                        // Fallback: return raw text?
+                        return { error: "Failed to parse clips", raw: textOutput };
+                    }
+                }
+
+                return { output: textOutput };
+
+            } catch (e: any) {
+                console.error("Replicate Generic Run Failed", e);
+                throw new Error(`Replicate Error: ${e.message}`);
+            }
         }
 
         if (providerSlug.includes('openrouter') || providerIdUpper === 'OPENROUTER') {

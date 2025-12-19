@@ -47,4 +47,9 @@ trigger deploy
 ffmpeg
 
 # Railway nixpacks cache
+# Railway nixpacks cache
 .nixpacks/
+
+# User uploads and outputs
+public/uploads/
+public/outputs/

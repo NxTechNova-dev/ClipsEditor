@@ -392,8 +392,9 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
 
                 {/* Status Overlay */}
                 <div className="absolute top-2 right-2 pointer-events-none">
-                    <Badge variant={isFailed ? 'destructive' : video.status === 'completed' ? 'default' : 'secondary'}>
-                        {video.status}
+                    <Badge variant={isFailed ? 'destructive' : (video.status === 'completed' || video.status === 'COMPLETED') ? 'default' : 'secondary'}
+                        className={(video.status === 'completed' || video.status === 'COMPLETED') ? "bg-green-500 hover:bg-green-600 border-0 text-white" : "bg-black/60 backdrop-blur-md"}>
+                        {(video.status === 'completed' || video.status === 'COMPLETED') ? "Processed" : video.status}
                     </Badge>
                 </div>
                 {/* Duration Overlay */}
@@ -431,23 +432,21 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                 </Button>
                 <div className="flex gap-2">
                     {isFailed ? (
-                        <Button variant="destructive" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Retry", description: "Retrying upload (Demo)" })}>
+                        <Button variant="destructive" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Retry", description: "Retrying upload" })}>
                             Retry
                         </Button>
                     ) : (
                         <>
-                            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => window.location.href = `/dashboard/enhance/music?videoId=${video.id}`}>
-                                Add Music
-                            </Button>
-                            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Upscale", description: "Upscaling job started" })}>
-                                Upscale
-                            </Button>
-                            <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Reduce Noise", description: "Noise reduction job started" })}>
-                                Reduce Noise
-                            </Button>
-                            <Button variant="secondary" size="sm" className="h-8 text-xs bg-purple-600 hover:bg-purple-700 text-white border-0" onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`}>
-                                Clip
-                            </Button>
+                            {/* Contextual Actions */}
+                            {(video.status === 'COMPLETED' || video.status === 'completed') ? (
+                                <Button variant="default" size="sm" className="h-8 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}&view=results`}>
+                                    View Clips
+                                </Button>
+                            ) : (
+                                <Button variant="secondary" size="sm" className="h-8 text-xs bg-purple-600 hover:bg-purple-700 text-white border-0" onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`}>
+                                    Generate Clips
+                                </Button>
+                            )}
                         </>
                     )}
                 </div>

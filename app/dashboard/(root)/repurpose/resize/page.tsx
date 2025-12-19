@@ -1,10 +1,8 @@
-"use client";
-
 import { useSession } from "next-auth/react";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { redirect } from "next/navigation";
 import HomeHeader from "@/components/HomeHeader";
-import { Crop, Upload, Loader2, CheckCircle, FileVideo, Layout } from "lucide-react";
+import { Crop, Upload, Loader2, CheckCircle, FileVideo, Layout, Download, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MediaSelector } from "@/components/media/MediaSelector";
@@ -18,6 +16,11 @@ export default function ResizePage() {
     const [isProcessing, setIsProcessing] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
     const [targetRatio, setTargetRatio] = useState("9:16");
+    const [resultClip, setResultClip] = useState<any>(null);
+
+    // Polling State
+    const [jobId, setJobId] = useState<string | null>(null);
+    const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
     // Safety check
     if (session === null) return null;
@@ -26,30 +29,93 @@ export default function ResizePage() {
         setSelectedVideo(video);
         setIsSelectorOpen(false);
         setIsComplete(false);
+        setResultClip(null);
+        setJobId(null);
     };
 
     const handleGenerate = async () => {
         if (!selectedVideo) return;
 
         setIsProcessing(true);
-        // Simulator API call
+        setIsComplete(false);
+        setResultClip(null);
+
+        const formData = new FormData();
+        formData.append("source_video_id", selectedVideo.id);
+        formData.append("aspect_ratio", targetRatio);
+        formData.append("num_clips", "1"); // Just one optimized crop
+        formData.append("auto_caption", "false");
+
+        // Pass duration for estimate
+        formData.append("duration", selectedVideo.duration?.toString() || "60");
+
         try {
-            await new Promise(resolve => setTimeout(resolve, 3000));
-            setIsComplete(true);
-            toast({
-                title: "Video Resized",
-                description: `Successfully resized to ${targetRatio}`,
+            const res = await fetch("/api/v1/videos/process", {
+                method: "POST",
+                body: formData
             });
+
+            if (res.ok) {
+                const data = await res.json();
+                if (data.data?.processingId) {
+                    setJobId(data.data.processingId);
+                    toast({ title: "Started", description: "Resizing video..." });
+                } else {
+                    throw new Error("No Job ID returned");
+                }
+            } else {
+                throw new Error("Failed to start processing");
+            }
         } catch (e) {
             toast({
                 title: "Error",
                 description: "Failed to resize video.",
                 variant: "destructive"
             });
-        } finally {
             setIsProcessing(false);
         }
     };
+
+    // Polling Logic
+    useEffect(() => {
+        if (!isProcessing || !jobId) return;
+
+        const poll = async () => {
+            try {
+                // Polling the NEW video ID (jobId) status
+                const res = await fetch(`/api/v1/videos/${jobId}/status`);
+                if (res.ok) {
+                    const data = await res.json();
+
+                    if (data.status === 'COMPLETED') {
+                        setIsProcessing(false);
+                        setIsComplete(true);
+
+                        // Get the generated clips
+                        if (data.clips && data.clips.length > 0) {
+                            setResultClip(data.clips[0]); // Show first/best clip
+                            toast({ title: "Success", description: "Video resized successfully!" });
+                        } else {
+                            // Fallback if no clips (shouldn't happen on success)
+                            toast({ variant: "destructive", title: "Warning", description: "Process finished but no output found." });
+                        }
+                    } else if (data.status === 'FAILED') {
+                        setIsProcessing(false);
+                        toast({ variant: "destructive", title: "Failed", description: "Resize processing failed." });
+                    }
+                }
+            } catch (e) {
+                console.error("Polling error", e);
+            }
+        };
+
+        pollingRef.current = setInterval(poll, 3000);
+
+        return () => {
+            if (pollingRef.current) clearInterval(pollingRef.current);
+        };
+    }, [isProcessing, jobId]);
+
 
     return (
         <div className="min-h-screen bg-[#0a0118] pb-10">
@@ -74,29 +140,44 @@ export default function ResizePage() {
                         <div className="space-y-4 animate-in fade-in zoom-in duration-300">
                             <Loader2 className="w-16 h-16 text-pink-500 animate-spin mx-auto" />
                             <h3 className="text-xl font-semibold text-white">Resizing Video...</h3>
-                            <p className="text-gray-400">Cropping and adjusting layout. This won't take long.</p>
+                            <p className="text-gray-400">Analyzing subjects and cropping. This may take a minute.</p>
                         </div>
                     ) : isComplete ? (
-                        <div className="space-y-6 animate-in fade-in zoom-in duration-300">
-                            <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
-                                <CheckCircle className="w-10 h-10 text-green-500" />
+                        <div className="space-y-6 animate-in fade-in zoom-in duration-300 w-full max-w-md mx-auto">
+                            <div className="flex items-center justify-center gap-2 text-green-400">
+                                <CheckCircle className="w-6 h-6" />
+                                <span className="font-semibold text-lg">Resize Complete!</span>
                             </div>
-                            <div>
-                                <h3 className="text-xl font-semibold text-white">Resize Complete!</h3>
-                                <p className="text-gray-400 mt-2">Your video is ready for social media.</p>
-                            </div>
-                            <div className="flex gap-4 justify-center">
-                                <Button variant="outline" onClick={() => setSelectedVideo(null)}>
+
+                            {/* Preview Player */}
+                            {resultClip && (
+                                <div className="rounded-xl overflow-hidden border border-white/10 bg-black aspect-auto max-h-[400px]">
+                                    <video
+                                        src={resultClip.url}
+                                        controls
+                                        className="w-full h-full object-contain"
+                                        playsInline
+                                    />
+                                </div>
+                            )}
+
+                            <div className="flex gap-4 justify-center pt-4">
+                                <Button variant="outline" onClick={() => { setIsComplete(false); setSelectedVideo(null); }}>
                                     Resize Another
                                 </Button>
-                                <Button className="bg-pink-600 hover:bg-pink-700">
-                                    Download
-                                </Button>
+                                {resultClip && (
+                                    <Button
+                                        className="bg-pink-600 hover:bg-pink-700 gap-2"
+                                        onClick={() => window.open(resultClip.url, '_blank')}
+                                    >
+                                        <Download className="w-4 h-4" />
+                                        Download
+                                    </Button>
+                                )}
                                 <Button
-                                    className="bg-purple-600 hover:bg-purple-700"
+                                    className="bg-purple-600 hover:bg-purple-700 gap-2"
                                     onClick={() => {
-                                        const url = `/dashboard/edit?videoId=${selectedVideo.id}&videoUrl=${encodeURIComponent(selectedVideo.originalUrl)}`;
-                                        window.location.href = url;
+                                        window.location.href = `/dashboard/edit?videoId=${selectedVideo.id}&clipId=${resultClip?.id || ''}`;
                                     }}
                                 >
                                     Open in Editor
@@ -142,7 +223,7 @@ export default function ResizePage() {
                                     <TabsList className="w-full grid grid-cols-3 bg-white/5">
                                         <TabsTrigger value="9:16">9:16 (TikTok)</TabsTrigger>
                                         <TabsTrigger value="1:1">1:1 (Square)</TabsTrigger>
-                                        <TabsTrigger value="16:9">16:9 (Landscape)</TabsTrigger>
+                                        <TabsTrigger value="16:9">16:9 (Wide)</TabsTrigger>
                                     </TabsList>
                                 </Tabs>
                             </div>

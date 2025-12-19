@@ -169,6 +169,7 @@ model Video {
   wordTimestampFormat String?
   wordTimestampId     String?
   wordTimestampUrl    String?
+  templateId          String? // Captions template ID
   // Quality Settings
   targetFps           Int?   // 30, 60 or null (original)
   targetHeight        Int?   // 1080, 720 or null (original)
@@ -199,6 +200,7 @@ model Clip {
   wordTimestampFormat String?
   wordTimestampId     String?
   wordTimestampUrl    String?
+  templateId          String?
   clipId              String?
   fileSize            String?
   previewText         String?

@@ -1,72 +1,82 @@
-import { NextResponse } from "next/server";
-import axios from "axios";
 
-export async function POST(req: Request) {
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
+import Replicate from "replicate";
+
+export const maxDuration = 300; // 5 mins
+
+export async function POST(req: NextRequest) {
+    const session = await auth();
+    if (!session?.user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     try {
-        const { prompt, duration } = await req.json();
+        const { prompt, duration, mood } = await req.json();
 
-        if (!process.env.REPLICATE_API_TOKEN) {
-            return NextResponse.json(
-                { error: "Configuration Error: REPLICATE_API_TOKEN is missing." },
-                { status: 503 }
-            );
+        if (!prompt) {
+            return NextResponse.json({ error: "Prompt required" }, { status: 400 });
         }
 
-        // Call Replicate API for MusicGen (Meta's model)
-        // Using model: meta/musicgen:7be0f12c... (example version) or latest
-        const response = await axios.post(
-            "https://api.replicate.com/v1/predictions",
+        // 1. Get Replicate Token
+        // Check MusicProvider specific config first
+        let apiKey = process.env.REPLICATE_API_TOKEN;
+
+        const musicProvider = await prisma.musicProvider.findUnique({
+            where: { slug: "replicate-musicgen" }
+        });
+        if (musicProvider && musicProvider.apiKey) {
+            apiKey = musicProvider.apiKey;
+        } else {
+            // Fallback to General AI Provider
+            const aiProvider = await prisma.aiProvider.findUnique({
+                where: { slug: "replicate" }
+            });
+            if (aiProvider && aiProvider.apiKey) {
+                apiKey = aiProvider.apiKey;
+            }
+        }
+
+        if (!apiKey) {
+            return NextResponse.json({ error: "AI Provider not configured (Replicate)" }, { status: 500 });
+        }
+
+        const replicate = new Replicate({ auth: apiKey });
+
+        // 2. Prepare Input
+        // Enhance prompt with mood
+        const fullPrompt = mood ? `${mood} style. ${prompt}` : prompt;
+        const durationSec = duration || 30;
+
+        // 3. Run (Blocking for simplicity, though webhooks preferred for long jobs)
+        // MusicGen Large is slow. "meta/musicgen"
+        // Version: facebook/musicgen-small or large. Using a popular version hash.
+        // "meta/musicgen:7a76a8258b23fae65c5a22debb8841d1d7e816b75c2f24218cd2bd8573787906" (stereo-large?).
+        // Or "meta/musicgen:b05b1dff1d8c6dc63d14b0cdb42135378dcb5e16b052b6875291b430cc364ad9"
+
+        const output = await replicate.run(
+            "meta/musicgen:7a76a8258b23fae65c5a22debb8841d1d7e816b75c2f24218cd2bd8573787906",
             {
-                version: "b05b1dff1d8c6dc63d14b0cdb42135378dcb87f6373b0d3d341ede46e59e2b38", // musicgen-large
                 input: {
-                    prompt: prompt,
-                    duration: Math.min(duration || 8, 30) // Cap duration for demo/cost reasons
-                },
-            },
-            {
-                headers: {
-                    Authorization: `Token ${process.env.REPLICATE_API_TOKEN}`,
-                    "Content-Type": "application/json",
-                },
+                    prompt: fullPrompt,
+                    model_version: "stereo-large",
+                    duration: Math.min(durationSec, 30) // Limit to 30s for interactivity/cost unless override
+                }
             }
         );
 
-        const prediction = response.data;
+        // Output is usually the Audio URL (or object?)
+        // Replicate MusicGen output is typically a string (URL) or array.
 
-        // In a real production app, we should start a polling loop here or return the job ID
-        // and let the client poll for the result.
-        // For this implementation, we'll simple return the prediction object so the client can poll.
-
-        return NextResponse.json(prediction);
-
-    } catch (error: any) {
-        console.error("Music Gen Error:", error.response?.data || error.message);
-        return NextResponse.json(
-            { error: "Failed to generate music.", details: error.response?.data || error.message },
-            { status: 500 }
-        );
-    }
-}
-
-export async function GET(req: Request) {
-    try {
-        const { searchParams } = new URL(req.url);
-        const id = searchParams.get("id");
-        if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
-
-        if (!process.env.REPLICATE_API_TOKEN) {
-            return NextResponse.json({ error: "Replicate Token missing" }, { status: 503 });
-        }
-
-        const response = await axios.get(`https://api.replicate.com/v1/predictions/${id}`, {
-            headers: {
-                Authorization: `Token ${process.env.REPLICATE_API_TOKEN}`,
-                "Content-Type": "application/json",
-            },
+        return NextResponse.json({
+            status: 'succeeded',
+            output: output, // URL
+            id: 'generated-' + Date.now()
         });
 
-        return NextResponse.json(response.data);
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (e: any) {
+        console.error("Music Gen Error:", e);
+        return NextResponse.json({ error: e.message || "Generation Failed" }, { status: 500 });
     }
 }

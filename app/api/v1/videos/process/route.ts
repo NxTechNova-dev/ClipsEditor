@@ -136,6 +136,9 @@ export async function POST(request: NextRequest) {
     const qualityPreset = formData.get('quality_preset') as string;
     const targetFpsStr = formData.get('target_fps') as string;
     const targetResStr = formData.get('target_res') as string;
+    const autoCaptionStr = formData.get('auto_caption') as string;
+    const autoCaption = autoCaptionStr === 'true';
+    const templateId = formData.get('template_id') as string;
 
     let crf = 18; // Default Quality
     if (qualityPreset === 'fast') crf = 28;
@@ -161,7 +164,9 @@ export async function POST(request: NextRequest) {
           creditsDeducted: totalCreditsRequired,
           crf: crf,
           targetFps: targetFps,
-          targetHeight: targetHeight
+          targetHeight: targetHeight,
+          withCaptions: autoCaption,
+          templateId: templateId
         }
       });
 
