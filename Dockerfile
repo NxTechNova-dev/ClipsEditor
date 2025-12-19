@@ -11,6 +11,8 @@ RUN apt-get update && \
     python3 \
     python3-pip \
     python3-venv \
+    libgl1 \
+    libglib2.0-0 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -25,6 +27,12 @@ RUN pip3 install --no-cache-dir \
     numpy \
     ultralytics \
     ffmpeg-python
+
+# Pre-download YOLO weights to avoid runtime download issues & permission errors
+# We set the config dir to a writable location
+ENV YOLO_CONFIG_DIR=/app/public/temp
+RUN mkdir -p /app/public/temp && \
+    python3 -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
 
 # Verify FFmpeg installation and libass support
 RUN ffmpeg -version && \
