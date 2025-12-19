@@ -285,8 +285,8 @@ export async function POST(request: NextRequest) {
           await prisma.video.update({
             where: { id: processingJob.id },
             data: {
-              status: 'PROCESSING', // Back to processing for polling
               externalJobId: statusPrefix + externalJobId
+              // Status remains TRANSCRIBING so UI shows correct step
             }
           });
         } else {

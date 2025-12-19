@@ -97,7 +97,7 @@ export async function GET(
                         const rRes = await fetch(resUrl, { headers: { 'Authorization': `Key ${falKey}` } });
                         if (rRes.ok) transcriptData = await rRes.json();
                     } else if (sData.status === 'IN_QUEUE' || sData.status === 'IN_PROGRESS') {
-                        externalStatus = 'PROCESSING';
+                        externalStatus = 'TRANSCRIBED_PROCESSING'; // Distinguish active processing
                     } else {
                         externalStatus = 'FAILED';
                     }
@@ -120,15 +120,18 @@ export async function GET(
                         transcriptData = rData.output; // WhisperX output structure
                     }
                     else if (rData.status === 'failed' || rData.status === 'canceled') externalStatus = 'FAILED';
-                    else externalStatus = 'PROCESSING';
+                    else externalStatus = 'TRANSCRIBED_PROCESSING';
                 }
                 else {
                     console.error("Replicate API Error", await repRes.text());
                 }
             } catch (e) { console.error("Replicate check failed", e); }
         } else {
-            externalStatus = 'PROCESSING';
+            externalStatus = 'TRANSCRIBED_PROCESSING';
         }
+
+        // Map TRANSCRIBED_PROCESSING back to TRANSCRIBING for DB/UI consistency
+        if (externalStatus === 'TRANSCRIBED_PROCESSING') externalStatus = 'TRANSCRIBING';
 
         // --- ORCHESTRATION (Fire & Forget) ---
         if (externalStatus === 'TRANSCRIBED' && transcriptData) {
@@ -295,7 +298,7 @@ export async function GET(
         return NextResponse.json({
             success: true,
             data: {
-                status: (externalStatus === 'UNKNOWN' || externalStatus === 'TRANSCRIBED') ? 'PROCESSING' : externalStatus,
+                status: (externalStatus === 'UNKNOWN' || externalStatus === 'TRANSCRIBED') ? 'TRANSCRIBING' : externalStatus,
                 processingId: video.id
             }
         });
