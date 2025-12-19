@@ -98,6 +98,43 @@ export async function createVideoProcessingJob(
 }
 
 /**
+ * Upload video for storage only (No AI Processing)
+ */
+export async function uploadVideoOnly(
+  file: File,
+  onProgress?: (progress: number) => void,
+  metadata?: { duration?: number; width?: number; height?: number }
+): Promise<Response> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (metadata?.duration) formData.append("duration", metadata.duration.toString());
+  if (metadata?.width) formData.append("width", metadata.width.toString());
+  if (metadata?.height) formData.append("height", metadata.height.toString());
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/v1/videos/upload');
+
+    if (onProgress) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          onProgress((event.loaded / event.total) * 100);
+        }
+      };
+    }
+
+    xhr.onload = () => {
+      resolve(new Response(xhr.response, {
+        status: xhr.status,
+        statusText: xhr.statusText
+      }));
+    };
+    xhr.onerror = () => reject(new TypeError('Network request failed'));
+    xhr.send(formData);
+  });
+}
+
+/**
  * Save video info to database after upload with new API response
  * @param file - The uploaded video file
  * @param processingId - Processing ID returned from the new API

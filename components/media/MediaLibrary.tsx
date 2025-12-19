@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
     createVideoProcessingJob,
+    uploadVideoOnly,
     getJobStatus,
     saveVideoToDatabase,
     checkApiHealth
@@ -130,22 +131,14 @@ export function MediaLibrary() {
             setUploadProgress(20);
             setStatusMessage("Uploading Video...");
 
-            // 2. Upload & Process
-            const jobResponse = await createVideoProcessingJob(
+            // 2. Upload Only (Storage)
+            const jobResponse = await uploadVideoOnly(
                 file,
-                options.numClips,
-                aspectRatio, // Use calculated Real Aspect Ratio
-                options.noiseReduction,
-                options.nrMethod,
                 (progress) => {
                     setUploadProgress(Math.round(progress));
-                    setStatusMessage("Uploading Video..."); // Avoid duplicate % text
+                    setStatusMessage("Uploading Video...");
                 },
-                duration,   // Pass real duration
-                resolutionLabel, // Pass resolution label
-                options.qualityPreset,
-                options.targetFps,
-                options.targetRes
+                { duration: metadata.duration, width: metadata.width, height: metadata.height }
             );
 
             if (!jobResponse.ok) {
@@ -163,32 +156,18 @@ export function MediaLibrary() {
                 throw new Error(errorData.error || `Upload failed (${jobResponse.status})`);
             }
 
-            const result = await jobResponse.json();
-            const processingId = result.data?.processingId;
-            const videoId = processingId;
+            const result = JSON.parse(await jobResponse.text());
 
-            if (result.warning || result.data?.status === 'UPLOADED') {
+            if (result.success) {
                 setStatusMessage("Upload Complete");
                 setUploadProgress(100);
-                toast({
-                    title: "Upload Successful",
-                    description: "Video saved to library. Processing service is currently offline.",
-                    variant: "default"
-                });
+                toast({ title: "Success", description: "Video uploaded to library." });
                 fetchVideos();
                 setIsUploading(false);
-                return;
-            }
-
-            setStatusMessage("Finalizing upload...");
-            setUploadProgress(100);
-
-            if (processingId) {
-                startStatusPolling(processingId, videoId);
             } else {
-                fetchVideos();
-                setIsUploading(false);
+                throw new Error(result.error || "Upload failed");
             }
+            return;
 
         } catch (error: any) {
             console.error("Upload error:", error);

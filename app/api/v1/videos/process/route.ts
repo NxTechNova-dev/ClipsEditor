@@ -233,22 +233,41 @@ export async function POST(request: NextRequest) {
           }
         }
 
-        // C. Transcription Srtart
+        // C. Transcription Phase
         await prisma.video.update({ where: { id: processingJob.id }, data: { status: 'TRANSCRIBING' } });
 
-        // Prepare Audio Input (Data URI if local)
+        // Prepare Audio Input (Data URI if local or localhost)
         let audioInput = audioUrl;
-        if (audioUrl && !audioUrl.startsWith('http') && !audioUrl.startsWith('data:')) {
+
+        // Check if URL is effectively local (relative path or localhost)
+        const isLocalUrl = !audioUrl.startsWith('http') || audioUrl.includes('localhost') || audioUrl.includes('127.0.0.1');
+
+        if (audioUrl && isLocalUrl && !audioUrl.startsWith('data:')) {
           try {
-            // Local file handling
+            console.log(`[Pipeline] Converting local audio ${audioUrl} to Data URI for external provider...`);
             const fs = require('fs');
-            const audioPath = path.join(process.cwd(), 'public', audioUrl);
+            // Extract relative path if it contains domain
+            const relativePath = audioUrl.replace(/^https?:\/\/[^\/]+/, '');
+            // Try public folder first
+            let audioPath = path.join(process.cwd(), 'public', relativePath);
+
+            // If not in public, maybe it's in a storage volume? (For now assume public/uploads)
+            if (!fs.existsSync(audioPath) && relativePath.startsWith('/uploads')) {
+              // Try direct if cwd is root
+              audioPath = path.join(process.cwd(), relativePath);
+            }
+
             if (fs.existsSync(audioPath)) {
               const audioData = fs.readFileSync(audioPath);
+              // Detect mime
+              const mime = audioPath.endsWith('.mp4') ? 'video/mp4' : 'audio/mpeg';
               const b64 = audioData.toString('base64');
-              audioInput = `data:audio/mp3;base64,${b64}`;
+              audioInput = `data:${mime};base64,${b64}`;
+              console.log(`[Pipeline] Data URI prepared (Length: ${audioInput.length})`);
+            } else {
+              console.warn(`[Pipeline] Could not find local file at ${audioPath}`);
             }
-          } catch (e) { console.error("Data URI conversion failed"); }
+          } catch (e) { console.error("Data URI conversion failed", e); }
         }
 
         const result = await executePipelineStep('LONG_TO_SHORT', 'transcription', { audioUrl: audioInput });
