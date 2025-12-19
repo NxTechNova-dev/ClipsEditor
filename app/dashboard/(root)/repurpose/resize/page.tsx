@@ -1,3 +1,5 @@
+"use client";
+
 import { useSession } from "next-auth/react";
 import { useState, useRef, useEffect } from "react";
 import { redirect } from "next/navigation";
