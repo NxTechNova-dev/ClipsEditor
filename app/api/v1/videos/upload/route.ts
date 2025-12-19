@@ -53,8 +53,6 @@ export async function POST(request: NextRequest) {
                 status: 'completed', // Using 'completed' so it shows as Ready in UI. 'UPLOADED' might show as "processing" if UI checks for !completed
                 // We can use 'UPLOADED' if UI handles it. But user wants 'Ready'.
                 // Let's check MediaLibrary logic. It likely checks for 'completed'.
-                width,
-                height,
                 aspectRatio: (width && height) ? (width / height > 1 ? '16:9' : '9:16') : 'Original'
             }
         });
