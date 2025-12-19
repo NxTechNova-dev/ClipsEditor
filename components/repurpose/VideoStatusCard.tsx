@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, CheckCircle2, AlertCircle, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/use-toast";
 
 interface VideoStatusCardProps {
     jobId: string;
@@ -22,6 +23,7 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
     const [statusMessage, setStatusMessage] = useState("Initializing...");
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
+    const { toast } = useToast();
 
     useEffect(() => {
         let pollInterval: NodeJS.Timeout;
@@ -68,12 +70,24 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
                     router.refresh();
                     clearInterval(pollInterval);
                 } else if (['FAILED', 'failed'].includes(currentStatus)) {
-                    setError("Processing failed");
+                    const errorMsg = data.data?.error || "Processing failed";
+                    // Only show ID if available, cleaner message
+                    setError(errorMsg);
+                    toast({
+                        variant: "destructive",
+                        title: "Processing Failed",
+                        description: errorMsg
+                    });
                     clearInterval(pollInterval);
                 }
 
                 if (attempts > maxAttempts) {
                     setError("Timeout");
+                    toast({
+                        variant: "destructive",
+                        title: "Processing Timeout",
+                        description: "The video processing took too long."
+                    });
                     clearInterval(pollInterval);
                 }
 

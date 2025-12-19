@@ -51,7 +51,8 @@ export async function checkVideoStatus(videoId: string): Promise<PipelineStatusR
         if (['COMPLETED', 'FAILED', 'ANALYZING'].includes(video.status)) {
             return {
                 status: video.status,
-                clips: video.clips
+                clips: video.clips,
+                error: video.error || undefined
             };
         }
 
@@ -313,8 +314,14 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             console.warn("[Orchestrator] No clips found by LLM.");
             await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
         }
-    } catch (err) {
+    } catch (err: any) {
         console.error("[Orchestrator] Background Processing Failed:", err);
-        await prisma.video.update({ where: { id: videoId }, data: { status: 'FAILED' } });
+        await prisma.video.update({
+            where: { id: videoId },
+            data: {
+                status: 'FAILED',
+                error: err.message || "Unknown processing error"
+            }
+        });
     }
 }

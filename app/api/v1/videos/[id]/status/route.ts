@@ -44,7 +44,8 @@ export async function GET(
                 status: result.status,
                 processingId: videoId,
                 message: result.message,
-                clips: result.clips
+                clips: result.clips,
+                error: result.error
             }
         });
 
