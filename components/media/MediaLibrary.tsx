@@ -271,11 +271,11 @@ export function MediaLibrary() {
 
             {/* Library Section */}
             <Tabs defaultValue="all" className="w-full">
-                <TabsList className="mb-4">
-                    <TabsTrigger value="all">All Media</TabsTrigger>
-                    <TabsTrigger value="9:16">Portrait (9:16)</TabsTrigger>
-                    <TabsTrigger value="16:9">Landscape (16:9)</TabsTrigger>
-                    <TabsTrigger value="1:1">Square (1:1)</TabsTrigger>
+                <TabsList className="mb-4 bg-black/40 border border-white/10 text-gray-400">
+                    <TabsTrigger value="all" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">All Media</TabsTrigger>
+                    <TabsTrigger value="9:16" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Portrait (9:16)</TabsTrigger>
+                    <TabsTrigger value="16:9" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Landscape (16:9)</TabsTrigger>
+                    <TabsTrigger value="1:1" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Square (1:1)</TabsTrigger>
                 </TabsList>
 
                 {["all", "9:16", "16:9", "1:1"].map((tab) => (
