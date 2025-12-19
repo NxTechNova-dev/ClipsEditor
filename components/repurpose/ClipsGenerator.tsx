@@ -41,14 +41,15 @@ export default function ClipsGenerator() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [videoMetadata, setVideoMetadata] = useState<{ width: number, height: number, duration: number } | null>(null);
 
-  // State for upload/processing separation
+  // State for upload
   const [isFileUploading, setIsFileUploading] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);       // For file upload (0-100)
-  const [processingProgress, setProcessingProgress] = useState(0); // For backend processing (0-100)
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [progressStatus, setProgressStatus] = useState("Waiting...");
+
+  // Queue State
+  const [activeJobs, setActiveJobs] = useState<{ id: string, title: string }[]>([]);
 
   // New State for Media Library Selection
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
@@ -108,20 +109,19 @@ export default function ClipsGenerator() {
       return;
     }
 
-    // Initialize States
+    // Initialize Upload State
     if (file) {
       setIsFileUploading(true);
       setProgressStatus("Uploading Video...");
     } else {
-      // If from library, skip upload phase
-      setIsProcessing(true);
-      setProgressStatus("Starting processing...");
+      // Library select - almost instant but we set a momentary loading state
+      setIsFileUploading(true);
+      setProgressStatus("Queueing job...");
     }
 
     setError(null);
     setSuccess(null);
     setUploadProgress(0);
-    setProcessingProgress(0);
 
     const formData = new FormData();
     if (file) {
@@ -153,9 +153,7 @@ export default function ClipsGenerator() {
     };
 
     xhr.onload = async () => {
-      // Upload done (or request sent if library)
       setIsFileUploading(false);
-      setIsProcessing(true); // Start processing phase
 
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
@@ -163,69 +161,24 @@ export default function ClipsGenerator() {
           const jobId = data.data?.processingId;
 
           if (jobId) {
-            // START POLLING
-            let attempts = 0;
-            const maxAttempts = 300; // 10 minutes approx (2s interval)
+            const jobTitle = file ? file.name : selectedMedia?.title || "Video Job";
 
-            const pollInterval = setInterval(async () => {
-              attempts++;
-              try {
-                const sRes = await fetch(`/api/v1/videos/${jobId}/status`);
-                const sData = await sRes.json();
-                if (sRes.ok) {
-                  const status = sData.data?.status;
+            // Add to Active Queue
+            setActiveJobs(prev => [{ id: jobId, title: jobTitle }, ...prev]);
 
-                  // Map Status to Realistic Progress (Processing Phase)
-                  if (status === 'QUEUED') {
-                    setProcessingProgress(5);
-                    setProgressStatus("Queued for processing...");
-                  } else if (status === 'UPLOADING' || status === 'UPLOADED') {
-                    // This is backend internal upload
-                    setProcessingProgress(10);
-                    setProgressStatus("Finalizing upload...");
-                  } else if (status === 'EXTRACTING_AUDIO') {
-                    setProcessingProgress(25);
-                    setProgressStatus("Extracting audio from video...");
-                  } else if (status === 'TRANSCRIBING') {
-                    setProcessingProgress(45);
-                    setProgressStatus("Transcribing audio (AI)...");
-                  } else if (status === 'PROCESSING') {
-                    setProcessingProgress(60);
-                    setProgressStatus("Processing transcript...");
-                  } else if (status === 'ANALYZING') {
-                    setProcessingProgress(85);
-                    setProgressStatus("AI identifying viral clips...");
-                  } else if (status === 'COMPLETED') {
-                    setProcessingProgress(100);
-                    setProgressStatus("Clips generated successfully!");
-                    setSuccess("Clips generated successfully!");
-                    clearInterval(pollInterval);
-                    setIsProcessing(false);
-                    router.refresh();
-                  } else if (status === 'FAILED') {
-                    setError("Processing failed.");
-                    clearInterval(pollInterval);
-                    setIsProcessing(false);
-                  }
+            // Success Feedback
+            setSuccess("Video queued successfully! Track progress below.");
 
-                  if (attempts > maxAttempts) {
-                    setError("Processing timeout.");
-                    clearInterval(pollInterval);
-                    setIsProcessing(false);
-                  }
-                }
-              } catch (e) {
-                console.error("Poll error", e);
-              }
-            }, 2000); // 2 seconds
+            // Reset Form for next input
+            setFile(null);
+            setSelectedMedia(null);
+            // Keep options preserved for convenience
+
           } else {
-            // If we get 202 but no Job ID, something is wrong
             setError("Failed to start processing: No Job ID returned.");
-            setIsProcessing(false);
           }
         } catch (jsonErr) {
           setError("Invalid response from server");
-          setIsProcessing(false);
         }
       } else {
         try {
@@ -238,14 +191,12 @@ export default function ClipsGenerator() {
         } catch (e) {
           setError(`Upload failed with status: ${xhr.status}`);
         }
-        setIsProcessing(false);
       }
     };
 
     xhr.onerror = () => {
       setError("Network error occurred during upload.");
       setIsFileUploading(false);
-      setIsProcessing(false);
     };
 
     xhr.open("POST", "/api/v1/videos/process");
@@ -253,291 +204,284 @@ export default function ClipsGenerator() {
   };
 
   return (
-    <Card className="w-full bg-[#130720] border-white/10 text-white">
-      <CardContent className="p-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* File Upload Area */}
-          <div className="space-y-4">
-            <Label className="text-gray-200">Video Source</Label>
+    <div className="space-y-8">
+      <Card className="w-full bg-[#130720] border-white/10 text-white">
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* File Upload Area */}
+            <div className="space-y-4">
+              <Label className="text-gray-200">Video Source</Label>
 
-            {selectedMedia ? (
-              <div className="relative w-full h-32 bg-[#1f1035] border border-purple-500/50 rounded-lg flex items-center p-4 gap-4 animate-in fade-in">
-                <div className="bg-black/40 p-3 rounded-full">
-                  <FileVideo className="w-8 h-8 text-purple-400" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium truncate">{selectedMedia.title}</p>
-                  <p className="text-xs text-gray-400">Selected from Library • {selectedMedia.duration}s</p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedMedia(null)}
-                  className="text-gray-400 hover:text-white"
-                >
-                  Change
-                </Button>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-center w-full">
-                  <label
-                    htmlFor="video-upload"
-                    className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-[#130720]/50 hover:bg-[#130720] transition-colors ${file ? "border-purple-500" : "border-white/20 hover:border-white/40"
-                      }`}
+              {selectedMedia ? (
+                <div className="relative w-full h-32 bg-[#1f1035] border border-purple-500/50 rounded-lg flex items-center p-4 gap-4 animate-in fade-in">
+                  <div className="bg-black/40 p-3 rounded-full">
+                    <FileVideo className="w-8 h-8 text-purple-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white font-medium truncate">{selectedMedia.title}</p>
+                    <p className="text-xs text-gray-400">Selected from Library • {selectedMedia.duration}s</p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedMedia(null)}
+                    className="text-gray-400 hover:text-white"
                   >
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                      {file ? (
-                        <>
-                          <FileVideo className="w-12 h-12 mb-4 text-purple-500" />
-                          <p className="mb-2 text-sm text-gray-200 font-medium">{file.name}</p>
-                          <p className="text-xs text-gray-400">{(file.size / (1024 * 1024)).toFixed(2)} MB</p>
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="w-12 h-12 mb-4 text-gray-400" />
-                          <p className="mb-2 text-sm text-gray-300">
-                            <span className="font-semibold text-white">Click to upload</span> or drag and drop
-                          </p>
-                          <p className="text-xs text-gray-500">MP4, MOV up to 100MB</p>
-                        </>
-                      )}
+                    Change
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-center w-full">
+                    <label
+                      htmlFor="video-upload"
+                      className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-[#130720]/50 hover:bg-[#130720] transition-colors ${file ? "border-purple-500" : "border-white/20 hover:border-white/40"
+                        }`}
+                    >
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        {file ? (
+                          <>
+                            <FileVideo className="w-12 h-12 mb-4 text-purple-500" />
+                            <p className="mb-2 text-sm text-gray-200 font-medium">{file.name}</p>
+                            <p className="text-xs text-gray-400">{(file.size / (1024 * 1024)).toFixed(2)} MB</p>
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="w-12 h-12 mb-4 text-gray-400" />
+                            <p className="mb-2 text-sm text-gray-300">
+                              <span className="font-semibold text-white">Click to upload</span> or drag and drop
+                            </p>
+                            <p className="text-xs text-gray-500">MP4, MOV up to 100MB</p>
+                          </>
+                        )}
+                      </div>
+                      <Input
+                        id="video-upload"
+                        type="file"
+                        accept="video/*"
+                        className="hidden"
+                        onChange={handleFileChange}
+                        disabled={isFileUploading}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-center">
+                    <span className="text-xs text-gray-500 uppercase px-2">OR</span>
+                  </div>
+
+                  <MediaPicker
+                    onSelect={handleMediaSelect}
+                    trigger={
+                      <Button type="button" variant="outline" className="w-full border-white/20 bg-transparent hover:bg-white/10 text-gray-200">
+                        <Video className="w-4 h-4 mr-2" />
+                        Select from Media Library
+                      </Button>
+                    }
+                  />
+                </>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Number of Clips */}
+              <div className="space-y-2">
+                <Label htmlFor="num-clips" className="text-gray-200">Number of Clips</Label>
+                <Select value={numClips} onValueChange={setNumClips} disabled={isFileUploading}>
+                  <SelectTrigger id="num-clips" className="bg-[#130720] border-white/20 text-white hover:border-white/40">
+                    <SelectValue placeholder="Select count" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                    <SelectItem value="1">1 Clip</SelectItem>
+                    <SelectItem value="3">3 Clips (Recommended)</SelectItem>
+                    <SelectItem value="5">5 Clips</SelectItem>
+                    <SelectItem value="10">10 Clips</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Aspect Ratio */}
+              <div className="space-y-2">
+                <Label htmlFor="aspect-ratio" className="text-gray-200">Aspect Ratio</Label>
+                <Select value={aspectRatio} onValueChange={setAspectRatio} disabled={isFileUploading}>
+                  <SelectTrigger id="aspect-ratio" className="bg-[#130720] border-white/20 text-white hover:border-white/40">
+                    <SelectValue placeholder="Select ratio" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                    <SelectItem value="9:16">9:16 (TikTok/Reels/Shorts)</SelectItem>
+                    <SelectItem value="1:1">1:1 (Square)</SelectItem>
+                    <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Advanced Options Toggle */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced(!showAdvanced)}
+                className="text-sm text-purple-400 hover:text-purple-300 flex items-center gap-2 transition-colors"
+              >
+                <Settings className="w-4 h-4" />
+                {showAdvanced ? "Hide Advanced Options" : "See Advanced Options"}
+              </button>
+            </div>
+
+            {/* Advanced Section */}
+            {showAdvanced && (
+              <div className="space-y-6 pt-4 border-t border-white/10 animate-in fade-in slide-in-from-top-2">
+
+                {/* Quality Settings */}
+                <div className="space-y-4">
+                  <Label className="text-base text-gray-200">Video Quality Controls</Label>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {/* Quality Priority */}
+                    <div className="space-y-2">
+                      <Label htmlFor="quality-preset" className="text-xs text-gray-400">Quality Priority</Label>
+                      <Select value={qualityPreset} onValueChange={setQualityPreset} disabled={isFileUploading || !file}>
+                        <SelectTrigger id="quality-preset" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Priority" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="quality">High Quality (Slower)</SelectItem>
+                          <SelectItem value="balanced">Balanced</SelectItem>
+                          <SelectItem value="fast">Fast (Lower Size)</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <Input
-                      id="video-upload"
-                      type="file"
-                      accept="video/*"
-                      className="hidden"
-                      onChange={handleFileChange}
-                      disabled={isFileUploading || isProcessing}
-                    />
-                  </label>
+
+                    {/* Target FPS */}
+                    <div className="space-y-2">
+                      <Label htmlFor="target-fps" className="text-xs text-gray-400">Target FPS</Label>
+                      <Select value={targetFps} onValueChange={setTargetFps} disabled={isFileUploading || !file}>
+                        <SelectTrigger id="target-fps" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="FPS" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="original">Original</SelectItem>
+                          <SelectItem value="30">30 FPS</SelectItem>
+                          <SelectItem value="60">60 FPS</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Target Resolution */}
+                    <div className="space-y-2">
+                      <Label htmlFor="target-res" className="text-xs text-gray-400">Target Resolution</Label>
+                      <Select value={targetRes} onValueChange={setTargetRes} disabled={isFileUploading || !file}>
+                        <SelectTrigger id="target-res" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Resolution" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="original">Original</SelectItem>
+                          {videoMetadata && videoMetadata.height >= 1080 && (
+                            <SelectItem value="1080">1080p (Height)</SelectItem>
+                          )}
+                          {videoMetadata && videoMetadata.height >= 720 && (
+                            <SelectItem value="720">720p (Height)</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-center">
-                  <span className="text-xs text-gray-500 uppercase px-2">OR</span>
-                </div>
+                {/* Noise Reduction */}
+                <div className="space-y-4 pt-4 border-t border-white/10">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="noise-reduction" className="text-base text-gray-200">Noise Reduction</Label>
+                      <div className="text-sm text-gray-400">Reduce background noise from audio</div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="noise-reduction"
+                        checked={noiseReduction}
+                        onCheckedChange={setNoiseReduction}
+                        disabled={isFileUploading}
+                      />
+                    </div>
+                  </div>
 
-                <MediaPicker
-                  onSelect={handleMediaSelect}
-                  trigger={
-                    <Button type="button" variant="outline" className="w-full border-white/20 bg-transparent hover:bg-white/10 text-gray-200">
-                      <Video className="w-4 h-4 mr-2" />
-                      Select from Media Library
-                    </Button>
-                  }
-                />
-              </>
+                  {noiseReduction && (
+                    <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200 space-y-2">
+                      <Label htmlFor="nr-method" className="text-sm text-gray-300">Method</Label>
+                      <Select value={nrMethod} onValueChange={setNrMethod} disabled={isFileUploading}>
+                        <SelectTrigger id="nr-method" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Select method" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="afftdn">Standard (Fast)</SelectItem>
+                          <SelectItem value="arnndn">High Quality (RNNoise) - Slower</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Number of Clips */}
-            <div className="space-y-2">
-              <Label htmlFor="num-clips" className="text-gray-200">Number of Clips</Label>
-              <Select value={numClips} onValueChange={setNumClips} disabled={isFileUploading || isProcessing}>
-                <SelectTrigger id="num-clips" className="bg-[#130720] border-white/20 text-white hover:border-white/40">
-                  <SelectValue placeholder="Select count" />
-                </SelectTrigger>
-                <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                  <SelectItem value="1">1 Clip</SelectItem>
-                  <SelectItem value="3">3 Clips (Recommended)</SelectItem>
-                  <SelectItem value="5">5 Clips</SelectItem>
-                  <SelectItem value="10">10 Clips</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
 
-            {/* Aspect Ratio */}
-            <div className="space-y-2">
-              <Label htmlFor="aspect-ratio" className="text-gray-200">Aspect Ratio</Label>
-              <Select value={aspectRatio} onValueChange={setAspectRatio} disabled={isFileUploading || isProcessing}>
-                <SelectTrigger id="aspect-ratio" className="bg-[#130720] border-white/20 text-white hover:border-white/40">
-                  <SelectValue placeholder="Select ratio" />
-                </SelectTrigger>
-                <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                  <SelectItem value="9:16">9:16 (TikTok/Reels/Shorts)</SelectItem>
-                  <SelectItem value="1:1">1:1 (Square)</SelectItem>
-                  <SelectItem value="16:9">16:9 (Landscape)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
 
-          {/* Advanced Options Toggle */}
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="text-sm text-purple-400 hover:text-purple-300 flex items-center gap-2 transition-colors"
+
+            {/* Messages */}
+            {error && (
+              <Alert variant="destructive" className="bg-red-900/20 border-red-900 text-red-200">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            {success && (
+              <Alert className="bg-green-900/20 border-green-900 text-green-200">
+                <Check className="h-4 w-4" />
+                <AlertTitle>Success</AlertTitle>
+                <AlertDescription>{success}</AlertDescription>
+              </Alert>
+            )}
+
+            {/* Upload Progress Bar (Only for File Upload) */}
+            {isFileUploading && (
+              <div className="space-y-2 animate-in fade-in">
+                <div className="flex justify-between text-sm text-gray-400">
+                  <span>Uploading Video...</span>
+                  <span>{uploadProgress}%</span>
+                </div>
+                <Progress value={uploadProgress} className="h-2 bg-gray-800" indicatorClassName="bg-blue-500" />
+              </div>
+            )}
+
+            {/* Submit Button */}
+            <Button
+              type="submit"
+              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white h-12 text-lg font-medium shadow-lg shadow-purple-900/20"
+              disabled={isFileUploading || (!file && !selectedMedia)}
             >
-              <Settings className="w-4 h-4" />
-              {showAdvanced ? "Hide Advanced Options" : "See Advanced Options"}
-            </button>
-          </div>
+              {isFileUploading ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                "Generate Clips"
+              )}
+            </Button>
 
-          {/* Advanced Section */}
-          {showAdvanced && (
-            <div className="space-y-6 pt-4 border-t border-white/10 animate-in fade-in slide-in-from-top-2">
+          </form>
+        </CardContent>
+      </Card>
 
-              {/* Quality Settings */}
-              <div className="space-y-4">
-                <Label className="text-base text-gray-200">Video Quality Controls</Label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Quality Priority */}
-                  <div className="space-y-2">
-                    <Label htmlFor="quality-preset" className="text-xs text-gray-400">Quality Priority</Label>
-                    <Select value={qualityPreset} onValueChange={setQualityPreset} disabled={isFileUploading || isProcessing || !file}>
-                      <SelectTrigger id="quality-preset" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
-                        <SelectValue placeholder="Priority" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                        <SelectItem value="quality">High Quality (Slower)</SelectItem>
-                        <SelectItem value="balanced">Balanced</SelectItem>
-                        <SelectItem value="fast">Fast (Lower Size)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Target FPS */}
-                  <div className="space-y-2">
-                    <Label htmlFor="target-fps" className="text-xs text-gray-400">Target FPS</Label>
-                    <Select value={targetFps} onValueChange={setTargetFps} disabled={isFileUploading || isProcessing || !file}>
-                      <SelectTrigger id="target-fps" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
-                        <SelectValue placeholder="FPS" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                        <SelectItem value="original">Original</SelectItem>
-                        <SelectItem value="30">30 FPS</SelectItem>
-                        <SelectItem value="60">60 FPS</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Target Resolution */}
-                  <div className="space-y-2">
-                    <Label htmlFor="target-res" className="text-xs text-gray-400">Target Resolution</Label>
-                    <Select value={targetRes} onValueChange={setTargetRes} disabled={isFileUploading || isProcessing || !file}>
-                      <SelectTrigger id="target-res" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
-                        <SelectValue placeholder="Resolution" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                        <SelectItem value="original">Original</SelectItem>
-                        {videoMetadata && videoMetadata.height >= 1080 && (
-                          <SelectItem value="1080">1080p (Height)</SelectItem>
-                        )}
-                        {videoMetadata && videoMetadata.height >= 720 && (
-                          <SelectItem value="720">720p (Height)</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Noise Reduction */}
-              <div className="space-y-4 pt-4 border-t border-white/10">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="noise-reduction" className="text-base text-gray-200">Noise Reduction</Label>
-                    <div className="text-sm text-gray-400">Reduce background noise from audio</div>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      id="noise-reduction"
-                      checked={noiseReduction}
-                      onCheckedChange={setNoiseReduction}
-                      disabled={isFileUploading || isProcessing}
-                    />
-                  </div>
-                </div>
-
-                {noiseReduction && (
-                  <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200 space-y-2">
-                    <Label htmlFor="nr-method" className="text-sm text-gray-300">Method</Label>
-                    <Select value={nrMethod} onValueChange={setNrMethod} disabled={isFileUploading || isProcessing}>
-                      <SelectTrigger id="nr-method" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
-                        <SelectValue placeholder="Select method" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                        <SelectItem value="afftdn">Standard (Fast)</SelectItem>
-                        <SelectItem value="arnndn">High Quality (RNNoise) - Slower</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-
-
-
-          {/* Messages */}
-          {error && (
-            <Alert variant="destructive" className="bg-red-900/20 border-red-900 text-red-200">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
-          {success && (
-            <Alert className="bg-green-900/20 border-green-900 text-green-200">
-              <Check className="h-4 w-4" />
-              <AlertTitle>Success</AlertTitle>
-              <AlertDescription>{success}</AlertDescription>
-            </Alert>
-          )}
-
-          {/* Progress Bars */}
-          {isFileUploading && (
-            <div className="space-y-2 animate-in fade-in">
-              <div className="flex justify-between text-sm text-gray-400">
-                <span>Uploading Video...</span>
-                <span>{uploadProgress}%</span>
-              </div>
-              <Progress value={uploadProgress} className="h-2 bg-gray-800" indicatorClassName="bg-blue-500" />
-            </div>
-          )}
-
-          {isProcessing && (
-            <div className="space-y-2 animate-in fade-in">
-              <div className="flex justify-between text-sm text-gray-400">
-                <div className="flex items-center gap-2">
-                  <Loader2 className="w-3 h-3 animate-spin text-purple-400" />
-                  <span>{progressStatus}</span>
-                </div>
-                <span>{processingProgress}%</span>
-              </div>
-              {/* Processing bar typically distinctive from upload */}
-              <Progress value={processingProgress} className="h-2 bg-gray-800" indicatorClassName="bg-purple-600 animate-pulse" />
-            </div>
-          )}
-
-          {/* Submit Button */}
-          <Button
-            type="submit"
-            className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white h-12 text-lg font-medium shadow-lg shadow-purple-900/20"
-            disabled={isFileUploading || isProcessing || (!file && !selectedMedia)}
-          >
-            {isFileUploading ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Uploading...
-              </>
-            ) : isProcessing ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              "Generate Clips"
-            )}
-          </Button>
-
-        </form>
-      </CardContent>
-    </Card>
+      {/* ACTIVE JOBS QUEUE */}
+      {activeJobs.length > 0 && (
+        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-5">
+          <h3 className="text-lg font-semibold text-white ml-1">Active Queue</h3>
+          {activeJobs.map((job) => (
+            <VideoStatusCard key={job.id} jobId={job.id} title={job.title} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
