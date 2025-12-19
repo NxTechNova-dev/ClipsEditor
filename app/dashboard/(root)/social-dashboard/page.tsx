@@ -137,7 +137,6 @@ export default function SocialDashboardPage() {
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Legend />
                     <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
