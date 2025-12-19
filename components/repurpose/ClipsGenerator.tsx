@@ -137,9 +137,8 @@ export default function ClipsGenerator() {
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         const percentComplete = (event.loaded / event.total) * 100;
-        // Upload determines the first 20% of progress roughly, 
-        // but we show accurate upload % until it hits 100
-        setUploadProgress(Math.round(percentComplete));
+        const mappedProgress = Math.round(percentComplete * 0.2); // Map upload to first 20%
+        setUploadProgress(mappedProgress);
         setProgressStatus(`Uploading ${Math.round(percentComplete)}%...`);
       }
     };
