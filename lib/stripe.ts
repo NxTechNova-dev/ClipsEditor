@@ -141,5 +141,14 @@ export function ensureStripe(): Stripe {
 // Initialize Stripe on import (but don't fail if it's not available)
 if (typeof window === 'undefined') {
   // Only initialize during server-side execution, not during build
-  initializeStripe().catch(console.error);
+  // Check for various build environment indicators
+  const isBuild = process.env.NEXT_PHASE === 'phase-production-build' ||
+    process.env.npm_lifecycle_event === 'build' ||
+    process.env.CI === 'true' && !process.env.STRIPE_SECRET_KEY; // If CI but no key, likely a build/test run
+
+  if (!isBuild) {
+    initializeStripe().catch(console.error);
+  } else {
+    console.log('[Stripe] Checking for build environment... detected. Skipping strict initialization.');
+  }
 } 

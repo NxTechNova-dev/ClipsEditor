@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, Edit } from 'lucide-react';
 
+
 export default async function TemplatesPage() {
     const templates = await prisma.template.findMany({
         orderBy: { createdAt: 'desc' },

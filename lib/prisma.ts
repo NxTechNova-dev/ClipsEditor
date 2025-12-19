@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
+import 'dotenv/config';
 
 // Define the global variable for Prisma to prevent multiple instances in development
+// Global definition ensures we don't create multiple connections in dev
 declare global {
   var prisma: PrismaClient | undefined;
 }
