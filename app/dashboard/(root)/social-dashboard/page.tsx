@@ -1,180 +1,209 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import HomeHeader from '@/components/HomeHeader';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FaYoutube, FaTiktok, FaInstagram, FaFacebook, FaRegCalendarCheck } from 'react-icons/fa';
-import { HiOutlineStatusOnline } from 'react-icons/hi';
-import { BsBarChartFill } from 'react-icons/bs';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts';
+import { Button } from '@/components/ui/button';
+import { FaYoutube, FaTiktok, FaInstagram, FaFacebook, FaPlus, FaCheckCircle } from 'react-icons/fa';
+import { Loader2, LayoutGrid, CalendarDays, BarChart3, PlusCircle } from 'lucide-react';
 import ScheduledPostsTable from '@/components/social/ScheduledPostsTable';
+import { ROUTES } from '@/lib/constants';
+import Link from 'next/link';
 
-const platformColors = {
-  YOUTUBE: '#FF0000',
-  TIKTOK: '#000000',
-  INSTAGRAM: '#C13584',
-  FACEBOOK: '#4267B2',
-};
-
-// Simulated data for demonstration
-const activityData = [
-  { day: 'Mon', posts: 2, views: 120 },
-  { day: 'Tue', posts: 1, views: 80 },
-  { day: 'Wed', posts: 3, views: 250 },
-  { day: 'Thu', posts: 2, views: 150 },
-  { day: 'Fri', posts: 4, views: 340 },
-  { day: 'Sat', posts: 1, views: 90 },
-  { day: 'Sun', posts: 0, views: 30 },
-];
-
-const platformData = [
-  { name: 'YouTube', value: 35, color: platformColors.YOUTUBE },
-  { name: 'TikTok', value: 25, color: platformColors.TIKTOK },
-  { name: 'Instagram', value: 30, color: platformColors.INSTAGRAM },
-  { name: 'Facebook', value: 10, color: platformColors.FACEBOOK },
-];
-
-const engagementData = [
-  { month: 'Jan', likes: 120, comments: 34, shares: 12 },
-  { month: 'Feb', likes: 160, comments: 45, shares: 18 },
-  { month: 'Mar', likes: 180, comments: 52, shares: 24 },
-  { month: 'Apr', likes: 220, comments: 63, shares: 28 },
-  { month: 'May', likes: 260, comments: 58, shares: 32 },
-  { month: 'Jun', likes: 300, comments: 70, shares: 45 },
-];
-
-const summaryStats = [
-  {
-    title: 'Total Posts',
-    value: '32',
-    icon: <FaRegCalendarCheck className="h-6 w-6 text-purple-600" />,
-    description: 'Posts published across all platforms'
-  },
-  {
-    title: 'Average Engagement',
-    value: '7.4%',
-    icon: <BsBarChartFill className="h-6 w-6 text-purple-600" />,
-    description: 'Average engagement rate per post'
-  },
-  {
-    title: 'Active Accounts',
-    value: '4',
-    icon: <HiOutlineStatusOnline className="h-6 w-6 text-purple-600" />,
-    description: 'Connected social media accounts'
-  }
-];
+interface SocialAccount {
+  id: string;
+  platform: 'YOUTUBE' | 'TIKTOK' | 'INSTAGRAM' | 'FACEBOOK' | 'TWITTER';
+  accountName: string;
+}
 
 export default function SocialDashboardPage() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
+  useEffect(() => {
+    fetchAccounts();
+  }, []);
+
+  const fetchAccounts = async () => {
+    try {
+      setIsLoading(true);
+      const response = await fetch(ROUTES.API.SOCIAL.ACCOUNTS);
+      if (response.ok) {
+        const data = await response.json();
+        setAccounts(data.accounts || []);
+      }
+    } catch (error) {
+      console.error('Error fetching accounts:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleConnect = (platform: string) => {
+    const platformUpperCase = platform.toUpperCase() as keyof typeof ROUTES.API.AUTH.AUTHORIZE;
+    if (ROUTES.API.AUTH.AUTHORIZE[platformUpperCase]) {
+      window.location.href = ROUTES.API.AUTH.AUTHORIZE[platformUpperCase];
+    }
+  };
+
+  const getPlatformIcon = (platform: string) => {
+    switch (platform) {
+      case 'YOUTUBE': return <FaYoutube size={24} className="text-red-600" />;
+      case 'TIKTOK': return <FaTiktok size={24} className="text-black dark:text-white" />;
+      case 'INSTAGRAM': return <FaInstagram size={24} className="text-pink-600" />;
+      case 'FACEBOOK': return <FaFacebook size={24} className="text-blue-600" />;
+      default: return null;
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <>
+        <HomeHeader pageName="Social Dashboard" />
+        <div className="flex justify-center items-center h-[60vh]">
+          <Loader2 className="w-10 h-10 text-purple-500 animate-spin" />
+        </div>
+      </>
+    );
+  }
+
+  // Zero State: No Accounts Connected
+  if (accounts.length === 0) {
+    return (
+      <>
+        <HomeHeader pageName="Social Dashboard" />
+        <div className="p-8 max-w-6xl mx-auto">
+          <div className="text-center mb-12">
+            <div className="inline-flex items-center justify-center p-3 bg-purple-500/10 rounded-full mb-4">
+              <LayoutGrid className="w-8 h-8 text-purple-400" />
+            </div>
+            <h2 className="text-3xl font-bold text-white mb-3">Connect Your Channels</h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">
+              To start using the Social Dashboard, connect at least one social media account.
+              You'll be able to schedule posts, track performance, and manage all your content in one place.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              { id: 'YOUTUBE', name: 'YouTube', desc: 'Publish Shorts & Videos' },
+              { id: 'FACEBOOK', name: 'Facebook', desc: 'Post to Pages & Groups' },
+              { id: 'INSTAGRAM', name: 'Instagram', desc: 'Share Reels & Posts' },
+              { id: 'TIKTOK', name: 'TikTok', desc: 'Upload Trending Content' },
+            ].map((platform) => (
+              <Card key={platform.id} className="bg-[#1f1035] border-white/10 hover:border-purple-500/50 transition-all group">
+                <CardHeader className="text-center pb-4">
+                  <div className="mx-auto mb-3 bg-white/5 p-4 rounded-full group-hover:bg-white/10 transition-colors">
+                    {getPlatformIcon(platform.id)}
+                  </div>
+                  <CardTitle className="text-white">{platform.name}</CardTitle>
+                  <CardDescription>{platform.desc}</CardDescription>
+                </CardHeader>
+                <CardFooter>
+                  <Button
+                    className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+                    onClick={() => handleConnect(platform.id)}
+                  >
+                    Connect {platform.name}
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Active State: Dashboard
   return (
     <>
       <HomeHeader pageName="Social Dashboard" />
       <div className="p-6">
-        <div className="mb-6">
-          <p className="text-gray-500">
-            Track your social media posts, schedule, and performance across platforms.
-          </p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-white mb-1">Overview</h2>
+            <p className="text-gray-400">Manage your social presence across {accounts.length} connected platforms.</p>
+          </div>
+          <Link href={ROUTES.SOCIAL_ACCOUNTS}>
+            <Button variant="outline" className="border-purple-500/30 hover:bg-purple-500/10 text-purple-300">
+              <PlusCircle className="w-4 h-4 mr-2" />
+              Manage Accounts
+            </Button>
+          </Link>
         </div>
 
-        <Tabs
-          defaultValue="overview"
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="w-full"
-        >
-          <TabsList className="grid w-full grid-cols-4 md:w-max mb-8">
+        {/* Status Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card className="bg-gradient-to-br from-[#1f1035] to-[#2d1b4e] border-white/10">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-gray-300">Connected Accounts</CardTitle>
+              <LayoutGrid className="h-4 w-4 text-purple-400" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">{accounts.length}</div>
+              <div className="flex items-center gap-2 mt-2">
+                {accounts.map(acc => (
+                  <div key={acc.id} title={`${acc.platform}: ${acc.accountName}`} className="bg-white/10 p-1.5 rounded-full">
+                    {getPlatformIcon(acc.platform)}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+          {/* Placeholder Stats until backend implemented */}
+          <Card className="bg-[#1f1035] border-white/10 opacity-70">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-gray-300">Total Reach</CardTitle>
+              <BarChart3 className="h-4 w-4 text-gray-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">-</div>
+              <p className="text-xs text-gray-500">Analytics coming soon</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-[#1f1035] border-white/10 opacity-70">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-gray-300">Engagement Rate</CardTitle>
+              <BarChart3 className="h-4 w-4 text-gray-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">-</div>
+              <p className="text-xs text-gray-500">Analytics coming soon</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="w-full">
+          {/* Transparent background for TabsList to fix white box issue */}
+          <TabsList className="grid w-full grid-cols-3 lg:w-[400px] mb-8 bg-black/20 border border-white/5 p-1">
             <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="scheduled">Scheduled Posts</TabsTrigger>
-            <TabsTrigger value="published">All Videos</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="scheduled">Scheduled</TabsTrigger>
+            <TabsTrigger value="published">Published</TabsTrigger>
           </TabsList>
 
-          {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-6">
-            {/* Summary Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {summaryStats.map((stat, index) => (
-                <Card key={index}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-lg font-medium">
-                      {stat.title}
-                    </CardTitle>
-                    {stat.icon}
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold mb-1">{stat.value}</div>
-                    <p className="text-sm text-gray-500">{stat.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {/* Distribution by Platform */}
-            <Card>
+            <Card className="bg-[#1f1035] border-white/10">
               <CardHeader>
-                <CardTitle>Distribution by Platform</CardTitle>
-                <CardDescription>
-                  Percentage of your posts across different social platforms
-                </CardDescription>
+                <CardTitle className="text-lg text-white flex items-center gap-2">
+                  <CalendarDays className="w-5 h-5 text-purple-400" />
+                  Upcoming Posts
+                </CardTitle>
+                <CardDescription>Your scheduled content for the next 7 days</CardDescription>
               </CardHeader>
-              <CardContent className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={platformData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={90}
-                      paddingAngle={2}
-                      dataKey="value"
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                      labelLine={false}
-                    >
-                      {platformData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            {/* Recent Activity Chart */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
-                <CardDescription>
-                  Posts and views in the last 7 days
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={activityData}>
-                    <XAxis dataKey="day" />
-                    <YAxis yAxisId="left" orientation="left" stroke="#8884d8" />
-                    <YAxis yAxisId="right" orientation="right" stroke="#82ca9d" />
-                    <Tooltip />
-                    <Legend />
-                    <Bar yAxisId="left" dataKey="posts" name="Posts" fill="#8884d8" />
-                    <Bar yAxisId="right" dataKey="views" name="Views (x10)" fill="#82ca9d" />
-                  </BarChart>
-                </ResponsiveContainer>
+              <CardContent>
+                <ScheduledPostsTable filter="SCHEDULED" className="border-0" />
               </CardContent>
             </Card>
           </TabsContent>
 
-          {/* Scheduled Posts Tab */}
           <TabsContent value="scheduled">
-            <Card>
+            <Card className="bg-[#1f1035] border-white/10">
               <CardHeader>
-                <CardTitle>Upcoming Posts</CardTitle>
-                <CardDescription>
-                  Manage your scheduled social media posts
-                </CardDescription>
+                <CardTitle className="text-lg text-white">Scheduled Content</CardTitle>
+                <CardDescription>Manage your content queue</CardDescription>
               </CardHeader>
               <CardContent>
                 <ScheduledPostsTable filter="SCHEDULED" />
@@ -182,117 +211,19 @@ export default function SocialDashboardPage() {
             </Card>
           </TabsContent>
 
-          {/* Published Videos Tab */}
           <TabsContent value="published">
-            <Card>
+            <Card className="bg-[#1f1035] border-white/10">
               <CardHeader>
-                <CardTitle>All Videos</CardTitle>
-                <CardDescription>
-                  Manage your videos across social media platforms
-                </CardDescription>
+                <CardTitle className="text-lg text-white">Published History</CardTitle>
+                <CardDescription>View your previously published videos</CardDescription>
               </CardHeader>
               <CardContent>
-                <ScheduledPostsTable />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Analytics Tab */}
-          <TabsContent value="analytics" className="space-y-6">
-            {/* Platform Breakdown */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {[
-                { name: 'YouTube', icon: <FaYoutube size={24} className="text-red-600" />, followers: '2.3K', growth: '+5%' },
-                { name: 'TikTok', icon: <FaTiktok size={24} className="text-black" />, followers: '4.7K', growth: '+12%' },
-                { name: 'Instagram', icon: <FaInstagram size={24} className="text-pink-600" />, followers: '3.1K', growth: '+8%' },
-                { name: 'Facebook', icon: <FaFacebook size={24} className="text-blue-600" />, followers: '1.5K', growth: '+2%' },
-              ].map((platform, index) => (
-                <Card key={index}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-md font-medium">
-                      {platform.name}
-                    </CardTitle>
-                    {platform.icon}
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{platform.followers}</div>
-                    <div className="text-sm text-green-500">{platform.growth}</div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {/* Engagement Chart */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Engagement Metrics</CardTitle>
-                <CardDescription>
-                  Likes, comments and shares over time
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={engagementData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line type="monotone" dataKey="likes" stroke="#8884d8" activeDot={{ r: 8 }} />
-                    <Line type="monotone" dataKey="comments" stroke="#82ca9d" />
-                    <Line type="monotone" dataKey="shares" stroke="#ffc658" />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            {/* Performance by Platform */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Performance by Platform</CardTitle>
-                <CardDescription>
-                  Average engagement per platform
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={[
-                      { platform: 'YouTube', views: 3200, engagement: 7.2 },
-                      { platform: 'TikTok', views: 5400, engagement: 11.5 },
-                      { platform: 'Instagram', views: 2800, engagement: 9.3 },
-                      { platform: 'Facebook', views: 1200, engagement: 4.8 },
-                    ]}
-                    margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="platform" />
-                    <YAxis yAxisId="left" orientation="left" stroke="#8884d8" />
-                    <YAxis yAxisId="right" orientation="right" stroke="#82ca9d" />
-                    <Tooltip />
-                    <Legend />
-                    <Bar yAxisId="left" dataKey="views" name="Views" fill="#8884d8" />
-                    <Bar yAxisId="right" dataKey="engagement" name="Engagement %" fill="#82ca9d" />
-                  </BarChart>
-                </ResponsiveContainer>
+                <ScheduledPostsTable filter="PUBLISHED" />
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
-
-        <div className="mt-10 bg-purple-900/20 p-6 rounded-lg border border-purple-800/30">
-          <h3 className="text-lg font-semibold mb-2">Analytics Data Simulation</h3>
-          <p className="text-gray-600 mb-4">
-            The data shown in this dashboard is simulated for demonstration purposes. In a production environment, this page would:
-          </p>
-          <ul className="list-disc pl-5 space-y-2 text-gray-600">
-            <li>Fetch real analytics data from each social media platform API</li>
-            <li>Track post performance and engagement metrics over time</li>
-            <li>Provide insights and recommendations based on content performance</li>
-            <li>Allow filtering and customization of date ranges and metrics</li>
-          </ul>
-        </div>
       </div>
     </>
   );
-} 
+}
