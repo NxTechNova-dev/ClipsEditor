@@ -45,6 +45,7 @@ export default function ClipsGenerator() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [progressStatus, setProgressStatus] = useState("Uploading...");
 
   // New State for Media Library Selection
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
@@ -110,6 +111,7 @@ export default function ClipsGenerator() {
     setError(null);
     setSuccess(null);
     setUploadProgress(0);
+    setProgressStatus("Uploading...");
 
     const formData = new FormData();
     if (file) {
@@ -138,6 +140,7 @@ export default function ClipsGenerator() {
         // Upload determines the first 20% of progress roughly, 
         // but we show accurate upload % until it hits 100
         setUploadProgress(Math.round(percentComplete));
+        setProgressStatus(`Uploading ${Math.round(percentComplete)}%...`);
       }
     };
 
@@ -163,25 +166,26 @@ export default function ClipsGenerator() {
                   // Map Status to Realistic Progress & Message
                   if (status === 'QUEUED') {
                     setUploadProgress(10);
-                    setSuccess("Queued for processing...");
-                  } else if (status === 'UPLOADING') {
+                    setProgressStatus("Queued for processing...");
+                  } else if (status === 'UPLOADING' || status === 'UPLOADED') {
                     // Backend doing internal upload/move
                     setUploadProgress(20);
-                    setSuccess("Finalizing upload...");
+                    setProgressStatus("Finalizing upload...");
                   } else if (status === 'EXTRACTING_AUDIO') {
                     setUploadProgress(35);
-                    setSuccess("Extracting audio from video...");
+                    setProgressStatus("Extracting audio from video...");
                   } else if (status === 'TRANSCRIBING') {
                     setUploadProgress(50);
-                    setSuccess("Transcribing audio (AI)...");
+                    setProgressStatus("Transcribing audio (AI)...");
                   } else if (status === 'PROCESSING') {
                     setUploadProgress(65);
-                    setSuccess("Processing transcript...");
+                    setProgressStatus("Processing transcript...");
                   } else if (status === 'ANALYZING') {
                     setUploadProgress(85);
-                    setSuccess("AI identifying viral clips...");
+                    setProgressStatus("AI identifying viral clips...");
                   } else if (status === 'COMPLETED') {
                     setUploadProgress(100);
+                    setProgressStatus("Clips generated successfully!");
                     setSuccess("Clips generated successfully!");
                     clearInterval(pollInterval);
                     setIsUploading(false);
@@ -478,7 +482,7 @@ export default function ClipsGenerator() {
           {isUploading && (
             <div className="space-y-2">
               <div className="flex justify-between text-sm text-gray-400">
-                <span>Uploading...</span>
+                <span>{progressStatus}</span>
                 <span>{uploadProgress}%</span>
               </div>
               <Progress value={uploadProgress} className="h-2" />
