@@ -192,9 +192,42 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
 
         console.log(`[Orchestrator] Advancing pipeline for ${videoId}...`);
 
+        // ========== STORAGE DIAGNOSTICS ==========
+        const publicPath = path.join(process.cwd(), 'public');
+        const uploadsPath = path.join(publicPath, 'uploads');
+        const outputsPath = path.join(publicPath, 'outputs');
+        const transcriptsPath = path.join(publicPath, 'uploads', 'transcripts');
+        const plansPath = path.join(publicPath, 'uploads', 'plans');
+
+        console.log('[Storage] Checking storage paths...');
+        console.log(`  CWD: ${process.cwd()}`);
+        console.log(`  Public exists: ${fs.existsSync(publicPath)}`);
+        console.log(`  Uploads exists: ${fs.existsSync(uploadsPath)}`);
+        console.log(`  Outputs exists: ${fs.existsSync(outputsPath)}`);
+
+        // Create directories if missing
+        [transcriptsPath, plansPath, outputsPath].forEach(dir => {
+            if (!fs.existsSync(dir)) {
+                fs.mkdirSync(dir, { recursive: true });
+                console.log(`  Created: ${dir}`);
+            }
+        });
+
+        // Test write access
+        const testFile = path.join(uploadsPath, '.write-test');
+        try {
+            fs.writeFileSync(testFile, 'test');
+            fs.unlinkSync(testFile);
+            console.log('[Storage] Write test PASSED');
+        } catch (e: any) {
+            console.error('[Storage] Write test FAILED:', e.message);
+        }
+        // ========== END DIAGNOSTICS ==========
+
         // Persist Transcript
         const jsonFileName = `transcript-${videoId}-${Date.now()}.json`;
         const jsonUrl = await saveToLocalStorage(JSON.stringify(transcriptData), jsonFileName, 'transcripts');
+        console.log(`[Storage] Saved transcript: ${jsonUrl}`);
 
         await prisma.video.update({
             where: { id: videoId },
@@ -394,11 +427,27 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                             processingId: video.externalJobId
                         }
                     });
-                    console.log(`[Orchestrator] Saved clip: ${meta.title}`);
+
+                    // Verify file exists on disk
+                    const fullPath = path.join(outputDir, processed.filename);
+                    const fileExists = fs.existsSync(fullPath);
+                    const fileSize = fileExists ? fs.statSync(fullPath).size : 0;
+                    console.log(`[Orchestrator] Saved clip: ${meta.title} | File: ${fileExists ? 'EXISTS' : 'MISSING'} | Size: ${(fileSize / 1024 / 1024).toFixed(2)}MB`);
                 }
 
                 // Cleanup Temp JSON
                 if (fs.existsSync(tempJsonPath)) fs.unlinkSync(tempJsonPath);
+
+                // Final storage verification
+                console.log('[Storage] Final verification:');
+                const outputFiles = fs.readdirSync(outputDir);
+                console.log(`  Output directory: ${outputDir}`);
+                console.log(`  Files found: ${outputFiles.length}`);
+                outputFiles.forEach(f => {
+                    const fPath = path.join(outputDir, f);
+                    const size = fs.existsSync(fPath) ? fs.statSync(fPath).size : 0;
+                    console.log(`    - ${f} (${(size / 1024 / 1024).toFixed(2)}MB)`);
+                });
 
                 // MARK COMPLETED
                 await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
