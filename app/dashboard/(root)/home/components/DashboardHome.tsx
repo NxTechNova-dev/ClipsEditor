@@ -3,10 +3,8 @@
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import {
-    Lightbulb,
     User,
     Ghost,
-    Megaphone,
     Film,
     Scissors,
     Bot,
@@ -15,11 +13,9 @@ import {
     Music,
     Mic,
     Sparkles,
-    ArrowRight,
     Clock,
     Video
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";

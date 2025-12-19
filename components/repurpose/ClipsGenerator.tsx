@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -54,8 +53,6 @@ export default function ClipsGenerator() {
 
   // New State for Media Library Selection
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
-
-  const router = useRouter();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -447,7 +444,7 @@ export default function ClipsGenerator() {
             {isFileUploading && (
               <div className="space-y-2 animate-in fade-in">
                 <div className="flex justify-between text-sm text-gray-400">
-                  <span>Uploading Video...</span>
+                  <span>{progressStatus}</span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <Progress value={uploadProgress} className="h-2 bg-gray-800" indicatorClassName="bg-blue-500" />
