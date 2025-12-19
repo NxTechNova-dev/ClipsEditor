@@ -157,9 +157,9 @@ export default function DashboardHome() {
             {/* 🎬 Quick Actions */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
-                    { label: "Create Script", icon: Mic, href: "/dashboard/create/ads" },
+                    { label: "Create Script", icon: Mic, href: "/dashboard/generate/video-ad" },
                     { label: "Upload Footage", icon: Film, href: "/dashboard/media" },
-                    { label: "Generate AI Scene", icon: Ghost, href: "/dashboard/create/faceless" },
+                    { label: "Generate AI Scene", icon: Ghost, href: "/dashboard/generate/faceless" },
                     { label: "Start with Template", icon: Crop, href: "/dashboard/templates" },
                 ].map((action, idx) => (
                     <Link key={idx} href={action.href}>
@@ -221,7 +221,7 @@ export default function DashboardHome() {
                 <div className="space-y-4">
                     <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">AI Creation</h3>
                     <div className="space-y-2">
-                        <Link href="/dashboard/create/talking-head" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
+                        <Link href="/dashboard/generate/custom" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
                             <div className="flex items-center gap-3">
                                 <div className="p-2 bg-blue-500/20 rounded-lg"><User className="w-4 h-4 text-blue-400" /></div>
                                 <div>
@@ -230,7 +230,7 @@ export default function DashboardHome() {
                                 </div>
                             </div>
                         </Link>
-                        <Link href="/dashboard/create/faceless" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
+                        <Link href="/dashboard/generate/faceless" className="block p-3 rounded-lg hover:bg-white/5 transition-colors">
                             <div className="flex items-center gap-3">
                                 <div className="p-2 bg-purple-500/20 rounded-lg"><Ghost className="w-4 h-4 text-purple-400" /></div>
                                 <div>

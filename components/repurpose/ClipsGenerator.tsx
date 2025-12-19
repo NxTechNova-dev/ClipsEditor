@@ -206,9 +206,9 @@ export default function ClipsGenerator() {
                 console.error("Poll error", e);
               }
             }, 2000); // 2 seconds
-
           } else {
-            setSuccess(data.message || "Processing started.");
+            // If we get 202 but no Job ID, something is wrong
+            setError("Failed to start processing: No Job ID returned.");
             setIsUploading(false);
           }
         } catch (jsonErr) {
@@ -492,7 +492,7 @@ export default function ClipsGenerator() {
           <Button
             type="submit"
             className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white h-12 text-lg font-medium shadow-lg shadow-purple-900/20"
-            disabled={isUploading || !file}
+            disabled={isUploading || (!file && !selectedMedia)}
           >
             {isUploading ? (
               <>
