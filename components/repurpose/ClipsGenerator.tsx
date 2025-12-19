@@ -41,11 +41,14 @@ export default function ClipsGenerator() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [videoMetadata, setVideoMetadata] = useState<{ width: number, height: number, duration: number } | null>(null);
 
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  // State for upload/processing separation
+  const [isFileUploading, setIsFileUploading] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);       // For file upload (0-100)
+  const [processingProgress, setProcessingProgress] = useState(0); // For backend processing (0-100)
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [progressStatus, setProgressStatus] = useState("Uploading...");
+  const [progressStatus, setProgressStatus] = useState("Waiting...");
 
   // New State for Media Library Selection
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
@@ -94,8 +97,6 @@ export default function ClipsGenerator() {
         duration: video.duration
       });
     } else {
-      // If metadata missing, maybe we can fetch or default? 
-      // For now, null to let backend handle or user select manual props if enabled.
       setVideoMetadata(null);
     }
   };
@@ -107,11 +108,20 @@ export default function ClipsGenerator() {
       return;
     }
 
-    setIsUploading(true);
+    // Initialize States
+    if (file) {
+      setIsFileUploading(true);
+      setProgressStatus("Uploading Video...");
+    } else {
+      // If from library, skip upload phase
+      setIsProcessing(true);
+      setProgressStatus("Starting processing...");
+    }
+
     setError(null);
     setSuccess(null);
     setUploadProgress(0);
-    setProgressStatus("Uploading...");
+    setProcessingProgress(0);
 
     const formData = new FormData();
     if (file) {
@@ -135,15 +145,18 @@ export default function ClipsGenerator() {
     const xhr = new XMLHttpRequest();
 
     xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
+      if (event.lengthComputable && file) {
         const percentComplete = (event.loaded / event.total) * 100;
-        const mappedProgress = Math.round(percentComplete * 0.2); // Map upload to first 20%
-        setUploadProgress(mappedProgress);
-        setProgressStatus(`Uploading ${Math.round(percentComplete)}%...`);
+        setUploadProgress(Math.round(percentComplete)); // 0-100 pure upload
+        setProgressStatus(`Uploading Video...`);
       }
     };
 
     xhr.onload = async () => {
+      // Upload done (or request sent if library)
+      setIsFileUploading(false);
+      setIsProcessing(true); // Start processing phase
+
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const data = JSON.parse(xhr.responseText);
@@ -162,44 +175,43 @@ export default function ClipsGenerator() {
                 if (sRes.ok) {
                   const status = sData.data?.status;
 
-                  // Map Status to Realistic Progress & Message
+                  // Map Status to Realistic Progress (Processing Phase)
                   if (status === 'QUEUED') {
-                    setUploadProgress(10);
+                    setProcessingProgress(5);
                     setProgressStatus("Queued for processing...");
                   } else if (status === 'UPLOADING' || status === 'UPLOADED') {
-                    // Backend doing internal upload/move
-                    setUploadProgress(20);
+                    // This is backend internal upload
+                    setProcessingProgress(10);
                     setProgressStatus("Finalizing upload...");
                   } else if (status === 'EXTRACTING_AUDIO') {
-                    setUploadProgress(35);
+                    setProcessingProgress(25);
                     setProgressStatus("Extracting audio from video...");
                   } else if (status === 'TRANSCRIBING') {
-                    setUploadProgress(50);
+                    setProcessingProgress(45);
                     setProgressStatus("Transcribing audio (AI)...");
                   } else if (status === 'PROCESSING') {
-                    setUploadProgress(65);
+                    setProcessingProgress(60);
                     setProgressStatus("Processing transcript...");
                   } else if (status === 'ANALYZING') {
-                    setUploadProgress(85);
+                    setProcessingProgress(85);
                     setProgressStatus("AI identifying viral clips...");
                   } else if (status === 'COMPLETED') {
-                    setUploadProgress(100);
+                    setProcessingProgress(100);
                     setProgressStatus("Clips generated successfully!");
                     setSuccess("Clips generated successfully!");
                     clearInterval(pollInterval);
-                    setIsUploading(false);
+                    setIsProcessing(false);
                     router.refresh();
-                    // Redirect or show success
                   } else if (status === 'FAILED') {
                     setError("Processing failed.");
                     clearInterval(pollInterval);
-                    setIsUploading(false);
+                    setIsProcessing(false);
                   }
 
                   if (attempts > maxAttempts) {
                     setError("Processing timeout.");
                     clearInterval(pollInterval);
-                    setIsUploading(false);
+                    setIsProcessing(false);
                   }
                 }
               } catch (e) {
@@ -209,11 +221,11 @@ export default function ClipsGenerator() {
           } else {
             // If we get 202 but no Job ID, something is wrong
             setError("Failed to start processing: No Job ID returned.");
-            setIsUploading(false);
+            setIsProcessing(false);
           }
         } catch (jsonErr) {
           setError("Invalid response from server");
-          setIsUploading(false);
+          setIsProcessing(false);
         }
       } else {
         try {
@@ -226,13 +238,14 @@ export default function ClipsGenerator() {
         } catch (e) {
           setError(`Upload failed with status: ${xhr.status}`);
         }
-        setIsUploading(false);
+        setIsProcessing(false);
       }
     };
 
     xhr.onerror = () => {
       setError("Network error occurred during upload.");
-      setIsUploading(false);
+      setIsFileUploading(false);
+      setIsProcessing(false);
     };
 
     xhr.open("POST", "/api/v1/videos/process");
@@ -296,7 +309,7 @@ export default function ClipsGenerator() {
                       accept="video/*"
                       className="hidden"
                       onChange={handleFileChange}
-                      disabled={isUploading}
+                      disabled={isFileUploading || isProcessing}
                     />
                   </label>
                 </div>
@@ -322,7 +335,7 @@ export default function ClipsGenerator() {
             {/* Number of Clips */}
             <div className="space-y-2">
               <Label htmlFor="num-clips" className="text-gray-200">Number of Clips</Label>
-              <Select value={numClips} onValueChange={setNumClips} disabled={isUploading}>
+              <Select value={numClips} onValueChange={setNumClips} disabled={isFileUploading || isProcessing}>
                 <SelectTrigger id="num-clips" className="bg-[#130720] border-white/20 text-white hover:border-white/40">
                   <SelectValue placeholder="Select count" />
                 </SelectTrigger>
@@ -338,7 +351,7 @@ export default function ClipsGenerator() {
             {/* Aspect Ratio */}
             <div className="space-y-2">
               <Label htmlFor="aspect-ratio" className="text-gray-200">Aspect Ratio</Label>
-              <Select value={aspectRatio} onValueChange={setAspectRatio} disabled={isUploading}>
+              <Select value={aspectRatio} onValueChange={setAspectRatio} disabled={isFileUploading || isProcessing}>
                 <SelectTrigger id="aspect-ratio" className="bg-[#130720] border-white/20 text-white hover:border-white/40">
                   <SelectValue placeholder="Select ratio" />
                 </SelectTrigger>
@@ -374,7 +387,7 @@ export default function ClipsGenerator() {
                   {/* Quality Priority */}
                   <div className="space-y-2">
                     <Label htmlFor="quality-preset" className="text-xs text-gray-400">Quality Priority</Label>
-                    <Select value={qualityPreset} onValueChange={setQualityPreset} disabled={isUploading || !file}>
+                    <Select value={qualityPreset} onValueChange={setQualityPreset} disabled={isFileUploading || isProcessing || !file}>
                       <SelectTrigger id="quality-preset" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="Priority" />
                       </SelectTrigger>
@@ -389,7 +402,7 @@ export default function ClipsGenerator() {
                   {/* Target FPS */}
                   <div className="space-y-2">
                     <Label htmlFor="target-fps" className="text-xs text-gray-400">Target FPS</Label>
-                    <Select value={targetFps} onValueChange={setTargetFps} disabled={isUploading || !file}>
+                    <Select value={targetFps} onValueChange={setTargetFps} disabled={isFileUploading || isProcessing || !file}>
                       <SelectTrigger id="target-fps" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="FPS" />
                       </SelectTrigger>
@@ -404,7 +417,7 @@ export default function ClipsGenerator() {
                   {/* Target Resolution */}
                   <div className="space-y-2">
                     <Label htmlFor="target-res" className="text-xs text-gray-400">Target Resolution</Label>
-                    <Select value={targetRes} onValueChange={setTargetRes} disabled={isUploading || !file}>
+                    <Select value={targetRes} onValueChange={setTargetRes} disabled={isFileUploading || isProcessing || !file}>
                       <SelectTrigger id="target-res" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="Resolution" />
                       </SelectTrigger>
@@ -434,7 +447,7 @@ export default function ClipsGenerator() {
                       id="noise-reduction"
                       checked={noiseReduction}
                       onCheckedChange={setNoiseReduction}
-                      disabled={isUploading}
+                      disabled={isFileUploading || isProcessing}
                     />
                   </div>
                 </div>
@@ -442,7 +455,7 @@ export default function ClipsGenerator() {
                 {noiseReduction && (
                   <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200 space-y-2">
                     <Label htmlFor="nr-method" className="text-sm text-gray-300">Method</Label>
-                    <Select value={nrMethod} onValueChange={setNrMethod} disabled={isUploading}>
+                    <Select value={nrMethod} onValueChange={setNrMethod} disabled={isFileUploading || isProcessing}>
                       <SelectTrigger id="nr-method" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="Select method" />
                       </SelectTrigger>
@@ -477,14 +490,28 @@ export default function ClipsGenerator() {
             </Alert>
           )}
 
-          {/* Progress Bar */}
-          {isUploading && (
-            <div className="space-y-2">
+          {/* Progress Bars */}
+          {isFileUploading && (
+            <div className="space-y-2 animate-in fade-in">
               <div className="flex justify-between text-sm text-gray-400">
-                <span>{progressStatus}</span>
+                <span>Uploading Video...</span>
                 <span>{uploadProgress}%</span>
               </div>
-              <Progress value={uploadProgress} className="h-2" />
+              <Progress value={uploadProgress} className="h-2 bg-gray-800" indicatorClassName="bg-blue-500" />
+            </div>
+          )}
+
+          {isProcessing && (
+            <div className="space-y-2 animate-in fade-in">
+              <div className="flex justify-between text-sm text-gray-400">
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-3 h-3 animate-spin text-purple-400" />
+                  <span>{progressStatus}</span>
+                </div>
+                <span>{processingProgress}%</span>
+              </div>
+              {/* Processing bar typically distinctive from upload */}
+              <Progress value={processingProgress} className="h-2 bg-gray-800" indicatorClassName="bg-purple-600 animate-pulse" />
             </div>
           )}
 
@@ -492,12 +519,17 @@ export default function ClipsGenerator() {
           <Button
             type="submit"
             className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white h-12 text-lg font-medium shadow-lg shadow-purple-900/20"
-            disabled={isUploading || (!file && !selectedMedia)}
+            disabled={isFileUploading || isProcessing || (!file && !selectedMedia)}
           >
-            {isUploading ? (
+            {isFileUploading ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Processing video...
+                Uploading...
+              </>
+            ) : isProcessing ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Processing...
               </>
             ) : (
               "Generate Clips"
