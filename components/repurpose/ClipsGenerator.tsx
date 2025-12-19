@@ -18,6 +18,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { MediaPicker } from "@/components/media/MediaPicker";
+import VideoStatusCard from "./VideoStatusCard";
 
 interface MediaItem {
   id: string;
