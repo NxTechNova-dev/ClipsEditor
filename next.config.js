@@ -16,11 +16,11 @@ const nextConfig = {
       "avatars.githubusercontent.com"
     ],
   },
+  serverExternalPackages: ["bcryptjs"],
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',
     },
-    serverExternalPackages: ["bcryptjs"],
   },
   // Add rewrites to proxy API requests to avoid mixed content issues
   rewrites: async () => [

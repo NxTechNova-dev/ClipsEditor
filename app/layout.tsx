@@ -31,13 +31,16 @@ const defaultBrandingSettings = {
   defaultFont: 'Poppins'
 };
 
-import { prisma } from "@/lib/prisma";
+import { prisma, isPrismaAvailable } from "@/lib/prisma";
 
 // Add a function to fetch branding settings
 async function getBrandingSettings() {
+  // If Prisma is not available (e.g., during build), return defaults immediately
+  if (!isPrismaAvailable()) {
+    return defaultBrandingSettings;
+  }
+
   try {
-    // Attempt to fetch from database directly (server-side)
-    // This works during build because we now have a Safe/Mock Prisma client
     const settings = await prisma.brandingSettings.findFirst();
 
     if (settings) {
@@ -47,7 +50,6 @@ async function getBrandingSettings() {
     return defaultBrandingSettings;
   } catch (error) {
     console.warn("Retrying branding fetch failed, using defaults:", error);
-    // Ensure we ALWAYS return defaults on error, never throw
     return defaultBrandingSettings;
   }
 }
