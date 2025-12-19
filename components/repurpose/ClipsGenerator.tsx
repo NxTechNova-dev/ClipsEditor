@@ -135,8 +135,9 @@ export default function ClipsGenerator() {
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         const percentComplete = (event.loaded / event.total) * 100;
-        // Cap at 90% until processing starts
-        setUploadProgress(Math.min(Math.round(percentComplete), 95));
+        // Upload determines the first 20% of progress roughly, 
+        // but we show accurate upload % until it hits 100
+        setUploadProgress(Math.round(percentComplete));
       }
     };
 
@@ -144,16 +145,76 @@ export default function ClipsGenerator() {
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const data = JSON.parse(xhr.responseText);
-          setUploadProgress(100);
-          setSuccess(data.message || "Video processing started successfully.");
-          // Optionally start polling here if we have a job ID (data.jobId?)
+          const jobId = data.data?.processingId;
+
+          if (jobId) {
+            // START POLLING
+            let attempts = 0;
+            const maxAttempts = 300; // 10 minutes approx (2s interval)
+
+            const pollInterval = setInterval(async () => {
+              attempts++;
+              try {
+                const sRes = await fetch(`/api/v1/videos/${jobId}/status`);
+                const sData = await sRes.json();
+                if (sRes.ok) {
+                  const status = sData.data?.status;
+
+                  // Map Status to Realistic Progress & Message
+                  if (status === 'QUEUED') {
+                    setUploadProgress(10);
+                    setSuccess("Queued for processing...");
+                  } else if (status === 'UPLOADING') {
+                    // Backend doing internal upload/move
+                    setUploadProgress(20);
+                    setSuccess("Finalizing upload...");
+                  } else if (status === 'EXTRACTING_AUDIO') {
+                    setUploadProgress(35);
+                    setSuccess("Extracting audio from video...");
+                  } else if (status === 'TRANSCRIBING') {
+                    setUploadProgress(50);
+                    setSuccess("Transcribing audio (AI)...");
+                  } else if (status === 'PROCESSING') {
+                    setUploadProgress(65);
+                    setSuccess("Processing transcript...");
+                  } else if (status === 'ANALYZING') {
+                    setUploadProgress(85);
+                    setSuccess("AI identifying viral clips...");
+                  } else if (status === 'COMPLETED') {
+                    setUploadProgress(100);
+                    setSuccess("Clips generated successfully!");
+                    clearInterval(pollInterval);
+                    setIsUploading(false);
+                    router.refresh();
+                    // Redirect or show success
+                  } else if (status === 'FAILED') {
+                    setError("Processing failed.");
+                    clearInterval(pollInterval);
+                    setIsUploading(false);
+                  }
+
+                  if (attempts > maxAttempts) {
+                    setError("Processing timeout.");
+                    clearInterval(pollInterval);
+                    setIsUploading(false);
+                  }
+                }
+              } catch (e) {
+                console.error("Poll error", e);
+              }
+            }, 2000); // 2 seconds
+
+          } else {
+            setSuccess(data.message || "Processing started.");
+            setIsUploading(false);
+          }
         } catch (jsonErr) {
           setError("Invalid response from server");
+          setIsUploading(false);
         }
       } else {
         try {
           const errorData = JSON.parse(xhr.responseText);
-          // Handle "User not found" specifically
           if (errorData.error && (errorData.error.includes("User not found") || errorData.error.includes("re-authenticate"))) {
             setError("Your session has expired. Please login again.");
           } else {
@@ -162,8 +223,8 @@ export default function ClipsGenerator() {
         } catch (e) {
           setError(`Upload failed with status: ${xhr.status}`);
         }
+        setIsUploading(false);
       }
-      setIsUploading(false);
     };
 
     xhr.onerror = () => {
