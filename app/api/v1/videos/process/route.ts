@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
     // --- 2. Input Parsing ---
     const formData = await request.formData();
     const file = formData.get('file') as File;
+    const sourceVideoId = formData.get('source_video_id') as string;
     const numClips = parseInt(formData.get('num_clips') as string) || 3;
     const aspectRatio = formData.get('aspect_ratio') as string || '9:16';
     const webhookUrl = formData.get('webhook_url') as string;
@@ -49,11 +50,33 @@ export async function POST(request: NextRequest) {
     // Optional client overrides
     const clientDuration = formData.get('duration') ? parseFloat(formData.get('duration') as string) : null;
 
-    // Validate File
-    if (!file) return NextResponse.json({ error: 'Missing file' }, { status: 400 });
-    // Support video/audio. 
-    if (!file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
-      return NextResponse.json({ error: 'Invalid file type. Video or Audio required.' }, { status: 400 });
+    let sourceVideo = null;
+    let fileSize = 0;
+    let fileType = "";
+    let fileName = "";
+
+    // Validate Input Source
+    if (sourceVideoId) {
+      sourceVideo = await prisma.video.findUnique({
+        where: { id: sourceVideoId }
+      });
+
+      if (!sourceVideo) return NextResponse.json({ error: 'Source video not found' }, { status: 404 });
+      if (sourceVideo.userId !== userId) return NextResponse.json({ error: 'Unauthorized access to source video' }, { status: 403 });
+
+      fileSize = sourceVideo.fileSize;
+      fileName = sourceVideo.title;
+      // Assume type based on extension or generic
+      fileType = 'video/mp4';
+    } else {
+      if (!file) return NextResponse.json({ error: 'Missing file' }, { status: 400 });
+      // Support video/audio. 
+      if (!file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
+        return NextResponse.json({ error: 'Invalid file type. Video or Audio required.' }, { status: 400 });
+      }
+      fileSize = file.size;
+      fileType = file.type;
+      fileName = file.name;
     }
 
     // --- 3. Limits & Credits Check ---
@@ -75,11 +98,13 @@ export async function POST(request: NextRequest) {
       maxConcurrent = plan.maxConcurrentRequests + (userWithLimits.maxConcurrentRequests || 0);
     }
 
-    if (file.size > maxFileSize) {
+    if (fileSize > maxFileSize) {
       return NextResponse.json({ error: `File size exceeds limit (${Math.round(maxFileSize / 1024 / 1024)}MB)` }, { status: 400 });
     }
 
-    const estimatedDurationSeconds = clientDuration || Math.max(60, file.size / (1024 * 1024));
+    // Use reported duration (client or source) or estimate
+    const reportedDuration = sourceVideo ? sourceVideo.duration : clientDuration;
+    const estimatedDurationSeconds = reportedDuration || Math.max(60, fileSize / (1024 * 1024));
     const estimatedMinutes = Math.ceil(estimatedDurationSeconds / 60);
 
     if (estimatedMinutes > minutesAllowed) {
@@ -89,6 +114,8 @@ export async function POST(request: NextRequest) {
     // Calculate Credits
     const uploadCredits = estimatedMinutes * API_CREDIT_COSTS.VIDEO_UPLOAD_PER_MINUTE;
     const clipsCredits = numClips * estimatedMinutes * API_CREDIT_COSTS.CLIP_GENERATION_PER_MINUTE;
+    // If reusing video, maybe skip upload credits? For now charge full to include "processing" cost.
+    // Optimization: Could discount uploadCredits if sourceVideoId is present.
     const totalCreditsRequired = uploadCredits + clipsCredits;
 
     if (clientData && clientData.creditBalance < totalCreditsRequired) {
@@ -124,13 +151,13 @@ export async function POST(request: NextRequest) {
       const video = await tx.video.create({
         data: {
           userId,
-          title: file.name,
+          title: fileName,
           description: `API upload - ${numClips} clips requested`,
-          originalUrl: '',
-          uploadPath: '',
+          originalUrl: sourceVideo ? sourceVideo.originalUrl : '',
+          uploadPath: sourceVideo ? sourceVideo.uploadPath : '',
           duration: Math.round(estimatedDurationSeconds),
-          fileSize: file.size,
-          status: 'UPLOADING',
+          fileSize: fileSize,
+          status: sourceVideo ? 'UPLOADED' : 'UPLOADING', // Immediate UPLOADED if source exists
           aspectRatio,
           numClipsRequested: numClips,
           creditsDeducted: totalCreditsRequired,
@@ -188,38 +215,54 @@ export async function POST(request: NextRequest) {
     }
 
     // B. File Handling & Upload
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const provider = await storageService.getProvider();
+    let uploadResultVideo = { url: sourceVideo ? sourceVideo.originalUrl : '', key: sourceVideo ? sourceVideo.uploadPath : '' };
+    const buffer = (!sourceVideo && file) ? Buffer.from(await file.arrayBuffer()) : null;
     const timestamp = Date.now();
-    const cleanName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+    const cleanName = fileName.replace(/[^a-zA-Z0-9.]/g, '_');
 
-    // Upload ORIGINAL video
-    const storagePathVideo = `uploads/${userId}/${timestamp}-${cleanName}`;
-    const uploadResultVideo = await provider.upload(buffer, storagePathVideo, file.type);
+    if (!sourceVideo && file && buffer) {
+      const provider = await storageService.getProvider();
 
-    await prisma.video.update({
-      where: { id: processingJob.id },
-      data: {
-        status: 'UPLOADED',
-        originalUrl: uploadResultVideo.url,
-        uploadPath: uploadResultVideo.key
-      }
-    });
+      // Upload ORIGINAL video
+      const storagePathVideo = `uploads/${userId}/${timestamp}-${cleanName}`;
+      uploadResultVideo = await provider.upload(buffer, storagePathVideo, file.type);
+
+      await prisma.video.update({
+        where: { id: processingJob.id },
+        data: {
+          status: 'UPLOADED',
+          originalUrl: uploadResultVideo.url,
+          uploadPath: uploadResultVideo.key
+        }
+      });
+    }
 
     // C. Audio Extraction (Step 1)
     let audioUrl = uploadResultVideo.url; // Default to video url if no extraction
 
-    if (extractAudio && file.type.startsWith('video/')) {
+    if (extractAudio && fileType.startsWith('video/')) {
       try {
         console.log('[Pipeline] Extracting audio...');
-        const audioBuffer = await extractAudioFromBuffer(buffer);
-        const audioName = `audio-${timestamp}-${cleanName}.mp3`;
-        const storagePathAudio = `uploads/${userId}/audio/${audioName}`;
+        // If reusing video, we might need to download it first if we want to extract audio locally?
+        // Or we rely on the provider to have a public URL.
+        // For simplicity, if sourceVideo, we try to use its existing URL directly.
+        // TODO: If we need better audio extraction from existing remote files, we need a download step here. 
+        // For now, assume Replicate can handle the video URL directly if no local buffer.
 
-        // Upload Audio
-        const uploadResultAudio = await provider.upload(audioBuffer, storagePathAudio, 'audio/mpeg');
-        audioUrl = uploadResultAudio.url;
-        console.log('[Pipeline] Audio extracted and uploaded:', audioUrl);
+        if (buffer) {
+          const audioBuffer = await extractAudioFromBuffer(buffer);
+          const audioName = `audio-${timestamp}-${cleanName}.mp3`;
+          const storagePathAudio = `uploads/${userId}/audio/${audioName}`;
+
+          // Upload Audio
+          const provider = await storageService.getProvider();
+          const uploadResultAudio = await provider.upload(audioBuffer, storagePathAudio, 'audio/mpeg');
+          audioUrl = uploadResultAudio.url;
+          console.log('[Pipeline] Audio extracted and uploaded:', audioUrl);
+        } else {
+          console.log('[Pipeline] Using existing video URL for audio source (Source Video Reuse).');
+        }
+
       } catch (e) {
         console.error('[Pipeline] Audio extraction failed, falling back to video URL:', e);
         // Proceed with video URL

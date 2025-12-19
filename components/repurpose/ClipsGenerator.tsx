@@ -141,41 +141,78 @@ export default function ClipsGenerator() {
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* File Upload Area */}
-          <div className="space-y-2">
-            <Label htmlFor="video-upload" className="text-gray-200">Video File</Label>
-            <div className="flex items-center justify-center w-full">
-              <label
-                htmlFor="video-upload"
-                className={`flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-[#130720]/50 hover:bg-[#130720] transition-colors ${file ? "border-purple-500" : "border-white/20 hover:border-white/40"
-                  }`}
-              >
-                <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                  {file ? (
-                    <>
-                      <FileVideo className="w-12 h-12 mb-4 text-purple-500" />
-                      <p className="mb-2 text-sm text-gray-200 font-medium">{file.name}</p>
-                      <p className="text-xs text-gray-400">{(file.size / (1024 * 1024)).toFixed(2)} MB</p>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-12 h-12 mb-4 text-gray-400" />
-                      <p className="mb-2 text-sm text-gray-300">
-                        <span className="font-semibold text-white">Click to upload</span> or drag and drop
-                      </p>
-                      <p className="text-xs text-gray-500">MP4, MOV up to 100MB</p>
-                    </>
-                  )}
+          <div className="space-y-4">
+            <Label className="text-gray-200">Video Source</Label>
+
+            {selectedMedia ? (
+              <div className="relative w-full h-32 bg-[#1f1035] border border-purple-500/50 rounded-lg flex items-center p-4 gap-4 animate-in fade-in">
+                <div className="bg-black/40 p-3 rounded-full">
+                  <FileVideo className="w-8 h-8 text-purple-400" />
                 </div>
-                <Input
-                  id="video-upload"
-                  type="file"
-                  accept="video/*"
-                  className="hidden"
-                  onChange={handleFileChange}
-                  disabled={isUploading}
+                <div className="flex-1 min-w-0">
+                  <p className="text-white font-medium truncate">{selectedMedia.title}</p>
+                  <p className="text-xs text-gray-400">Selected from Library • {selectedMedia.duration}s</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedMedia(null)}
+                  className="text-gray-400 hover:text-white"
+                >
+                  Change
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-center w-full">
+                  <label
+                    htmlFor="video-upload"
+                    className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-[#130720]/50 hover:bg-[#130720] transition-colors ${file ? "border-purple-500" : "border-white/20 hover:border-white/40"
+                      }`}
+                  >
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                      {file ? (
+                        <>
+                          <FileVideo className="w-12 h-12 mb-4 text-purple-500" />
+                          <p className="mb-2 text-sm text-gray-200 font-medium">{file.name}</p>
+                          <p className="text-xs text-gray-400">{(file.size / (1024 * 1024)).toFixed(2)} MB</p>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-12 h-12 mb-4 text-gray-400" />
+                          <p className="mb-2 text-sm text-gray-300">
+                            <span className="font-semibold text-white">Click to upload</span> or drag and drop
+                          </p>
+                          <p className="text-xs text-gray-500">MP4, MOV up to 100MB</p>
+                        </>
+                      )}
+                    </div>
+                    <Input
+                      id="video-upload"
+                      type="file"
+                      accept="video/*"
+                      className="hidden"
+                      onChange={handleFileChange}
+                      disabled={isUploading}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-center">
+                  <span className="text-xs text-gray-500 uppercase px-2">OR</span>
+                </div>
+
+                <MediaPicker
+                  onSelect={handleMediaSelect}
+                  trigger={
+                    <Button type="button" variant="outline" className="w-full border-white/20 bg-transparent hover:bg-white/10 text-gray-200">
+                      <Video className="w-4 h-4 mr-2" />
+                      Select from Media Library
+                    </Button>
+                  }
                 />
-              </label>
-            </div>
+              </>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
