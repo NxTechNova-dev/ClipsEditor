@@ -128,7 +128,7 @@ export function MediaLibrary() {
             else resolutionLabel = `${minDim}p`;
 
             setUploadProgress(20);
-            setStatusMessage("Uploading...");
+            setStatusMessage("Uploading Video...");
 
             // 2. Upload & Process
             const jobResponse = await createVideoProcessingJob(
@@ -139,7 +139,7 @@ export function MediaLibrary() {
                 options.nrMethod,
                 (progress) => {
                     setUploadProgress(Math.round(progress));
-                    setStatusMessage("Uploading..."); // Avoid duplicate % text
+                    setStatusMessage("Uploading Video..."); // Avoid duplicate % text
                 },
                 duration,   // Pass real duration
                 resolutionLabel, // Pass resolution label
@@ -180,7 +180,7 @@ export function MediaLibrary() {
                 return;
             }
 
-            setStatusMessage("Processing...");
+            setStatusMessage("Finalizing upload...");
             setUploadProgress(100);
 
             if (processingId) {
@@ -276,7 +276,10 @@ export function MediaLibrary() {
                     {isUploading ? (
                         <div className="flex flex-col items-center justify-center py-10 space-y-4">
                             <Loader2 className="w-10 h-10 animate-spin text-primary" />
-                            <p className="text-muted-foreground">{statusMessage}</p>
+                            <div className="flex flex-col items-center gap-1">
+                                <p className="text-muted-foreground font-medium">{statusMessage}</p>
+                                <p className="text-xs text-muted-foreground">{uploadProgress}%</p>
+                            </div>
                             <div className="w-full max-w-md h-2 bg-secondary rounded-full overflow-hidden">
                                 <div className="h-full bg-primary transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
                             </div>
