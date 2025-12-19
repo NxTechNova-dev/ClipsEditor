@@ -226,123 +226,205 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             });
 
             // 4. Local Processing (The Muscle)
-            const clipsInput = { clips: result.clips.map((c: any, i: number) => ({ ...c, id: i })) };
-            const tempJsonPath = path.join(process.cwd(), 'public/uploads', `${videoId}_clips.json`);
-            const outputDir = path.join(process.cwd(), 'public/outputs', videoId);
-
-            // Ensure output dir exists
-            if (!fs.existsSync(outputDir)) {
-                fs.mkdirSync(outputDir, { recursive: true });
-            }
-
-            // Write Input JSON for Python
-            fs.writeFileSync(tempJsonPath, JSON.stringify(clipsInput));
-
-            // Construct Python Command
-            const crf = video.crf || 18;
-            const preset = 'slow';
-
-            let videoAbsolutePath = path.join(process.cwd(), video.uploadPath || '');
-            if (!fs.existsSync(videoAbsolutePath)) {
-                const publicAttempt = path.join(process.cwd(), 'public', video.uploadPath || '');
-                if (fs.existsSync(publicAttempt)) videoAbsolutePath = publicAttempt;
-            }
-
-            const pythonArgs = [
-                'scripts/process_clips.py',
-                '--video', videoAbsolutePath,
-                '--clips-json', tempJsonPath,
-                '--output-dir', outputDir,
-                '--crf', crf.toString(),
-                '--preset', preset,
-                '--save-intermediates' // DEBUG: Keep intermediates
-            ];
-
-            if (video.targetFps) pythonArgs.push('--fps', video.targetFps.toString());
-            if (video.targetHeight) pythonArgs.push('--height', video.targetHeight.toString());
-            if (video.aspectRatio && video.aspectRatio.includes(':')) {
-                pythonArgs.push('--aspect-ratio', video.aspectRatio);
-            }
-
-            console.log("[Orchestrator] Spawning Python Worker:", pythonArgs.join(' '));
-
-            const pythonProcess = spawn('python3', pythonArgs);
-
-            // Collect Output
-            const pythonDataChunks: Buffer[] = [];
-            let pythonError = '';
-
-            await new Promise<void>((resolve, reject) => {
-                pythonProcess.stdout.on('data', (data: Buffer) => {
-                    process.stdout.write(`[Python] ${data}`); // Stream to main log
-                    pythonDataChunks.push(data);
-                });
-                pythonProcess.stderr.on('data', (data: any) => {
-                    const str = data.toString();
-                    pythonError += str;
-                    console.log(`[Python Err] ${str}`);
-                });
-
-                pythonProcess.on('error', (err) => {
-                    console.error("[Orchestrator] Failed to spawn Python process:", err);
-                    reject(new Error(`Failed to spawn Python: ${err.message}`));
-                });
-
-                pythonProcess.on('close', (code: number) => {
-                    if (code === 0) resolve();
-                    else reject(new Error(`Python processed failed with code ${code}: ${pythonError}`));
-                });
-            });
-
-            const pythonData = Buffer.concat(pythonDataChunks).toString();
-
-            // Parse Python Result
-            const lines = pythonData.trim().split('\n');
-            const lastLine = lines[lines.length - 1];
-            let processedClips = [];
-
             try {
-                processedClips = JSON.parse(lastLine);
-            } catch (e) {
-                console.error("Failed to parse Python output", e);
-            }
+                const clipsInput = { clips: result.clips.map((c: any, i: number) => ({ ...c, id: i })) };
+                const tempJsonPath = path.join(process.cwd(), 'public/uploads', `${videoId}_clips.json`);
+                const outputDir = path.join(process.cwd(), 'public/outputs', videoId);
 
-            // 5. Store Results in DB
-            for (const processed of processedClips) {
-                const meta = result.clips.find((c: any, i: number) => i === processed.id) || {};
-                const publicUrl = `/outputs/${videoId}/${processed.filename}`;
-                let trimmedUrl = null;
-
-                if (processed.trimmed_filename) {
-                    trimmedUrl = `/outputs/${videoId}/${processed.trimmed_filename}`;
+                // Ensure output dir exists
+                if (!fs.existsSync(outputDir)) {
+                    fs.mkdirSync(outputDir, { recursive: true });
+                    console.log(`[Orchestrator] Created output directory: ${outputDir}`);
                 }
 
-                await prisma.clip.create({
+                // Write Input JSON for Python
+                fs.writeFileSync(tempJsonPath, JSON.stringify(clipsInput));
+                console.log(`[Orchestrator] Wrote clips input JSON: ${tempJsonPath}`);
+
+                // Resolve video path with multiple fallback attempts
+                let videoAbsolutePath = '';
+                const pathAttempts = [
+                    path.join(process.cwd(), video.uploadPath || ''),
+                    path.join(process.cwd(), 'public', video.uploadPath || ''),
+                    path.join(process.cwd(), 'public/uploads', path.basename(video.uploadPath || '')),
+                    video.originalUrl?.startsWith('/')
+                        ? path.join(process.cwd(), 'public', video.originalUrl)
+                        : ''
+                ].filter(Boolean);
+
+                for (const attempt of pathAttempts) {
+                    if (attempt && fs.existsSync(attempt)) {
+                        videoAbsolutePath = attempt;
+                        console.log(`[Orchestrator] Found video at: ${videoAbsolutePath}`);
+                        break;
+                    }
+                }
+
+                if (!videoAbsolutePath) {
+                    const errorMsg = `Video file not found. Tried paths: ${pathAttempts.join(', ')}. Upload path: ${video.uploadPath}, Original URL: ${video.originalUrl}`;
+                    console.error(`[Orchestrator] ${errorMsg}`);
+                    await prisma.video.update({
+                        where: { id: videoId },
+                        data: { status: 'FAILED', error: `FFmpeg Error: ${errorMsg}` }
+                    });
+                    return;
+                }
+
+                // Construct Python Command
+                const crf = video.crf || 18;
+                const preset = 'fast'; // Changed from 'slow' for faster processing
+
+                const pythonArgs = [
+                    'scripts/process_clips.py',
+                    '--video', videoAbsolutePath,
+                    '--clips-json', tempJsonPath,
+                    '--output-dir', outputDir,
+                    '--crf', crf.toString(),
+                    '--preset', preset,
+                    '--save-intermediates'
+                ];
+
+                if (video.targetFps) pythonArgs.push('--fps', video.targetFps.toString());
+                if (video.targetHeight) pythonArgs.push('--height', video.targetHeight.toString());
+                if (video.aspectRatio && video.aspectRatio.includes(':')) {
+                    pythonArgs.push('--aspect-ratio', video.aspectRatio);
+                }
+
+                console.log("[Orchestrator] Spawning Python Worker:", pythonArgs.join(' '));
+
+                const pythonProcess = spawn('python3', pythonArgs);
+
+                // Collect Output with timeout
+                const pythonDataChunks: Buffer[] = [];
+                let pythonError = '';
+                let pythonOutput = '';
+
+                const processPromise = new Promise<void>((resolve, reject) => {
+                    // 10 minute timeout for processing
+                    const timeout = setTimeout(() => {
+                        pythonProcess.kill('SIGTERM');
+                        reject(new Error('Python process timed out after 10 minutes'));
+                    }, 10 * 60 * 1000);
+
+                    pythonProcess.stdout.on('data', (data: Buffer) => {
+                        const str = data.toString();
+                        pythonOutput += str;
+                        process.stdout.write(`[Python] ${str}`);
+                        pythonDataChunks.push(data);
+                    });
+
+                    pythonProcess.stderr.on('data', (data: any) => {
+                        const str = data.toString();
+                        pythonError += str;
+                        console.log(`[Python Err] ${str}`);
+                    });
+
+                    pythonProcess.on('error', (err) => {
+                        clearTimeout(timeout);
+                        console.error("[Orchestrator] Failed to spawn Python process:", err);
+                        reject(new Error(`Failed to spawn Python: ${err.message}`));
+                    });
+
+                    pythonProcess.on('close', (code: number) => {
+                        clearTimeout(timeout);
+                        if (code === 0) {
+                            resolve();
+                        } else {
+                            reject(new Error(`Python exited with code ${code}. Stderr: ${pythonError.slice(-500)}`));
+                        }
+                    });
+                });
+
+                await processPromise;
+
+                const pythonData = Buffer.concat(pythonDataChunks).toString();
+
+                // Parse Python Result - look for JSON array in output
+                const lines = pythonData.trim().split('\n');
+                let processedClips: any[] = [];
+
+                // Try to find JSON in the last lines of output
+                for (let i = lines.length - 1; i >= Math.max(0, lines.length - 5); i--) {
+                    try {
+                        const parsed = JSON.parse(lines[i]);
+                        if (Array.isArray(parsed)) {
+                            processedClips = parsed;
+                            break;
+                        }
+                    } catch (e) {
+                        // Not JSON, continue
+                    }
+                }
+
+                if (processedClips.length === 0) {
+                    console.error("[Orchestrator] No clips in Python output. Full output:", pythonOutput.slice(-1000));
+                    await prisma.video.update({
+                        where: { id: videoId },
+                        data: {
+                            status: 'FAILED',
+                            error: `FFmpeg produced 0 clips. Check if video file is valid. Stderr: ${pythonError.slice(-300)}`
+                        }
+                    });
+                    return;
+                }
+
+                console.log(`[Orchestrator] Python produced ${processedClips.length} clips`);
+
+                // 5. Store Results in DB
+                for (const processed of processedClips) {
+                    const meta = result.clips.find((c: any, i: number) => i === processed.id) || {};
+                    const publicUrl = `/outputs/${videoId}/${processed.filename}`;
+                    let trimmedUrl = null;
+
+                    if (processed.trimmed_filename) {
+                        trimmedUrl = `/outputs/${videoId}/${processed.trimmed_filename}`;
+                    }
+
+                    await prisma.clip.create({
+                        data: {
+                            videoId: videoId,
+                            title: meta.title || `Clip ${processed.id}`,
+                            url: publicUrl,
+                            trimmedUrl: trimmedUrl,
+                            startTime: meta.start || 0,
+                            endTime: meta.end || 0,
+                            duration: (meta.end - meta.start) || 0,
+                            filename: processed.filename,
+                            reason: meta.reason,
+                            processingId: video.externalJobId
+                        }
+                    });
+                    console.log(`[Orchestrator] Saved clip: ${meta.title}`);
+                }
+
+                // Cleanup Temp JSON
+                if (fs.existsSync(tempJsonPath)) fs.unlinkSync(tempJsonPath);
+
+                // MARK COMPLETED
+                await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
+                console.log(`[Orchestrator] Video ${videoId} COMPLETED with ${processedClips.length} clips.`);
+
+            } catch (ffmpegErr: any) {
+                console.error("[Orchestrator] FFmpeg/Python Processing Failed:", ffmpegErr);
+                await prisma.video.update({
+                    where: { id: videoId },
                     data: {
-                        videoId: videoId,
-                        title: meta.title || `Clip ${processed.id}`,
-                        url: publicUrl,
-                        trimmedUrl: trimmedUrl,
-                        startTime: meta.start || 0,
-                        endTime: meta.end || 0,
-                        duration: (meta.end - meta.start) || 0,
-                        filename: processed.filename,
-                        reason: meta.reason,
-                        processingId: video.externalJobId
+                        status: 'FAILED',
+                        error: `Video cutting failed: ${ffmpegErr.message?.slice(0, 500)}`
                     }
                 });
+                return;
             }
 
-            // Cleanup Temp JSON
-            if (fs.existsSync(tempJsonPath)) fs.unlinkSync(tempJsonPath);
-
-            // MARK COMPLETED
-            await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
-            console.log(`[Orchestrator] Video ${videoId} COMPLETED successfully.`);
-
         } else {
-            console.warn("[Orchestrator] No clips found by LLM.");
-            await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
+            console.warn("[Orchestrator] No clips found by LLM. Check transcript quality.");
+            await prisma.video.update({
+                where: { id: videoId },
+                data: {
+                    status: 'COMPLETED',
+                    error: 'LLM found no suitable clips in the transcript'
+                }
+            });
         }
     } catch (err: any) {
         console.error("[Orchestrator] Background Processing Failed:", err);

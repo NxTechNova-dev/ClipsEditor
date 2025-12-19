@@ -2,12 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import HomeHeader from "@/components/HomeHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Video, Download, Edit, ArrowLeft, CheckCircle2, AlertCircle, FileJson, Music } from "lucide-react";
+import { Loader2, Video, Download, Edit, ArrowLeft, CheckCircle2, AlertCircle, FileJson, Music, Play, Eye, Clock, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
+
+interface Segment {
+    start: number;
+    end: number;
+    title: string;
+    filename: string;
+    reason: string;
+    virality_score?: number;
+}
 
 export default function VideoResultsPage() {
     const params = useParams();
@@ -18,11 +33,12 @@ export default function VideoResultsPage() {
     const [video, setVideo] = useState<any>(null);
     const [clips, setClips] = useState<any[]>([]);
     const [error, setError] = useState<string | null>(null);
+    const [segments, setSegments] = useState<Segment[]>([]);
+    const [loadingSegments, setLoadingSegments] = useState(false);
 
     useEffect(() => {
         const fetchResults = async () => {
             try {
-                // Fetch status which gives us everything including clips
                 const res = await fetch(`/api/v1/videos/${videoId}/status`);
                 if (!res.ok) {
                     if (res.status === 404) throw new Error("Video not found");
@@ -30,25 +46,11 @@ export default function VideoResultsPage() {
                 }
                 const data = await res.json();
 
-                // We might need to fetch the full video object if status doesn't return title/etc
-                // But status usually returns just status/progress. 
-                // Let's also fetch the video details from the standard API if needed, 
-                // but effectively we can try to use what we have or hit the video endpoint
-
-                // Let's hit the main video endpoint too for metadata like title
-                const videoRes = await fetch(`/api/videos?limit=50`); // Simple workaround to find video in list or add /api/videos/[id] endpoint
-                // Ideally we should have a single video endpoint /api/videos/[id]
-                // Checking current API... usually we have it.
-                // If not, we rely on the status response if we enriched it, OR we just use the list.
-
-                setVideo({ id: videoId, status: data.data.status, ...data.data }); // merging
+                setVideo({ id: videoId, status: data.data.status, ...data.data });
 
                 if (data.data.clips) {
                     setClips(data.data.clips);
                 }
-
-                // If status gives us limited info, let's try to get more
-                // For now, let's assume we can get by or add a proper fetch
             } catch (err: any) {
                 setError(err.message);
             } finally {
@@ -60,6 +62,28 @@ export default function VideoResultsPage() {
             fetchResults();
         }
     }, [videoId]);
+
+    const loadSegments = async () => {
+        if (!video?.clipsPlanUrl || segments.length > 0) return;
+        setLoadingSegments(true);
+        try {
+            const res = await fetch(video.clipsPlanUrl);
+            if (res.ok) {
+                const data = await res.json();
+                setSegments(data);
+            }
+        } catch (e) {
+            console.error("Failed to load segments", e);
+        } finally {
+            setLoadingSegments(false);
+        }
+    };
+
+    const formatDuration = (seconds: number) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+    };
 
     if (loading) {
         return (
@@ -83,6 +107,9 @@ export default function VideoResultsPage() {
         );
     }
 
+    const isCompleted = video?.status === 'COMPLETED';
+    const isFailed = video?.status === 'FAILED';
+
     return (
         <div className="min-h-screen bg-[#0a0118] text-white font-sans p-6 md:p-8 space-y-8">
             <div className="flex items-center gap-4 mb-8">
@@ -104,13 +131,22 @@ export default function VideoResultsPage() {
                                 <Video className="w-8 h-8 text-purple-400" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-semibold mb-1">Processing Complete</h2>
+                                <h2 className="text-xl font-semibold mb-1">
+                                    {isCompleted ? 'Processing Complete' : isFailed ? 'Processing Failed' : 'Processing...'}
+                                </h2>
                                 <p className="text-gray-400 text-sm">Job ID: {videoId}</p>
+                                {video?.error && (
+                                    <p className="text-red-400 text-sm mt-2 max-w-md">{video.error}</p>
+                                )}
                             </div>
                         </div>
-                        <Badge className="bg-green-500/20 text-green-400 border-0 px-3 py-1">
-                            <CheckCircle2 className="w-3.5 h-3.5 mr-2" />
-                            Completed
+                        <Badge className={`px-3 py-1 border-0 ${isCompleted ? 'bg-green-500/20 text-green-400' :
+                                isFailed ? 'bg-red-500/20 text-red-400' :
+                                    'bg-yellow-500/20 text-yellow-400'
+                            }`}>
+                            {isCompleted && <CheckCircle2 className="w-3.5 h-3.5 mr-2" />}
+                            {isFailed && <AlertCircle className="w-3.5 h-3.5 mr-2" />}
+                            {video?.status || 'Unknown'}
                         </Badge>
                     </div>
                 </CardContent>
@@ -119,9 +155,7 @@ export default function VideoResultsPage() {
             {/* Pipeline Steps - Detailed View */}
             <Card className="bg-[#1f1035] border-white/10">
                 <CardContent className="p-6">
-                    <h3 className="text-lg font-semibold mb-6 text-white flex items-center gap-2">
-                        Pipeline Steps
-                    </h3>
+                    <h3 className="text-lg font-semibold mb-6 text-white">Pipeline Steps</h3>
                     <div className="space-y-4">
                         {/* Step 1: Video Upload */}
                         <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
@@ -136,8 +170,8 @@ export default function VideoResultsPage() {
                                 <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
                                 {video?.originalUrl && (
                                     <a href={video.originalUrl} target="_blank" rel="noopener noreferrer">
-                                        <Button size="sm" variant="outline" className="border-white/10 text-xs">
-                                            <Video className="w-3 h-3 mr-1" /> View
+                                        <Button size="sm" variant="outline" className="border-white/10 text-xs h-8">
+                                            <Play className="w-3 h-3 mr-1" /> Play
                                         </Button>
                                     </a>
                                 )}
@@ -158,8 +192,13 @@ export default function VideoResultsPage() {
                                     <>
                                         <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
                                         <a href={video.audioUrl} target="_blank" rel="noopener noreferrer">
-                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
-                                                <Music className="w-3 h-3 mr-1" /> Play/Download
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs h-8">
+                                                <Play className="w-3 h-3 mr-1" /> Play
+                                            </Button>
+                                        </a>
+                                        <a href={video.audioUrl} download>
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs h-8">
+                                                <Download className="w-3 h-3 mr-1" /> Download
                                             </Button>
                                         </a>
                                     </>
@@ -183,12 +222,12 @@ export default function VideoResultsPage() {
                                     <>
                                         <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
                                         <a href={video.wordTimestampUrl} target="_blank" rel="noopener noreferrer">
-                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
-                                                <FileJson className="w-3 h-3 mr-1" /> View JSON
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs h-8">
+                                                <Eye className="w-3 h-3 mr-1" /> View
                                             </Button>
                                         </a>
                                         <a href={video.wordTimestampUrl} download>
-                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs h-8">
                                                 <Download className="w-3 h-3 mr-1" /> Download
                                             </Button>
                                         </a>
@@ -199,7 +238,7 @@ export default function VideoResultsPage() {
                             </div>
                         </div>
 
-                        {/* Step 4: AI Clip Selection */}
+                        {/* Step 4: AI Clip Selection - with segments viewer */}
                         <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
                             <div className="flex items-center gap-4">
                                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${video?.clipsPlanUrl ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>4</div>
@@ -212,9 +251,64 @@ export default function VideoResultsPage() {
                                 {video?.clipsPlanUrl ? (
                                     <>
                                         <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
-                                        <a href={video.clipsPlanUrl} target="_blank" rel="noopener noreferrer">
-                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
-                                                <FileJson className="w-3 h-3 mr-1" /> View Segments
+
+                                        {/* Segments Viewer Dialog */}
+                                        <Dialog>
+                                            <DialogTrigger asChild>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="border-white/10 text-xs h-8"
+                                                    onClick={loadSegments}
+                                                >
+                                                    <Sparkles className="w-3 h-3 mr-1" /> View Segments
+                                                </Button>
+                                            </DialogTrigger>
+                                            <DialogContent className="bg-[#1f1035] border-white/10 text-white max-w-2xl max-h-[80vh] overflow-y-auto">
+                                                <DialogHeader>
+                                                    <DialogTitle className="flex items-center gap-2">
+                                                        <Sparkles className="w-5 h-5 text-purple-400" />
+                                                        AI Selected Segments ({segments.length})
+                                                    </DialogTitle>
+                                                </DialogHeader>
+                                                <div className="space-y-4 mt-4">
+                                                    {loadingSegments ? (
+                                                        <div className="flex items-center justify-center py-8">
+                                                            <Loader2 className="w-6 h-6 animate-spin text-purple-400" />
+                                                        </div>
+                                                    ) : segments.length > 0 ? (
+                                                        segments.map((seg, idx) => (
+                                                            <div key={idx} className="p-4 bg-black/30 rounded-lg border border-white/5 space-y-2">
+                                                                <div className="flex items-start justify-between">
+                                                                    <h4 className="font-medium text-white">{seg.title}</h4>
+                                                                    {seg.virality_score && (
+                                                                        <Badge className="bg-purple-500/20 text-purple-400 border-0">
+                                                                            Score: {seg.virality_score}
+                                                                        </Badge>
+                                                                    )}
+                                                                </div>
+                                                                <div className="flex items-center gap-4 text-sm text-gray-400">
+                                                                    <span className="flex items-center gap-1">
+                                                                        <Clock className="w-3.5 h-3.5" />
+                                                                        {formatDuration(seg.start)} - {formatDuration(seg.end)}
+                                                                    </span>
+                                                                    <span>
+                                                                        Duration: {(seg.end - seg.start).toFixed(1)}s
+                                                                    </span>
+                                                                </div>
+                                                                <p className="text-sm text-gray-300">{seg.reason}</p>
+                                                            </div>
+                                                        ))
+                                                    ) : (
+                                                        <p className="text-gray-400 text-center py-4">No segments found</p>
+                                                    )}
+                                                </div>
+                                            </DialogContent>
+                                        </Dialog>
+
+                                        <a href={video.clipsPlanUrl} download>
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs h-8">
+                                                <Download className="w-3 h-3 mr-1" /> JSON
                                             </Button>
                                         </a>
                                     </>
@@ -227,7 +321,7 @@ export default function VideoResultsPage() {
                         {/* Step 5: Video Cutting */}
                         <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
                             <div className="flex items-center gap-4">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${clips.length > 0 ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>5</div>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${clips.length > 0 ? 'bg-green-500/20 text-green-400' : isFailed ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'}`}>5</div>
                                 <div>
                                     <p className="font-medium text-white">Video Processing</p>
                                     <p className="text-xs text-gray-400">FFmpeg cuts and resizes clips</p>
@@ -236,6 +330,8 @@ export default function VideoResultsPage() {
                             <div className="flex items-center gap-2">
                                 {clips.length > 0 ? (
                                     <Badge className="bg-green-500/20 text-green-400 border-0">{clips.length} Clips Generated</Badge>
+                                ) : isFailed ? (
+                                    <Badge className="bg-red-500/20 text-red-400 border-0">Failed</Badge>
                                 ) : (
                                     <Badge className="bg-yellow-500/20 text-yellow-400 border-0">0 Clips</Badge>
                                 )}
@@ -248,7 +344,7 @@ export default function VideoResultsPage() {
             {/* Clips Grid */}
             <div className="space-y-4">
                 <h3 className="text-lg font-semibold flex items-center gap-2">
-                    generated Clips <Badge variant="secondary">{clips.length}</Badge>
+                    Generated Clips <Badge variant="secondary">{clips.length}</Badge>
                 </h3>
 
                 {clips.length > 0 ? (
@@ -270,9 +366,12 @@ export default function VideoResultsPage() {
                                                 {clip.duration ? `${Math.round(clip.duration)}s` : '00:00'}
                                             </Badge>
                                             <Badge variant="outline" className="text-[10px] border-white/10 text-gray-400">
-                                                9:16
+                                                {formatDuration(clip.startTime)} - {formatDuration(clip.endTime)}
                                             </Badge>
                                         </div>
+                                        {clip.reason && (
+                                            <p className="text-xs text-gray-400 mt-2 line-clamp-2">{clip.reason}</p>
+                                        )}
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-3">
@@ -290,12 +389,11 @@ export default function VideoResultsPage() {
                                         </Link>
                                     </div>
 
-                                    {/* Debug: Trimmed Video */}
                                     {clip.trimmedUrl && (
                                         <div className="pt-2 border-t border-white/5">
                                             <a href={clip.trimmedUrl} target="_blank" rel="noopener noreferrer">
                                                 <Button size="sm" variant="ghost" className="w-full text-xs text-gray-500 hover:text-white h-6">
-                                                    View Raw Trim (Processing Step 1)
+                                                    View Raw Trim
                                                 </Button>
                                             </a>
                                         </div>
