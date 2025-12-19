@@ -19,6 +19,14 @@ import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings } from "lucide
 import { Progress } from "@/components/ui/progress";
 import { MediaPicker } from "@/components/media/MediaPicker";
 
+interface MediaItem {
+  id: string;
+  title: string;
+  duration: number;
+  width?: number;
+  height?: number;
+}
+
 export default function ClipsGenerator() {
   const [file, setFile] = useState<File | null>(null);
   const [numClips, setNumClips] = useState("3");
@@ -39,7 +47,7 @@ export default function ClipsGenerator() {
   const [success, setSuccess] = useState<string | null>(null);
 
   // New State for Media Library Selection
-  const [selectedMedia, setSelectedMedia] = useState<{ id: string, title: string, duration: number, width?: number, height?: number } | null>(null);
+  const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
 
   const router = useRouter();
 
@@ -71,7 +79,7 @@ export default function ClipsGenerator() {
     }
   };
 
-  const handleMediaSelect = (video: any) => {
+  const handleMediaSelect = (video: MediaItem) => {
     setSelectedMedia(video);
     setFile(null); // Clear file selection
     setError(null);

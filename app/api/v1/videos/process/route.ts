@@ -4,10 +4,8 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { authenticateApiKey, consumeCredits } from '@/lib/api-auth';
 import { storageService } from '@/lib/storage/storage.service';
-import Replicate from 'replicate';
 import path from 'path';
 import { extractAudioFromBuffer } from '@/lib/media/audio-extractor';
-import { fal } from '@/lib/ai/fal';
 import { executePipelineStep } from '@/lib/pipelines/runner';
 
 // Credit costs
@@ -45,7 +43,7 @@ export async function POST(request: NextRequest) {
     const sourceVideoId = formData.get('source_video_id') as string;
     const numClips = parseInt(formData.get('num_clips') as string) || 3;
     const aspectRatio = formData.get('aspect_ratio') as string || '9:16';
-    const webhookUrl = formData.get('webhook_url') as string;
+    // const webhookUrl = formData.get('webhook_url') as string; // Unused for now
 
     // Optional client overrides
     const clientDuration = formData.get('duration') ? parseFloat(formData.get('duration') as string) : null;
