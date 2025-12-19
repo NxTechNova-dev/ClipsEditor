@@ -57,7 +57,7 @@ class VideoProcessor:
         cap.release()
         return w, h
 
-    def process(self, video_path, clips_data, target_height=None, target_fps=None, crf=18, preset='slow', target_ratio=(9, 16)):
+    def process(self, video_path, clips_data, target_height=None, target_fps=None, crf=18, preset='slow', target_ratio=(9, 16), save_intermediates=False):
         results = []
         
         # Get source dims first
@@ -78,7 +78,7 @@ class VideoProcessor:
 
                 # 1. Extract Raw Clip (High quality cut) - Keeping original resolution/fps for intermediate
                 # We do NOT scale here to preserve max data for YOLO
-                temp_filename = f"temp_{i}.mp4"
+                temp_filename = f"trimmed_{clip_id}.mp4"
                 temp_path = self.output_dir / temp_filename
                 
                 trim_cmd = [
@@ -121,15 +121,25 @@ class VideoProcessor:
                     preset=preset
                 )
                 
-                # Cleanup Temp
-                if temp_path.exists(): temp_path.unlink()
+                trimmed_path_str = None
+                
+                # Cleanup Temp if not saving intermediates
+                if save_intermediates:
+                     trimmed_path_str = str(temp_path.absolute())
+                elif temp_path.exists(): 
+                     temp_path.unlink()
 
                 if success:
-                    results.append({
+                    res_obj = {
                         "id": clip_id,
                         "path": str(final_path.absolute()),
                         "filename": final_filename
-                    })
+                    }
+                    if trimmed_path_str:
+                        res_obj["trimmed_path"] = trimmed_path_str
+                        res_obj["trimmed_filename"] = temp_filename
+
+                    results.append(res_obj)
                     print(f"✅ Processed Clip {clip_id}")
                 else:
                     print(f"❌ Failed Clip {clip_id}")
@@ -298,6 +308,7 @@ if __name__ == "__main__":
     parser.add_argument("--crf", type=int, default=18, help="Quality (Lower is better, 18=Visual Lossless)")
     parser.add_argument("--preset", default="slow", help="FFmpeg preset (ultrafast, fast, medium, slow, veryslow)")
     parser.add_argument("--aspect-ratio", default="9:16", help="Target Aspect Ratio (e.g. 9:16, 1:1)")
+    parser.add_argument("--save-intermediates", action="store_true", help="Keep trimmed clips before cropping")
     
     args = parser.parse_args()
 
@@ -321,7 +332,8 @@ if __name__ == "__main__":
         target_fps=args.fps,
         crf=args.crf,
         preset=args.preset,
-        target_ratio=target_ratio
+        target_ratio=target_ratio,
+        save_intermediates=args.save_intermediates
     )
     
     print(json.dumps(results))

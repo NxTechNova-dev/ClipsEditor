@@ -218,7 +218,15 @@ export async function POST(request: NextRequest) {
 
         // Only extract if we think we have video content
         if (fileType.startsWith('video/')) {
-          await prisma.video.update({ where: { id: processingJob.id }, data: { status: 'EXTRACTING_AUDIO' } });
+
+          await prisma.video.update({
+            where: { id: processingJob.id },
+            data: {
+              status: 'EXTRACTING_AUDIO',
+              // @ts-ignore
+              audioUrl: audioUrl
+            }
+          });
           console.log('[Pipeline] Extracting audio...');
 
           try {
@@ -229,8 +237,20 @@ export async function POST(request: NextRequest) {
               const provider = await storageService.getProvider();
               const result = await provider.upload(audioBuffer, storagePathAudio, 'audio/mpeg');
               audioUrl = result.url;
+
+              // Update with actual extracted URL
+              await prisma.video.update({
+                where: { id: processingJob.id },
+                // @ts-ignore
+                data: { audioUrl: audioUrl }
+              });
             } else {
               console.log('[Pipeline] Video reuse: Using original URL (skipping local extract for now)');
+              await prisma.video.update({
+                where: { id: processingJob.id },
+                // @ts-ignore
+                data: { audioUrl: uploadResultVideo.url }
+              });
             }
           } catch (e) {
             console.error("Audio extraction failed", e);

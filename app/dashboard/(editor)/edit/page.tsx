@@ -13,6 +13,9 @@ import { useState, useEffect, useRef, RefObject, Suspense } from "react";
 import AudioSection from "@/components/edit/AudioSection";
 import TimelineSection from "@/components/edit/TimelineSection";
 import LibrarySection from "@/components/edit/LibrarySection";
+import { useToast } from "@/hooks/use-toast";
+import { Film, UploadCloud } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface Subtitle {
   startTime: number;
@@ -58,6 +61,9 @@ function VideoEditorContent() {
   // Audio State
   const [videoVolume, setVideoVolume] = useState(1.0);
   const [musicVolume, setMusicVolume] = useState(0.5);
+  const [musicTrack, setMusicTrack] = useState<{ url: string; title: string } | null>(null);
+  const [musicTrim, setMusicTrim] = useState<[number, number]>([0, 100]); // Percentage
+  const [musicOffset, setMusicOffset] = useState(0); // Seconds
 
   const [subtitles, setSubtitles] = useState<Subtitle[]>([]);
   const [wordTimestampsData, setWordTimestampsData] = useState<any>(null);
@@ -123,6 +129,18 @@ function VideoEditorContent() {
       loadVideoById();
     }
   }, [videoUrl, videoId]);
+
+  // Load Music from Params
+  useEffect(() => {
+    const mUrl = searchParams.get("musicUrl");
+    const mTitle = searchParams.get("musicTitle");
+    if (mUrl) {
+      setMusicTrack({ url: mUrl, title: mTitle || "Added Music" });
+      // Switch to audio tab to show it
+      setSelectedTool("audio");
+      toast({ title: "Music Added", description: `Added "${mTitle || 'track'}" to your video.` });
+    }
+  }, [searchParams]);
 
   console.log("word timestamps in edit page: ", wordTimestampsUrl);
 
@@ -298,8 +316,167 @@ function VideoEditorContent() {
     router.push(`/dashboard/enhance/music?${currentParams.toString()}`);
   };
 
+  // --- DRAG & DROP & UPLOAD LOGIC ---
+  const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const { toast } = useToast();
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('video/')) {
+      await handleFileUpload(file);
+    }
+  };
+
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      toast({ title: "Uploading Video", description: "Please wait while we prepare your workspace..." });
+
+      // 1. Get Metadata
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+
+      const metadata = await new Promise<{ duration: number, width: number, height: number }>((resolve, reject) => {
+        video.onloadedmetadata = () => {
+          window.URL.revokeObjectURL(video.src);
+          resolve({ duration: video.duration, width: video.videoWidth, height: video.videoHeight });
+        };
+        video.onerror = () => reject("Failed to load video metadata");
+        video.src = window.URL.createObjectURL(file);
+      });
+
+      // 2. Upload
+      const { uploadVideoOnly } = await import("@/lib/api");
+
+      const res = await uploadVideoOnly(file, (p) => { }, metadata);
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.video?.id) {
+          toast({ title: "Success", description: "Video uploaded! Loading editor..." });
+          // Reload editor with new video ID
+          router.push(`/dashboard/edit?videoId=${data.video.id}`);
+          setVideoSrc(window.URL.createObjectURL(file)); // Optimistic load
+        } else {
+          throw new Error(data.error || "Upload failed");
+        }
+      } else {
+        throw new Error("Upload failed");
+      }
+
+    } catch (error: any) {
+      console.error(error);
+      toast({ title: "Error", description: error.message || "Failed to upload video", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // If no video is loaded, show the upload screen
+  const showUploadScreen = !videoSrc && !isLoading;
+
+  if (showUploadScreen) {
+    return (
+      <div
+        className="bg-[#0a0118] h-screen flex flex-col items-center justify-center p-8 relative"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <div className={`
+                    w-full max-w-2xl h-96 border-4 border-dashed rounded-3xl flex flex-col items-center justify-center gap-6 transition-all
+                    ${isDragging ? 'border-purple-500 bg-purple-500/10 scale-105' : 'border-white/10 hover:border-white/20 hover:bg-white/5'}
+                `}>
+          {isUploading ? (
+            <div className="flex flex-col items-center animate-in fade-in">
+              <div className="w-16 h-16 rounded-full border-4 border-white/10 border-t-purple-500 animate-spin mb-4" />
+              <h3 className="text-xl font-bold text-white">Uploading Video...</h3>
+              <p className="text-gray-400">Preparing your editor workspace</p>
+            </div>
+          ) : (
+            <>
+              <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center">
+                <Film className="w-10 h-10 text-gray-400" />
+              </div>
+              <div className="text-center space-y-2">
+                <h2 className="text-2xl font-bold text-white">Upload a Video to Start Editing</h2>
+                <p className="text-gray-400">Drag and drop your video file anywhere here</p>
+              </div>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="mt-4"
+                onClick={() => document.getElementById('editor-upload-input')?.click()}
+              >
+                <UploadCloud className="w-5 h-5 mr-2" />
+                Browse Files
+              </Button>
+              <input
+                id="editor-upload-input"
+                type="file"
+                accept="video/*"
+                className="hidden"
+                onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
+              />
+            </>
+          )}
+        </div>
+
+        {/* Global Overlay when dragging file over window but not yet dropped */}
+        {isDragging && !isUploading && (
+          <div className="absolute inset-0 bg-black/80 z-50 flex items-center justify-center backdrop-blur-sm pointer-events-none">
+            <div className="text-center animate-bounce">
+              <UploadCloud className="w-24 h-24 text-purple-500 mx-auto mb-4" />
+              <h2 className="text-3xl font-bold text-white">Drop Video Here</h2>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-[#0a0118] h-screen flex flex-col overflow-hidden text-white">
+    <div
+      className="bg-[#0a0118] h-screen flex flex-col overflow-hidden text-white relative"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {/* Drag Overlay for Main Editor */}
+      {isDragging && (
+        <div className="absolute inset-0 bg-purple-600/20 z-[100] border-4 border-purple-500 border-dashed m-4 rounded-3xl flex items-center justify-center backdrop-blur-sm pointer-events-none">
+          <div className="bg-black/80 p-8 rounded-2xl flex flex-col items-center">
+            <UploadCloud className="w-16 h-16 text-purple-400 mb-4" />
+            <h3 className="text-2xl font-bold">Drop needed to replace video</h3>
+          </div>
+        </div>
+      )}
+
+      {/* Uploading Overlay */}
+      {isUploading && (
+        <div className="absolute inset-0 bg-black/90 z-[100] flex items-center justify-center backdrop-blur-md">
+          <div className="flex flex-col items-center">
+            <div className="w-16 h-16 rounded-full border-4 border-white/10 border-t-purple-500 animate-spin mb-4" />
+            <h3 className="text-xl font-bold text-white">Processing New Video...</h3>
+          </div>
+        </div>
+      )}
+
       <Navbar
         selectedTool={selectedTool}
         setSelectedTool={setSelectedTool}
@@ -361,6 +538,13 @@ function VideoEditorContent() {
                 musicVolume={musicVolume}
                 setMusicVolume={setMusicVolume}
                 onAddMusic={handleAddMusic}
+                musicTrack={musicTrack}
+                onRemoveMusic={() => setMusicTrack(null)}
+                musicTrim={musicTrim}
+                setMusicTrim={setMusicTrim}
+                musicOffset={musicOffset}
+                setMusicOffset={setMusicOffset}
+                videoDuration={videoRef.current?.duration || 60}
               />
             )}
           </div>
@@ -374,6 +558,12 @@ function VideoEditorContent() {
             wordTimestampsUrl={wordTimestampsUrl ? decodeURIComponent(wordTimestampsUrl) : undefined}
             videoRef={videoRef}
             wordTimestampsData={wordTimestampsData}
+            // Music Props
+            musicTrack={musicTrack}
+            musicVolume={musicVolume}
+            musicTrim={musicTrim}
+            musicOffset={musicOffset}
+            videoVolume={videoVolume}
           />
         </div>
 

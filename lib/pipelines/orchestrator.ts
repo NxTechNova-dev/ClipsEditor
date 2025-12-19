@@ -202,6 +202,15 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
         if (result && result.clips && Array.isArray(result.clips) && result.clips.length > 0) {
             console.log(`[Orchestrator] Found ${result.clips.length} viral clips. Starting local processing...`);
 
+            // 3.5 Persist Clips Plan (LLM Output)
+            const planFileName = `plan-${videoId}-${Date.now()}.json`;
+            const planUrl = await saveToLocalStorage(JSON.stringify(result.clips), planFileName, 'plans');
+
+            await prisma.video.update({
+                where: { id: videoId },
+                data: { clipsPlanUrl: planUrl }
+            });
+
             // 4. Local Processing (The Muscle)
             const clipsInput = { clips: result.clips.map((c: any, i: number) => ({ ...c, id: i })) };
             const tempJsonPath = path.join(process.cwd(), 'public/uploads', `${videoId}_clips.json`);
@@ -231,7 +240,8 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 '--clips-json', tempJsonPath,
                 '--output-dir', outputDir,
                 '--crf', crf.toString(),
-                '--preset', preset
+                '--preset', preset,
+                '--save-intermediates' // DEBUG: Keep intermediates
             ];
 
             if (video.targetFps) pythonArgs.push('--fps', video.targetFps.toString());
@@ -287,12 +297,18 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             for (const processed of processedClips) {
                 const meta = result.clips.find((c: any, i: number) => i === processed.id) || {};
                 const publicUrl = `/outputs/${videoId}/${processed.filename}`;
+                let trimmedUrl = null;
+
+                if (processed.trimmed_filename) {
+                    trimmedUrl = `/outputs/${videoId}/${processed.trimmed_filename}`;
+                }
 
                 await prisma.clip.create({
                     data: {
                         videoId: videoId,
                         title: meta.title || `Clip ${processed.id}`,
                         url: publicUrl,
+                        trimmedUrl: trimmedUrl,
                         startTime: meta.start || 0,
                         endTime: meta.end || 0,
                         duration: (meta.end - meta.start) || 0,

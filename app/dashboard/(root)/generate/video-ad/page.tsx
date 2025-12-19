@@ -33,24 +33,53 @@ export default function VideoAdWizard() {
         ],
         adType: "mixed", // talking_head, faceless, mixed
         characterId: "",
-        bgStyle: "studio"
+        bgStyle: "studio",
+        logoFile: null as File | null,
+        productShotFile: null as File | null
     });
 
     const handleNext = () => setStep(s => Math.min(5, s + 1));
     const handleBack = () => setStep(s => Math.max(1, s - 1));
 
-    const handleAutoGenerateScript = () => {
+    const handleAutoGenerateScript = async () => {
         if (!formData.productName) return;
-        setFormData(prev => ({
-            ...prev,
-            scenes: [
-                { type: "Hook", script: `You need to try ${prev.productName}!` },
-                { type: "Problem", script: prev.painPoint || "Struggling with the old way?" },
-                { type: "Solution", script: prev.promise || "This changes everything." },
-                { type: "CTA", script: "Get 50% off today!" }
-            ]
-        }));
-        toast({ title: "Scripts Generated", description: "Review each scene below." });
+
+        try {
+            toast({ title: "Wrting Script...", description: "AI is crafting your high-converting ad..." });
+
+            const systemPrompt = `You are a world-class copywriter. Write a 4-part video ad script (Hook, Problem, Solution, CTA) for a product.
+            Product: ${formData.productName}. Promise: ${formData.promise}. Pain Point: ${formData.painPoint}.
+            Format: Returns strictly a JSON array of objects: [{"type":"Hook","script":"..."}, {"type":"Problem","script":"..."}, {"type":"Solution","script":"..."}, {"type":"CTA","script":"..."}]`;
+
+            const res = await fetch("/api/ai/text", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    prompt: `Write a script for ${formData.productName}.`,
+                    systemPrompt: systemPrompt
+                })
+            });
+
+            if (!res.ok) throw new Error("Failed to generate");
+
+            const data = await res.json();
+            let text = data.text;
+            try {
+                text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+                const scenes = JSON.parse(text);
+                if (Array.isArray(scenes)) {
+                    setFormData(prev => ({ ...prev, scenes }));
+                    toast({ title: "Scripts Generated", description: "Review each scene below." });
+                }
+            } catch (e) {
+                console.warn("Script JSON Parse failed", e);
+                // Fallback
+                toast({ title: "Error", description: "Failed to parse script format." });
+            }
+
+        } catch (e) {
+            toast({ title: "Error", description: "Failed to generate script.", variant: "destructive" });
+        }
     };
 
     const updateSceneScript = (index: number, val: string) => {
@@ -59,11 +88,62 @@ export default function VideoAdWizard() {
         setFormData(prev => ({ ...prev, scenes: newScenes }));
     };
 
-    const handleGenerate = () => {
+    const handleGenerate = async () => {
         setIsGenerating(true);
-        setTimeout(() => {
-            router.push("/dashboard/edit?projectId=new-ad-" + Date.now());
-        }, 2000);
+
+        try {
+            // Build FormData
+            const payload = new FormData();
+            payload.append('productName', formData.productName);
+            payload.append('adType', formData.adType);
+            payload.append('scenes', JSON.stringify(formData.scenes));
+
+            if (formData.logoFile) payload.append('logoFile', formData.logoFile);
+            if (formData.productShotFile) payload.append('productShotFile', formData.productShotFile);
+
+            const res = await fetch("/api/v1/generate/video-ad", {
+                method: "POST",
+                body: payload
+            });
+
+            if (!res.ok) throw new Error("Failed to start generation");
+
+            const data = await res.json();
+            const jobId = data.jobId;
+
+            // Poll for status
+            let attempts = 0;
+            const poll = setInterval(async () => {
+                attempts++;
+                if (attempts > 60) {
+                    clearInterval(poll);
+                    setIsGenerating(false);
+                    toast({ title: "Timeout", description: "Taking too long.", variant: "destructive" });
+                    return;
+                }
+
+                try {
+                    const statusRes = await fetch(`/api/v1/videos/${jobId}/status`);
+                    if (statusRes.ok) {
+                        const sData = await statusRes.json();
+                        if (sData.video?.status === 'COMPLETED') {
+                            clearInterval(poll);
+                            toast({ title: "Ad Created!", description: "Redirecting to editor..." });
+                            router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(sData.video.originalUrl)}&videoName=${encodeURIComponent(formData.productName)}`);
+                        } else if (sData.video?.status === 'FAILED') {
+                            clearInterval(poll);
+                            setIsGenerating(false);
+                            toast({ title: "Failed", description: "Generation failed.", variant: "destructive" });
+                        }
+                    }
+                } catch (e) { }
+            }, 2000);
+
+        } catch (e) {
+            console.error(e);
+            setIsGenerating(false);
+            toast({ title: "Error", description: "Could not start generation", variant: "destructive" });
+        }
     };
 
     return (
@@ -155,15 +235,37 @@ export default function VideoAdWizard() {
                         />
                     </div>
 
-                    <div className="pt-4 border-t border-white/5">
+                    <div className="pt-4 border-t border-white/5 space-y-4">
                         <Label className="mb-2 block">Assets (Optional)</Label>
                         <div className="flex gap-4">
-                            <Button variant="outline" className="border-dashed border-white/20 hover:bg-white/5 text-gray-400">
-                                <UploadCloud className="w-4 h-4 mr-2" /> Upload Logo
-                            </Button>
-                            <Button variant="outline" className="border-dashed border-white/20 hover:bg-white/5 text-gray-400">
-                                <UploadCloud className="w-4 h-4 mr-2" /> Product Shot
-                            </Button>
+                            <div className="w-1/2">
+                                <Label className="text-xs text-gray-400 mb-1 block">Logo (PNG)</Label>
+                                <div className="flex items-center justify-center w-full">
+                                    <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-white/5 border-white/20 transition-colors">
+                                        <div className="flex flex-col items-center justify-center pt-5 pb-6 text-gray-400">
+                                            <UploadCloud className="w-6 h-6 mb-1" />
+                                            <p className="text-xs">{formData.logoFile ? formData.logoFile.name : 'Upload Logo'}</p>
+                                        </div>
+                                        <input type="file" className="hidden" accept="image/png,image/jpeg" onChange={(e) => {
+                                            if (e.target.files?.[0]) setFormData(prev => ({ ...prev, logoFile: e.target.files![0] }))
+                                        }} />
+                                    </label>
+                                </div>
+                            </div>
+                            <div className="w-1/2">
+                                <Label className="text-xs text-gray-400 mb-1 block">Product Shot (Image/Video)</Label>
+                                <div className="flex items-center justify-center w-full">
+                                    <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-white/5 border-white/20 transition-colors">
+                                        <div className="flex flex-col items-center justify-center pt-5 pb-6 text-gray-400">
+                                            <UploadCloud className="w-6 h-6 mb-1" />
+                                            <p className="text-xs">{formData.productShotFile ? formData.productShotFile.name : 'Upload Media'}</p>
+                                        </div>
+                                        <input type="file" className="hidden" accept="image/*,video/*" onChange={(e) => {
+                                            if (e.target.files?.[0]) setFormData(prev => ({ ...prev, productShotFile: e.target.files![0] }))
+                                        }} />
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -205,10 +307,10 @@ export default function VideoAdWizard() {
                         <RadioGroup value={formData.adType} onValueChange={(v) => setFormData(prev => ({ ...prev, adType: v }))} className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {[
                                 { id: 'talking_head', label: 'Talking Head', desc: 'Avatar speaks directly' },
-                                { id: 'faceless', label: 'Faceless', desc: 'Voiceover + Visuals' },
-                                { id: 'mixed', label: 'Mixed', desc: 'Avatar + B-roll' }
+                                { id: 'ugc_ad', label: 'UGC Ad', desc: 'Casual, authentic style' },
+                                { id: 'faceless', label: 'Faceless', desc: 'Voiceover + Visuals' }
                             ].map((type) => (
-                                <div key={type.id} className={`border rounded-xl p-4 cursor-pointer transition-all ${formData.adType === type.id ? 'border-pink-500 bg-pink-500/10' : 'border-white/10 hover:bg-white/5'}`}>
+                                <div key={type.id} onClick={() => setFormData(prev => ({ ...prev, adType: type.id }))} className={`border rounded-xl p-4 cursor-pointer transition-all ${formData.adType === type.id ? 'border-pink-500 bg-pink-500/10' : 'border-white/10 hover:bg-white/5'}`}>
                                     <div className="flex items-center gap-3">
                                         <RadioGroupItem value={type.id} id={type.id} />
                                         <Label htmlFor={type.id} className="cursor-pointer font-semibold">{type.label}</Label>

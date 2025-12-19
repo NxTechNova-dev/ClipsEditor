@@ -32,19 +32,52 @@ export default function FacelessWizard() {
     const handleNext = () => setStep(s => Math.min(4, s + 1));
     const handleBack = () => setStep(s => Math.max(1, s - 1));
 
-    const handleAutoGenerate = () => {
-        // Mock beat generation
-        setFormData(prev => ({
-            ...prev,
-            beats: [
-                `Did you know this about ${prev.topic}?`,
-                "It's a common misconception that...",
-                "But actually recent studies show...",
-                "Here is why that matters for you.",
-                "Follow for more insights!"
-            ]
-        }));
-        toast({ title: "Script Generated", description: "Review the beats in the next step." });
+    const handleAutoGenerate = async () => {
+        if (!formData.topic) return;
+
+        try {
+            toast({ title: "Reasoning...", description: "AI is brainstorming ideas..." });
+
+            const systemPrompt = `You are a viral content strategist. Generate 5 short, punchy script beats for a video about the user's topic. 
+            Format: Returns strictly a JSON array of strings. Example: ["Hook: ...", "Fact 1: ...", "Fact 2: ...", "Fact 3: ...", "Conclusion: ..."]`;
+
+            const res = await fetch("/api/ai/text", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    prompt: `Topic: ${formData.topic}. Format: ${formData.format}`,
+                    systemPrompt: systemPrompt
+                })
+            });
+
+            if (!res.ok) throw new Error("Failed to generate");
+
+            const data = await res.json();
+            let text = data.text;
+
+            // Attempt to parse JSON
+            try {
+                // Heuristic to clean markdown code blocks if Llama adds them
+                text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+                const beats = JSON.parse(text);
+                if (Array.isArray(beats)) {
+                    setFormData(prev => ({ ...prev, beats }));
+                    toast({ title: "Ideas Generated", description: "Review the beats below." });
+                    return;
+                }
+            } catch (e) {
+                console.warn("JSON Parse failed, falling back to line split", e);
+            }
+
+            // Fallback: Split by newlines
+            const lines = text.split('\n').filter((l: string) => l.trim().length > 0).slice(0, 5);
+            setFormData(prev => ({ ...prev, beats: lines }));
+            toast({ title: "Ideas Generated", description: "Review the beats below." });
+
+        } catch (error) {
+            console.error(error);
+            toast({ title: "Error", description: "Failed to generate ideas.", variant: "destructive" });
+        }
     };
 
     const updateBeat = (index: number, val: string) => {
@@ -91,50 +124,41 @@ export default function FacelessWizard() {
             const data = await res.json();
             const jobId = data.jobId;
 
-            // Poll for status (Mocked as fast/instant)
-            toast({ title: "Generating Video...", description: "Stitching scenes together." });
-
-            // Short polling simulation
+            // Poll for status
             let attempts = 0;
+            const maxAttempts = 60; // 60 seconds
+
             const poll = setInterval(async () => {
                 attempts++;
-                try {
-                    const statusRes = await fetch(`/api/jobs/status/${jobId}`); // Using proxy endpoint
-                    // Ideally check `data.data.status` if consistent with process route
-                    // Our generic route might wrap it. 
-
-                    // Direct DB check via API for now assuming simpler response structure from our new route
-                    // Actually, let's just fetch the video status via a simpler method if proxy is complex.
-                    // But wait, the new route returned `jobId`.
-
-                    // Let's assume the mock is instant as per my implementation.
+                if (attempts > maxAttempts) {
                     clearInterval(poll);
-
-                    // Fetch the video details to get the URL
-                    // We can reuse the `/api/v1/videos/[id]/status` if it exists, or just redirect blindly?
-                    // Let's redirect to editor with just the ID, but editor needs URL.
-                    // Let's assume instant success and redirect to a known pattern or fetch it one last time.
-
-                    // Better: Fetch video details.
-                    // Do we have an endpoint for GET video?
-                    // We can use the status endpoint I saw earlier: `api/v1/videos/[id]/status`
-                    const videoRes = await fetch(`/api/v1/videos/${jobId}/status`);
-                    const videoData = await videoRes.json();
-
-                    if (videoData.video?.originalUrl) {
-                        router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(videoData.video.originalUrl)}&videoName=${encodeURIComponent(formData.topic)}`);
-                    } else {
-                        // Fallback for demo if status endpoint lags
-                        router.push("/dashboard/edit?projectId=" + jobId);
-                    }
-
-                } catch (e) {
-                    clearInterval(poll);
-                    console.error(e);
-                    // Fallback
-                    router.push("/dashboard/edit?projectId=" + jobId);
+                    setIsGenerating(false);
+                    toast({ title: "Timeout", description: "Generation is taking longer than expected. Check 'My Videos'.", variant: "destructive" });
+                    return;
                 }
-            }, 1000);
+
+                try {
+                    // Check video status (assuming this endpoint exists and returns video object)
+                    const statusRes = await fetch(`/api/v1/videos/${jobId}/status`);
+                    if (statusRes.ok) {
+                        const sData = await statusRes.json();
+                        const status = sData.video?.status;
+
+                        if (status === 'COMPLETED') {
+                            clearInterval(poll);
+                            toast({ title: "Success", description: "Video generated!" });
+                            // Redirect to editor
+                            router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(sData.video.originalUrl)}&videoName=${encodeURIComponent(formData.topic)}`);
+                        } else if (status === 'FAILED') {
+                            clearInterval(poll);
+                            setIsGenerating(false);
+                            toast({ title: "Generation Failed", description: sData.video?.error || "Unknown error", variant: "destructive" });
+                        }
+                    }
+                } catch (e) {
+                    console.error("Polling error", e);
+                }
+            }, 2000);
 
         } catch (e) {
             console.error(e);

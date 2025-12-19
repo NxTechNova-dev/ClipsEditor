@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import HomeHeader from "@/components/HomeHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Video, Download, Edit, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+import { Loader2, Video, Download, Edit, ArrowLeft, CheckCircle2, AlertCircle, FileJson, Music } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 
@@ -116,6 +116,49 @@ export default function VideoResultsPage() {
                 </CardContent>
             </Card>
 
+            {/* Pipeline Artifacts (Debug Monitor) */}
+            {(video?.audioUrl || video?.wordTimestampUrl || video?.clipsPlanUrl) && (
+                <Card className="bg-[#1f1035] border-white/10">
+                    <CardContent className="p-6">
+                        <h3 className="text-lg font-semibold mb-4 text-white flex items-center gap-2">
+                            Pipeline Monitor <Badge variant="outline" className="text-xs">DEBUG</Badge>
+                        </h3>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {video.audioUrl && (
+                                <a href={video.audioUrl} target="_blank" rel="noopener noreferrer">
+                                    <Button variant="outline" className="w-full justify-start border-white/10 hover:bg-white/5">
+                                        <div className="p-1 bg-blue-500/20 rounded mr-2">
+                                            <Music className="w-4 h-4 text-blue-400" />
+                                        </div>
+                                        Extracted Audio
+                                    </Button>
+                                </a>
+                            )}
+                            {video.wordTimestampUrl && (
+                                <a href={video.wordTimestampUrl} target="_blank" rel="noopener noreferrer">
+                                    <Button variant="outline" className="w-full justify-start border-white/10 hover:bg-white/5">
+                                        <div className="p-1 bg-yellow-500/20 rounded mr-2">
+                                            <FileJson className="w-4 h-4 text-yellow-400" />
+                                        </div>
+                                        Transcript JSON
+                                    </Button>
+                                </a>
+                            )}
+                            {video.clipsPlanUrl && (
+                                <a href={video.clipsPlanUrl} target="_blank" rel="noopener noreferrer">
+                                    <Button variant="outline" className="w-full justify-start border-white/10 hover:bg-white/5">
+                                        <div className="p-1 bg-purple-500/20 rounded mr-2">
+                                            <FileJson className="w-4 h-4 text-purple-400" />
+                                        </div>
+                                        LLM Plan JSON
+                                    </Button>
+                                </a>
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
             {/* Clips Grid */}
             <div className="space-y-4">
                 <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -160,6 +203,17 @@ export default function VideoResultsPage() {
                                             </Button>
                                         </Link>
                                     </div>
+
+                                    {/* Debug: Trimmed Video */}
+                                    {clip.trimmedUrl && (
+                                        <div className="pt-2 border-t border-white/5">
+                                            <a href={clip.trimmedUrl} target="_blank" rel="noopener noreferrer">
+                                                <Button size="sm" variant="ghost" className="w-full text-xs text-gray-500 hover:text-white h-6">
+                                                    View Raw Trim (Processing Step 1)
+                                                </Button>
+                                            </a>
+                                        </div>
+                                    )}
                                 </div>
                             </Card>
                         ))}

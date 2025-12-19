@@ -38,6 +38,7 @@ model User {
   events                 UserEvent[]
   featurePurchases       UserFeaturePurchase[]
   videos                 Video[]
+  templates              Template[]
 }
 
 model Subscription {
@@ -167,6 +168,8 @@ model Video {
   wordTimestampFormat String?
   wordTimestampId     String?
   wordTimestampUrl    String?
+  audioUrl            String?
+  clipsPlanUrl        String?
   templateId          String? // Captions template ID
   // Quality Settings
   targetFps           Int?   // 30, 60 or null (original)
@@ -183,6 +186,7 @@ model Clip {
   url                 String
   startTime           Float
   endTime             Float
+  trimmedUrl          String?
   createdAt           DateTime  @default(now())
   duration            Float
   externalCreatedAt   DateTime?
@@ -791,4 +795,24 @@ enum PipelineType {
 enum MusicProviderType {
   AI_GENERATION
   STOCK_LIBRARY
+}
+
+model Template {
+  id           String   @id @default(cuid())
+  name         String
+  thumbnailUrl String?
+  font         String
+  textColor    String
+  backgroundColor String?
+  styleConfig  Json?
+  isPublic     Boolean  @default(false)
+  userId       String?
+  category     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([isPublic])
 }

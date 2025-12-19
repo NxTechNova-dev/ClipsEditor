@@ -32,6 +32,8 @@ export default function DashboardHome() {
     const { toast } = useToast();
     const [recentVideos, setRecentVideos] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
 
     useEffect(() => {
         // Check for subscription success
@@ -95,6 +97,66 @@ export default function DashboardHome() {
             </div>
         </div>
     );
+
+
+    const getVideoMetadata = (file: File): Promise<{ duration: number; width: number; height: number }> => {
+        return new Promise((resolve, reject) => {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            video.onloadedmetadata = () => {
+                window.URL.revokeObjectURL(video.src);
+                resolve({
+                    duration: video.duration,
+                    width: video.videoWidth,
+                    height: video.videoHeight
+                });
+            };
+            video.onerror = () => reject("Failed to load video metadata");
+            video.src = window.URL.createObjectURL(file);
+        });
+    };
+
+    const handleQuickUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !session?.user?.id) return;
+
+        try {
+            setIsUploading(true);
+            setUploadProgress(10);
+            toast({ title: "Starting Upload", description: "Analyzing video..." });
+
+            // 1. Metadata
+            const metadata = await getVideoMetadata(file);
+
+            setUploadProgress(30);
+
+            // 2. Upload (Using default balanced settings)
+            const { uploadVideoOnly } = await import("@/lib/api"); // Dynamic import to avoid circular deps if any
+
+            const jobResponse = await uploadVideoOnly(
+                file,
+                (progress) => setUploadProgress(Math.round(progress)),
+                { duration: metadata.duration, width: metadata.width, height: metadata.height }
+            );
+
+            if (!jobResponse.ok) throw new Error("Upload failed");
+
+            const result = JSON.parse(await jobResponse.text());
+            if (result.success) {
+                setUploadProgress(100);
+                toast({ title: "Upload Complete", description: "Video added to Media Library." });
+                // Optional: Redirect to media library or just reset
+                setTimeout(() => setIsUploading(false), 2000);
+            } else {
+                throw new Error(result.error);
+            }
+
+        } catch (error: any) {
+            console.error(error);
+            toast({ title: "Upload Failed", description: error.message, variant: "destructive" });
+            setIsUploading(false);
+        }
+    };
 
     return (
         <div className="min-h-screen bg-[#0a0118] text-white font-sans p-6 md:p-8 space-y-10">
@@ -168,64 +230,52 @@ export default function DashboardHome() {
                 ))}
             </div>
 
-            {/* 📁 Recent Projects */}
+            {/* 📤 Quick Upload (Replaces Recent Projects) */}
             <div className="space-y-4">
                 <h2 className="text-xl font-bold text-gray-200 flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-purple-400" />
-                    Recent Projects
+                    <Film className="w-5 h-5 text-purple-400" />
+                    Quick Upload
                 </h2>
 
-                {isLoading ? (
-                    <div className="flex gap-4 overflow-x-auto pb-4">
-                        {[1, 2, 3].map(i => <Skeleton key={i} className="min-w-[250px] h-40 rounded-xl bg-[#1f1035]" />)}
-                    </div>
-                ) : recentVideos.length > 0 ? (
-                    <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-purple-900 scrollbar-track-transparent">
-                        {recentVideos.map((video) => {
-                            const isProcessing = video.status &&
-                                !['completed', 'COMPLETED', 'succeeded', 'failed', 'FAILED'].includes(video.status);
+                <div className="relative group">
+                    <div className="absolute inset-0 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-2xl blur-lg opacity-50 group-hover:opacity-100 transition-opacity" />
+                    <label className="relative block w-full h-32 bg-[#1f1035] border-2 border-dashed border-white/10 rounded-2xl hover:border-purple-500/50 hover:bg-[#2a1645] transition-all cursor-pointer overflow-hidden">
+                        <input
+                            type="file"
+                            className="hidden"
+                            accept="video/*"
+                            disabled={isUploading}
+                            onChange={handleQuickUpload}
+                        />
 
-                            if (isProcessing) {
-                                return (
-                                    <VideoStatusCard
-                                        key={video.id}
-                                        jobId={video.id}
-                                        title={video.title || "Processing..."}
-                                        initialStatus={video.status}
-                                        className="min-w-[280px] w-[280px] flex-shrink-0 mb-0 h-full"
-                                    />
-                                );
-                            }
-
-                            return (
-                                <Link key={video.id} href={`/dashboard/results/${video.id}`} className="min-w-[280px] w-[280px] flex-shrink-0 group block">
-                                    <div className="bg-[#1f1035] border border-white/5 rounded-xl overflow-hidden hover:border-purple-500/50 transition-all h-full flex flex-col">
-                                        <div className="aspect-video bg-black/50 relative flex items-center justify-center group-hover:bg-black/40">
-                                            <Video className="w-8 h-8 text-gray-600 group-hover:text-white transition-colors" />
-                                            <Badge className="absolute top-2 right-2 bg-black/60 backdrop-blur-md text-xs">{video.status}</Badge>
-                                        </div>
-                                        <div className="p-3 bg-[#1f1035]">
-                                            <h4 className="font-medium text-white truncate">{video.title || "Untitled Project"}</h4>
-                                            <p className="text-xs text-gray-500 mt-1">{new Date(video.uploadedAt || video.createdAt || Date.now()).toLocaleDateString()}</p>
+                        <div className="absolute inset-0 flex items-center justify-center gap-6">
+                            {isUploading ? (
+                                <div className="flex flex-col items-center animate-in fade-in zoom-in">
+                                    <div className="w-12 h-12 rounded-full border-4 border-white/10 border-t-purple-500 animate-spin mb-3" />
+                                    <div className="text-sm font-medium text-purple-200">Uploading to Library... {uploadProgress}%</div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:scale-110 group-hover:bg-purple-500/20 transition-all">
+                                        <div className="relative">
+                                            <Film className="w-6 h-6 text-gray-400 group-hover:text-purple-300" />
+                                            <Plus className="w-3 h-3 absolute -bottom-1 -right-1 text-white bg-purple-500 rounded-full" />
                                         </div>
                                     </div>
-                                </Link>
-                            );
-                        })}
-                    </div>
-                ) : (
-                    <div className="flex flex-col items-center justify-center py-12 bg-[#1f1035]/30 border border-dashed border-white/10 rounded-xl group hover:border-purple-500/50 hover:bg-[#1f1035]/50 transition-all cursor-pointer" onClick={() => router.push('/dashboard/generate')}>
-                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-purple-500/20 transition-all">
-                            <Plus className="w-8 h-8 text-gray-400 group-hover:text-purple-400" />
+                                    <div className="text-left">
+                                        <h3 className="text-lg font-semibold text-white group-hover:text-purple-300 transition-colors">Upload Video</h3>
+                                        <p className="text-sm text-gray-400">Drag & drop or click to add to Media Library</p>
+                                    </div>
+                                </>
+                            )}
                         </div>
-                        <h3 className="text-lg font-semibold text-white mb-2">Start Your First Project</h3>
-                        <p className="text-gray-400 text-sm max-w-md text-center mb-6">Create stunning videos with AI, repurpose existing content, or edit your own footage.</p>
-                        <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white border-0">
-                            <Sparkles className="w-4 h-4 mr-2" />
-                            Create New Video
-                        </Button>
-                    </div>
-                )}
+
+                        {/* Progress Bar Background */}
+                        {isUploading && (
+                            <div className="absolute bottom-0 left-0 h-1 bg-purple-500 transition-all duration-300 ease-out" style={{ width: `${uploadProgress}%` }} />
+                        )}
+                    </label>
+                </div>
             </div>
 
             {/* 📂 Subcategories */}

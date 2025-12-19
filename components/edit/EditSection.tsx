@@ -327,54 +327,114 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
     outlineWidth: selectedPreset.outlineWidth || 1
   });
 
-  // State for user's saved custom presets
-  const [customPresets, setCustomPresets] = useState<CaptionPreset[]>([]);
+  // State for DB templates
+  const [dbTemplates, setDbTemplates] = useState<CaptionPreset[]>([]);
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
 
-  // State for tracking if we're in edit mode
-  const [editMode, setEditMode] = useState(false);
-
-  // When initialPreset changes, update the selected preset
+  // Fetch templates from API
   useEffect(() => {
-    if (initialPreset) {
-      setSelectedPreset(initialPreset);
-      setCustomPreset({
-        ...initialPreset,
-        id: 'custom',
-        name: 'Custom',
-        letterSpacing: initialPreset.letterSpacing || 0,
-        wordSpacing: initialPreset.wordSpacing || 0,
-        textOutline: initialPreset.textOutline || false,
-        outlineColor: initialPreset.outlineColor || '#000000',
-        outlineWidth: initialPreset.outlineWidth || 1
-      });
-    }
-  }, [initialPreset]);
-
-  // Load custom presets from localStorage
-  useEffect(() => {
-    const savedPresets = localStorage.getItem('customCaptionPresets');
-    if (savedPresets) {
+    const fetchTemplates = async () => {
       try {
-        setCustomPresets(JSON.parse(savedPresets));
+        const res = await fetch('/api/templates');
+        if (res.ok) {
+          const data = await res.json();
+          // Map DB templates to CaptionPreset format
+          const mapped = data.map((t: any) => ({
+            id: t.id,
+            name: t.name,
+            fontFamily: t.font,
+            color: t.textColor,
+            bgColor: t.backgroundColor || 'transparent',
+            // Default values for missing fields or map from styleConfig
+            fontSize: t.styleConfig?.fontSize || 42,
+            fontWeight: t.styleConfig?.fontWeight || 'normal',
+            bgOpacity: t.styleConfig?.bgOpacity || 0,
+            textShadow: t.styleConfig?.textShadow || false,
+            animation: t.styleConfig?.animation || 'highlight',
+            position: 'center',
+            marginY: 0,
+            wordsPerLine: t.styleConfig?.wordsPerLine || 4,
+            highlightColor: t.styleConfig?.highlightColor || '#FFFF00',
+            textOutline: t.styleConfig?.textOutline || false,
+            outlineColor: t.styleConfig?.outlineColor || '#000000',
+            outlineWidth: t.styleConfig?.outlineWidth || 1,
+            isPublic: t.isPublic, // Keep track if it's global
+            userId: t.userId
+          }));
+          setDbTemplates(mapped);
+        }
       } catch (error) {
-        console.error('Failed to parse saved presets:', error);
+        console.error("Failed to fetch templates", error);
       }
-    }
+    };
+    fetchTemplates();
   }, []);
 
-  // Save custom presets to localStorage when they change
-  useEffect(() => {
-    if (customPresets.length > 0) {
-      localStorage.setItem('customCaptionPresets', JSON.stringify(customPresets));
+  // Save current custom preset to DB
+  const saveTemplateToDb = async () => {
+    setIsSavingTemplate(true);
+    try {
+      const payload = {
+        name: customPreset.name,
+        font: customPreset.fontFamily,
+        textColor: customPreset.color,
+        backgroundColor: customPreset.bgColor,
+        category: 'Custom',
+        isPublic: false,
+        styleConfig: {
+          fontSize: customPreset.fontSize,
+          fontWeight: customPreset.fontWeight,
+          bgOpacity: customPreset.bgOpacity,
+          textShadow: customPreset.textShadow,
+          animation: customPreset.animation,
+          wordsPerLine: customPreset.wordsPerLine,
+          highlightColor: customPreset.highlightColor,
+          textOutline: customPreset.textOutline,
+          outlineColor: customPreset.outlineColor,
+          outlineWidth: customPreset.outlineWidth
+        }
+      };
+
+      const res = await fetch('/api/templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        const newT = await res.json();
+        // Add to local state immediately
+        const mappedNew = {
+          ...customPreset,
+          id: newT.id,
+          name: newT.name,
+          userId: newT.userId,
+          isPublic: false
+        };
+        setDbTemplates([mappedNew, ...dbTemplates]);
+        // toast({ title: "Template Saved", description: "Your style has been saved to templates." });
+        alert("Template Saved!"); // Fallback if toast not avail here
+      }
+    } catch (e) {
+      console.error("Error saving template", e);
+      alert("Failed to save template");
+    } finally {
+      setIsSavingTemplate(false);
     }
-  }, [customPresets]);
+  };
+
 
   // Handle preset selection
   const handlePresetSelect = (presetId: string) => {
-    // Find from predefined options
+    // Check Predefined
     let preset = PRESET_OPTIONS.find(p => p.id === presetId);
 
-    // If not found, check custom presets
+    // Check DB Templates
+    if (!preset) {
+      preset = dbTemplates.find(p => p.id === presetId);
+    }
+
+    // Check Local Storage Custom
     if (!preset) {
       preset = customPresets.find(p => p.id === presetId);
     }
@@ -387,57 +447,47 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
     }
   };
 
-  // Handle custom preset property changes
-  const handleCustomPresetChange = <K extends keyof CaptionPreset>(
-    property: K,
-    value: CaptionPreset[K]
-  ) => {
-    const updatedPreset = { ...customPreset, [property]: value };
-    setCustomPreset(updatedPreset);
+  // ... (Keep handleCustomPresetChange)
+  const [editMode, setEditMode] = useState(false);
+  const [customPresets, setCustomPresets] = useState<CaptionPreset[]>([]);
 
-    // Auto-apply changes if in edit mode
-    if (editMode) {
-      onPresetChange(updatedPreset);
+  // Load custom presets from local storage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('custom_caption_presets');
+    if (saved) {
+      try {
+        setCustomPresets(JSON.parse(saved));
+      } catch (e) {
+        console.error("Failed to parse custom presets", e);
+      }
     }
+  }, []);
+
+  const handleCustomPresetChange = (key: keyof CaptionPreset, value: any) => {
+    setCustomPreset((prev) => {
+      const updated = { ...prev, [key]: value };
+      // If we change font/color etc, we are editing.
+      // But we don't necessarily want to toggle editMode just by typing name.
+      // editMode is mostly for "Apply" button logic vs auto-apply
+      return updated;
+    });
+    setEditMode(true);
   };
 
-  // Save current custom preset
-  const saveCustomPreset = () => {
-    const timestamp = new Date().getTime();
-    const newCustomPreset = {
-      ...customPreset,
-      id: `custom-${timestamp}`,
-      name: `Custom ${customPresets.length + 1}`
-    };
-
-    const updatedCustomPresets = [...customPresets, newCustomPreset];
-    setCustomPresets(updatedCustomPresets);
-    setSelectedPreset(newCustomPreset);
-    onPresetChange(newCustomPreset);
+  const applyCustomPreset = () => {
+    onPresetChange(customPreset);
     setEditMode(false);
   };
 
-  // Toggle edit mode
-  const toggleEditMode = () => {
-    setEditMode(!editMode);
-    if (!editMode) {
-      // When entering edit mode, apply the custom preset
-      onPresetChange(customPreset);
-    }
-  };
-
-  // Apply custom preset
-  const applyCustomPreset = () => {
-    onPresetChange(customPreset);
-  };
 
   return (
     <div className="px-4 py-3 rounded-lg border border-white/10 w-full">
       <h3 className="text-xl font-bold mb-4">Caption Styles</h3>
 
       <Tabs defaultValue="presets">
-        <TabsList className="grid grid-cols-2 mb-4">
-          <TabsTrigger value="presets">Preset Styles</TabsTrigger>
+        <TabsList className="grid grid-cols-3 mb-4">
+          <TabsTrigger value="presets">Presets</TabsTrigger>
+          <TabsTrigger value="templates">My Templates</TabsTrigger>
           <TabsTrigger value="custom">Customize</TabsTrigger>
         </TabsList>
 
@@ -455,11 +505,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                   }`}
                 onClick={() => handlePresetSelect(preset.id)}
               >
-                <RadioGroupItem
-                  value={preset.id}
-                  id={preset.id}
-                  className="sr-only"
-                />
+                {/* ... (Existing Preset Render) ... */}
                 <div className="flex flex-col h-full">
                   <Label
                     htmlFor={preset.id}
@@ -475,7 +521,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                       backgroundColor: '#49556c',
                       color: preset.color,
                       fontFamily: preset.fontFamily,
-                      fontSize: `16px`, // Half size for preview with scaling
+                      fontSize: `16px`,
                       fontWeight: preset.fontWeight,
                       textShadow: preset.textShadow ? '1px 1px 2px rgba(0,0,0,0.8)' : 'none',
                       position: 'relative',
@@ -491,84 +537,16 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                         padding: preset.id === 'Highlight-Box' ? '0 4px' : 0,
                         textShadow: preset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
                           preset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
-                        // Apply special scaling for New Amsterdam preset
                         transform: preset.id === 'new-amsterdam' && preset.highlightScale ?
                           `scale(${preset.highlightScale})` : 'none',
-                        display: 'inline-block', // Required for transform to work properly
-                        transformOrigin: 'center', // Scale from center
+                        display: 'inline-block',
+                        transformOrigin: 'center',
                         WebkitTextStroke: preset.textOutline ?
                           `${preset.outlineWidth || 1}px ${preset.outlineColor || '#000000'}` : 'inherit'
-                      }}>how</span> the subtitles look
+                      }}>how</span> look
                     </span>
                   </div>
                 </div>
-
-                {selectedPreset?.id === preset.id && (
-                  <div className="absolute top-2 right-2 text-purple-600">
-                    <Check size={16} />
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {/* Show saved custom presets */}
-            {customPresets.map((preset) => (
-              <div
-                key={preset.id}
-                className={`border rounded-lg p-2 relative cursor-pointer hover:bg-white/5 transition-colors ${selectedPreset?.id === preset.id ? 'border-purple-500 bg-purple-500/20' : 'border-white/10'
-                  }`}
-                onClick={() => handlePresetSelect(preset.id)}
-              >
-                <RadioGroupItem
-                  value={preset.id}
-                  id={preset.id}
-                  className="sr-only"
-                />
-                <div className="flex flex-col h-full">
-                  <Label
-                    htmlFor={preset.id}
-                    className="font-medium cursor-pointer flex justify-between"
-                  >
-                    <span>{preset.name}</span>
-                  </Label>
-
-                  {/* Custom Preset Preview */}
-                  <div
-                    className="h-16 mt-2 rounded flex items-center justify-center text-center p-2"
-                    style={{
-                      backgroundColor: '#49556c',
-                      color: preset.color,
-                      fontFamily: preset.fontFamily,
-                      fontSize: `16px`, // Half size for preview with scaling
-                      fontWeight: preset.fontWeight,
-                      textShadow: preset.textShadow ? '1px 1px 2px rgba(0,0,0,0.8)' : 'none',
-                      position: 'relative',
-                      overflow: 'hidden',
-                      WebkitTextStroke: preset.textOutline ?
-                        `${preset.outlineWidth || 1}px ${preset.outlineColor || '#000000'}` : 'inherit'
-                    }}
-                  >
-                    <span style={{
-                      textTransform: preset.id.includes('word') || preset.id === 'mirage' || preset.id === 'iman' ? 'uppercase' : 'none',
-                      fontWeight: preset.fontWeight
-                    }}>
-                      This is <span style={{
-                        color: preset.highlightColor,
-                        padding: preset.id === 'Highlight-Box' ? '0 4px' : 0,
-                        textShadow: preset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
-                          preset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
-                        // Apply special scaling for New Amsterdam preset
-                        transform: preset.id === 'new-amsterdam' && preset.highlightScale ?
-                          `scale(${preset.highlightScale})` : 'none',
-                        display: 'inline-block', // Required for transform to work properly
-                        transformOrigin: 'center', // Scale from center
-                        WebkitTextStroke: preset.textOutline ?
-                          `${preset.outlineWidth || 1}px ${preset.outlineColor || '#000000'}` : 'inherit'
-                      }}>how</span> the subtitles look
-                    </span>
-                  </div>
-                </div>
-
                 {selectedPreset?.id === preset.id && (
                   <div className="absolute top-2 right-2 text-purple-600">
                     <Check size={16} />
@@ -579,36 +557,90 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
           </RadioGroup>
         </TabsContent>
 
+        {/* Templates Tab (DB Templates) */}
+        <TabsContent value="templates" className="space-y-4">
+          <RadioGroup
+            value={selectedPreset?.id || ""}
+            onValueChange={handlePresetSelect}
+            className="grid grid-cols-2 gap-2"
+          >
+            {/* Global and User Templates from DB */}
+            {dbTemplates.map((preset) => (
+              <div
+                key={preset.id}
+                className={`border rounded-lg p-2 relative cursor-pointer hover:bg-white/5 transition-colors ${selectedPreset?.id === preset.id ? 'border-purple-500 bg-purple-500/20' : 'border-white/10'
+                  }`}
+                onClick={() => handlePresetSelect(preset.id)}
+              >
+                <div className="flex flex-col h-full">
+                  <div className="flex justify-between items-center">
+                    <Label className="font-medium cursor-pointer truncate">{preset.name}</Label>
+                    {/* Badge for Type */}
+                    {(preset as any).isPublic ?
+                      <span className='text-[10px] bg-blue-500/20 text-blue-300 px-1 rounded'>Global</span> :
+                      <span className='text-[10px] bg-green-500/20 text-green-300 px-1 rounded'>My</span>
+                    }
+                  </div>
+
+                  <div
+                    className="h-16 mt-2 rounded flex items-center justify-center text-center p-2"
+                    style={{
+                      backgroundColor: '#49556c',
+                      color: preset.color,
+                      fontFamily: preset.fontFamily,
+                      fontWeight: preset.fontWeight,
+                      textShadow: preset.textShadow ? '1px 1px 2px rgba(0,0,0,0.8)' : 'none',
+                      fontSize: '16px',
+                      overflow: 'hidden'
+                    }}
+                  >
+                    <span style={{ fontWeight: preset.fontWeight }}>
+                      Preview <span style={{ color: preset.highlightColor }}>Text</span>
+                    </span>
+                  </div>
+                </div>
+                {selectedPreset?.id === preset.id && (
+                  <div className="absolute top-2 right-2 text-purple-600">
+                    <Check size={16} />
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {dbTemplates.length === 0 && (
+              <div className="col-span-2 text-center py-8 text-gray-500 border border-dashed border-white/10 rounded-lg">
+                No templates found. Save your styles to see them here!
+              </div>
+            )}
+          </RadioGroup>
+        </TabsContent>
+
+
         {/* Custom Section */}
         <TabsContent value="custom" className="space-y-4">
           <div className="flex justify-between items-center mb-4">
-            <h4 className="font-semibold">
-              {editMode ? 'Editing Style' : 'Custom Style'}
-            </h4>
+            {/* ... */}
             <div className="flex gap-2">
+              <Input
+                className="h-8 w-32 bg-black/20 border-white/10"
+                placeholder="Template Name"
+                value={customPreset.name}
+                onChange={(e) => setCustomPreset({ ...customPreset, name: e.target.value })}
+              />
               <Button
-                variant="outline"
+                variant="default"
                 size="sm"
-                onClick={toggleEditMode}
-                className="gap-1 bg-transparent border-white/10 text-gray-200 hover:bg-white/5 hover:text-white"
+                onClick={saveTemplateToDb}
+                disabled={isSavingTemplate}
+                className="gap-1 bg-green-600 hover:bg-green-700"
               >
-                <Edit2 size={16} />
-                {editMode ? 'Editing...' : 'Edit'}
+                <Save size={16} />
+                {isSavingTemplate ? 'Saving...' : 'Save'}
               </Button>
-
-              {editMode && (
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={saveCustomPreset}
-                  className="gap-1"
-                >
-                  <Save size={16} />
-                  Save
-                </Button>
-              )}
             </div>
           </div>
+          {/* ... (Rest of Custom Form) ... */}
+
 
           {/* Preview of custom style */}
           <div
