@@ -1,11 +1,29 @@
 import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
+import { prisma, isPrismaAvailable } from '@/lib/prisma';
 import { Button } from '@/components/ui/button';
 import { Card, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, Edit } from 'lucide-react';
 
+// Force dynamic rendering - this page requires database access
+export const dynamic = 'force-dynamic';
 
 export default async function TemplatesPage() {
+    // Return empty state if Prisma is not available
+    if (!isPrismaAvailable()) {
+        return (
+            <div className="p-8 space-y-6">
+                <div className="flex justify-between items-center">
+                    <div>
+                        <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-600">
+                            Templates
+                        </h1>
+                        <p className="text-gray-400 mt-2">Database connection unavailable.</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     const templates = await prisma.template.findMany({
         orderBy: { createdAt: 'desc' },
     });
