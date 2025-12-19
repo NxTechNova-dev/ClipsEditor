@@ -141,8 +141,8 @@ export default function VideoResultsPage() {
                             </div>
                         </div>
                         <Badge className={`px-3 py-1 border-0 ${isCompleted ? 'bg-green-500/20 text-green-400' :
-                                isFailed ? 'bg-red-500/20 text-red-400' :
-                                    'bg-yellow-500/20 text-yellow-400'
+                            isFailed ? 'bg-red-500/20 text-red-400' :
+                                'bg-yellow-500/20 text-yellow-400'
                             }`}>
                             {isCompleted && <CheckCircle2 className="w-3.5 h-3.5 mr-2" />}
                             {isFailed && <AlertCircle className="w-3.5 h-3.5 mr-2" />}
@@ -181,7 +181,7 @@ export default function VideoResultsPage() {
                         {/* Step 2: Audio Extraction */}
                         <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
                             <div className="flex items-center gap-4">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${video?.audioUrl ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>2</div>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${(video?.audioUrl || clips.length > 0) ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>2</div>
                                 <div>
                                     <p className="font-medium text-white">Audio Extraction</p>
                                     <p className="text-xs text-gray-400">Extracted audio for transcription</p>
@@ -202,6 +202,8 @@ export default function VideoResultsPage() {
                                             </Button>
                                         </a>
                                     </>
+                                ) : clips.length > 0 ? (
+                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete (file not saved)</Badge>
                                 ) : (
                                     <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
                                 )}
@@ -211,7 +213,7 @@ export default function VideoResultsPage() {
                         {/* Step 3: Transcription */}
                         <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
                             <div className="flex items-center gap-4">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${video?.wordTimestampUrl ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>3</div>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${(video?.wordTimestampUrl || clips.length > 0) ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>3</div>
                                 <div>
                                     <p className="font-medium text-white">Transcription</p>
                                     <p className="text-xs text-gray-400">Word-level timestamps via AI</p>
@@ -232,6 +234,8 @@ export default function VideoResultsPage() {
                                             </Button>
                                         </a>
                                     </>
+                                ) : clips.length > 0 ? (
+                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete (file not saved)</Badge>
                                 ) : (
                                     <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
                                 )}
@@ -241,7 +245,7 @@ export default function VideoResultsPage() {
                         {/* Step 4: AI Clip Selection - with segments viewer */}
                         <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
                             <div className="flex items-center gap-4">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${video?.clipsPlanUrl ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>4</div>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${(video?.clipsPlanUrl || clips.length > 0) ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>4</div>
                                 <div>
                                     <p className="font-medium text-white">AI Clip Selection</p>
                                     <p className="text-xs text-gray-400">LLM identifies viral segments</p>
@@ -312,6 +316,8 @@ export default function VideoResultsPage() {
                                             </Button>
                                         </a>
                                     </>
+                                ) : clips.length > 0 ? (
+                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete (file not saved)</Badge>
                                 ) : (
                                     <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
                                 )}
