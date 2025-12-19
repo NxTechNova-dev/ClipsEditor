@@ -102,7 +102,16 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
             if (stepId === 'clip_selection') {
                 systemPrompt = `You are an expert video editor. Extract viral clips (15-60s) from the transcript.
 CRITICAL: Ensure clips start and end at complete sentence boundaries.
-Schema (JSON Array): [{"start": float, "end": float, "title": string, "filename": string, "reason": string, "virality_score": int}]`;
+### Output Format:
+Schema (JSON Array): 
+[{
+  "start": float, 
+  "end": float, 
+  "title": string, // Catchy Title With Spaces (e.g. "The Future of AI")
+  "filename": string, // safe_filename_with_underscores (e.g. "the_future_of_ai")
+  "reason": string, 
+  "virality_score": int
+}]`;
             }
 
             try {
@@ -217,7 +226,8 @@ Schema:
 [{
   "start": number, // start time in seconds (float)
   "end": number,   // end time in seconds (float)
-  "title": string, // Catchy title for the clip
+  "title": string, // Catchy Title With Spaces (e.g. "Mind Blowing Fact")
+  "filename": string, // safe_filename_with_underscores (e.g. "mind_blowing_fact")
   "reason": string, // Why this is viral
   "virality_score": number // 1-100
 }]

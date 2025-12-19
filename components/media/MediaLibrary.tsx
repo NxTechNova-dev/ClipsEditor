@@ -399,10 +399,12 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                 {video.originalUrl ? (
                     <video
                         src={video.originalUrl}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-contain cursor-pointer"
                         controls
                         playsInline
                         preload="metadata"
+                        crossOrigin="anonymous"
+                        key={video.originalUrl}
                     />
                 ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-white/20 hover:text-white/40 cursor-pointer transition-colors" onClick={() => toast({ title: "Playback Failed", description: "Video source not available. Please re-upload.", variant: "destructive" })}>
@@ -411,14 +413,14 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                 )}
 
                 {/* Status Overlay */}
-                <div className="absolute top-2 right-2 pointer-events-none">
+                <div className="absolute top-2 right-2 pointer-events-none z-10">
                     <Badge className={badgeClass}>
                         {badgeText}
                     </Badge>
                 </div>
                 {/* Duration Overlay */}
                 {video.duration > 0 && (
-                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded pointer-events-none">
+                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded pointer-events-none z-10">
                         {formatDuration(video.duration)}
                     </div>
                 )}
@@ -479,7 +481,13 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                         size="sm"
                         className={`h-8 px-3 text-xs ${isCompleted ? "bg-green-600 hover:bg-green-700" : "bg-purple-600 hover:bg-purple-700"} text-white border-0`}
                         title={isCompleted ? "View Generated Clips" : "Generate Short Clips"}
-                        onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`}
+                        onClick={() => {
+                            if (isCompleted) {
+                                window.location.href = `/dashboard/results/${video.id}`;
+                            } else {
+                                window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`;
+                            }
+                        }}
                     >
                         {isCompleted ? "View Clips" : "Create Clips"}
                     </Button>

@@ -198,7 +198,7 @@ export default function DashboardHome() {
                             }
 
                             return (
-                                <Link key={video.id} href={`/dashboard/edit?videoUrl=${encodeURIComponent(video.url)}`} className="min-w-[280px] w-[280px] flex-shrink-0 group block">
+                                <Link key={video.id} href={`/dashboard/results/${video.id}`} className="min-w-[280px] w-[280px] flex-shrink-0 group block">
                                     <div className="bg-[#1f1035] border border-white/5 rounded-xl overflow-hidden hover:border-purple-500/50 transition-all h-full flex flex-col">
                                         <div className="aspect-video bg-black/50 relative flex items-center justify-center group-hover:bg-black/40">
                                             <Video className="w-8 h-8 text-gray-600 group-hover:text-white transition-colors" />
