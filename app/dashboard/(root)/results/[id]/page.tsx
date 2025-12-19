@@ -354,56 +354,49 @@ export default function VideoResultsPage() {
                 </h3>
 
                 {clips.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                         {clips.map((clip, idx) => (
                             <Card key={idx} className="bg-[#1f1035]/50 border-white/10 overflow-hidden group hover:border-purple-500/50 transition-all">
-                                <div className="aspect-[9/16] bg-black/50 relative flex items-center justify-center">
+                                <div className="aspect-[9/16] bg-black relative flex items-center justify-center max-h-48">
                                     <video
                                         src={clip.url}
                                         className="w-full h-full object-cover"
                                         controls
+                                        preload="metadata"
+                                        onError={(e) => {
+                                            const target = e.target as HTMLVideoElement;
+                                            target.style.display = 'none';
+                                            const parent = target.parentElement;
+                                            if (parent && !parent.querySelector('.error-msg')) {
+                                                const msg = document.createElement('div');
+                                                msg.className = 'error-msg text-xs text-red-400 text-center p-2';
+                                                msg.textContent = 'File not found';
+                                                parent.appendChild(msg);
+                                            }
+                                        }}
                                     />
                                 </div>
-                                <div className="p-4 space-y-4">
-                                    <div>
-                                        <h4 className="font-medium text-white truncate" title={clip.title}>{clip.title || `Clip ${idx + 1}`}</h4>
-                                        <div className="flex items-center gap-2 mt-1">
-                                            <Badge variant="outline" className="text-[10px] border-white/10 text-gray-400">
-                                                {clip.duration ? `${Math.round(clip.duration)}s` : '00:00'}
-                                            </Badge>
-                                            <Badge variant="outline" className="text-[10px] border-white/10 text-gray-400">
-                                                {formatDuration(clip.startTime)} - {formatDuration(clip.endTime)}
-                                            </Badge>
-                                        </div>
-                                        {clip.reason && (
-                                            <p className="text-xs text-gray-400 mt-2 line-clamp-2">{clip.reason}</p>
-                                        )}
+                                <div className="p-2 space-y-2">
+                                    <h4 className="font-medium text-white text-xs truncate" title={clip.title}>
+                                        {clip.title || `Clip ${idx + 1}`}
+                                    </h4>
+                                    <div className="flex items-center gap-1 flex-wrap">
+                                        <Badge variant="outline" className="text-[9px] border-white/10 text-gray-400 px-1 py-0">
+                                            {clip.duration ? `${Math.round(clip.duration)}s` : '--'}
+                                        </Badge>
                                     </div>
-
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <a href={clip.url} download className="contents">
-                                            <Button variant="secondary" size="sm" className="w-full bg-white/5 hover:bg-white/10 border-0 text-gray-300">
-                                                <Download className="w-3.5 h-3.5 mr-2" />
-                                                Download
+                                    <div className="grid grid-cols-2 gap-1">
+                                        <a href={clip.url} download={clip.filename || `clip_${idx}.mp4`} className="contents">
+                                            <Button variant="secondary" size="sm" className="w-full bg-white/5 hover:bg-white/10 border-0 text-gray-300 h-7 text-[10px] px-1">
+                                                <Download className="w-3 h-3" />
                                             </Button>
                                         </a>
                                         <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}`} className="contents">
-                                            <Button size="sm" className="w-full bg-purple-600 hover:bg-purple-500 text-white border-0">
-                                                <Edit className="w-3.5 h-3.5 mr-2" />
-                                                Edit
+                                            <Button size="sm" className="w-full bg-purple-600 hover:bg-purple-500 text-white border-0 h-7 text-[10px] px-1">
+                                                <Edit className="w-3 h-3" />
                                             </Button>
                                         </Link>
                                     </div>
-
-                                    {clip.trimmedUrl && (
-                                        <div className="pt-2 border-t border-white/5">
-                                            <a href={clip.trimmedUrl} target="_blank" rel="noopener noreferrer">
-                                                <Button size="sm" variant="ghost" className="w-full text-xs text-gray-500 hover:text-white h-6">
-                                                    View Raw Trim
-                                                </Button>
-                                            </a>
-                                        </div>
-                                    )}
                                 </div>
                             </Card>
                         ))}
