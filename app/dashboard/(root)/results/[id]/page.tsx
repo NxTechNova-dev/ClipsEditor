@@ -116,48 +116,134 @@ export default function VideoResultsPage() {
                 </CardContent>
             </Card>
 
-            {/* Pipeline Artifacts (Debug Monitor) */}
-            {(video?.audioUrl || video?.wordTimestampUrl || video?.clipsPlanUrl) && (
-                <Card className="bg-[#1f1035] border-white/10">
-                    <CardContent className="p-6">
-                        <h3 className="text-lg font-semibold mb-4 text-white flex items-center gap-2">
-                            Pipeline Monitor <Badge variant="outline" className="text-xs">DEBUG</Badge>
-                        </h3>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            {video.audioUrl && (
-                                <a href={video.audioUrl} target="_blank" rel="noopener noreferrer">
-                                    <Button variant="outline" className="w-full justify-start border-white/10 hover:bg-white/5">
-                                        <div className="p-1 bg-blue-500/20 rounded mr-2">
-                                            <Music className="w-4 h-4 text-blue-400" />
-                                        </div>
-                                        Extracted Audio
-                                    </Button>
-                                </a>
-                            )}
-                            {video.wordTimestampUrl && (
-                                <a href={video.wordTimestampUrl} target="_blank" rel="noopener noreferrer">
-                                    <Button variant="outline" className="w-full justify-start border-white/10 hover:bg-white/5">
-                                        <div className="p-1 bg-yellow-500/20 rounded mr-2">
-                                            <FileJson className="w-4 h-4 text-yellow-400" />
-                                        </div>
-                                        Transcript JSON
-                                    </Button>
-                                </a>
-                            )}
-                            {video.clipsPlanUrl && (
-                                <a href={video.clipsPlanUrl} target="_blank" rel="noopener noreferrer">
-                                    <Button variant="outline" className="w-full justify-start border-white/10 hover:bg-white/5">
-                                        <div className="p-1 bg-purple-500/20 rounded mr-2">
-                                            <FileJson className="w-4 h-4 text-purple-400" />
-                                        </div>
-                                        LLM Plan JSON
-                                    </Button>
-                                </a>
-                            )}
+            {/* Pipeline Steps - Detailed View */}
+            <Card className="bg-[#1f1035] border-white/10">
+                <CardContent className="p-6">
+                    <h3 className="text-lg font-semibold mb-6 text-white flex items-center gap-2">
+                        Pipeline Steps
+                    </h3>
+                    <div className="space-y-4">
+                        {/* Step 1: Video Upload */}
+                        <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
+                            <div className="flex items-center gap-4">
+                                <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 text-sm font-bold">1</div>
+                                <div>
+                                    <p className="font-medium text-white">Video Upload</p>
+                                    <p className="text-xs text-gray-400">Original video file</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
+                                {video?.originalUrl && (
+                                    <a href={video.originalUrl} target="_blank" rel="noopener noreferrer">
+                                        <Button size="sm" variant="outline" className="border-white/10 text-xs">
+                                            <Video className="w-3 h-3 mr-1" /> View
+                                        </Button>
+                                    </a>
+                                )}
+                            </div>
                         </div>
-                    </CardContent>
-                </Card>
-            )}
+
+                        {/* Step 2: Audio Extraction */}
+                        <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
+                            <div className="flex items-center gap-4">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${video?.audioUrl ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>2</div>
+                                <div>
+                                    <p className="font-medium text-white">Audio Extraction</p>
+                                    <p className="text-xs text-gray-400">Extracted audio for transcription</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {video?.audioUrl ? (
+                                    <>
+                                        <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
+                                        <a href={video.audioUrl} target="_blank" rel="noopener noreferrer">
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
+                                                <Music className="w-3 h-3 mr-1" /> Play/Download
+                                            </Button>
+                                        </a>
+                                    </>
+                                ) : (
+                                    <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Step 3: Transcription */}
+                        <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
+                            <div className="flex items-center gap-4">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${video?.wordTimestampUrl ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>3</div>
+                                <div>
+                                    <p className="font-medium text-white">Transcription</p>
+                                    <p className="text-xs text-gray-400">Word-level timestamps via AI</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {video?.wordTimestampUrl ? (
+                                    <>
+                                        <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
+                                        <a href={video.wordTimestampUrl} target="_blank" rel="noopener noreferrer">
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
+                                                <FileJson className="w-3 h-3 mr-1" /> View JSON
+                                            </Button>
+                                        </a>
+                                        <a href={video.wordTimestampUrl} download>
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
+                                                <Download className="w-3 h-3 mr-1" /> Download
+                                            </Button>
+                                        </a>
+                                    </>
+                                ) : (
+                                    <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Step 4: AI Clip Selection */}
+                        <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
+                            <div className="flex items-center gap-4">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${video?.clipsPlanUrl ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>4</div>
+                                <div>
+                                    <p className="font-medium text-white">AI Clip Selection</p>
+                                    <p className="text-xs text-gray-400">LLM identifies viral segments</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {video?.clipsPlanUrl ? (
+                                    <>
+                                        <Badge className="bg-green-500/20 text-green-400 border-0">Complete</Badge>
+                                        <a href={video.clipsPlanUrl} target="_blank" rel="noopener noreferrer">
+                                            <Button size="sm" variant="outline" className="border-white/10 text-xs">
+                                                <FileJson className="w-3 h-3 mr-1" /> View Segments
+                                            </Button>
+                                        </a>
+                                    </>
+                                ) : (
+                                    <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Step 5: Video Cutting */}
+                        <div className="flex items-center justify-between p-4 bg-black/20 rounded-lg border border-white/5">
+                            <div className="flex items-center gap-4">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${clips.length > 0 ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>5</div>
+                                <div>
+                                    <p className="font-medium text-white">Video Processing</p>
+                                    <p className="text-xs text-gray-400">FFmpeg cuts and resizes clips</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {clips.length > 0 ? (
+                                    <Badge className="bg-green-500/20 text-green-400 border-0">{clips.length} Clips Generated</Badge>
+                                ) : (
+                                    <Badge className="bg-yellow-500/20 text-yellow-400 border-0">0 Clips</Badge>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
 
             {/* Clips Grid */}
             <div className="space-y-4">

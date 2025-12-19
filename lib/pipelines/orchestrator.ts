@@ -13,6 +13,12 @@ export interface PipelineStatusResult {
     transcript?: any;
     clips?: any[];
     error?: string;
+    // Pipeline artifacts for debugging
+    audioUrl?: string | null;
+    wordTimestampUrl?: string | null;
+    clipsPlanUrl?: string | null;
+    originalUrl?: string | null;
+    title?: string | null;
 }
 
 function formatTranscript(data: any): string {
@@ -52,7 +58,13 @@ export async function checkVideoStatus(videoId: string): Promise<PipelineStatusR
             return {
                 status: video.status,
                 clips: video.clips,
-                error: video.error || undefined
+                error: video.error || undefined,
+                // Pipeline artifacts for debugging
+                audioUrl: video.audioUrl,
+                wordTimestampUrl: video.wordTimestampUrl,
+                clipsPlanUrl: video.clipsPlanUrl,
+                originalUrl: video.originalUrl,
+                title: video.title
             };
         }
 
