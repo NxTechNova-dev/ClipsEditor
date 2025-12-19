@@ -100,7 +100,9 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
             // Construct System Prompt for Clip Selection if applicable
             let systemPrompt = "";
             if (stepId === 'clip_selection') {
-                systemPrompt = `You are an expert video editor. Extract viral clips (15-60s) from the transcript.
+                const minDur = input.minDuration || 15;
+                const maxDur = input.maxDuration || 60;
+                systemPrompt = `You are an expert video editor. Extract viral clips (${minDur}-${maxDur}s) from the transcript.
 CRITICAL: Ensure clips start and end at complete sentence boundaries.
 ### Output Format:
 Schema (JSON Array): 
@@ -211,6 +213,8 @@ async function executeOpenRouterStep(stepId: string, modelId: string, input: Pip
             { role: "user", content: input.text || "Write a script about AI." }
         ];
     } else if (stepId === 'clip_selection') {
+        const minDur = input.minDuration || 15;
+        const maxDur = input.maxDuration || 60;
         const systemPrompt = `You are an expert video editor specializing in viral short-form content (TikTok, Reels, Shorts). 
 Your goal is to extract the most engaging segments from the provided transcript.
 
@@ -218,7 +222,7 @@ Your goal is to extract the most engaging segments from the provided transcript.
 1. **Hook**: Must have a strong opening line.
 2. **Coherence**: The clip must stand alone and make sense.
 3. **Value**: High emotional impact, informational value, or humor.
-4. **Duration**: Strictly between 15 and 60 seconds (unless a perfect nugget is slightly shorter/longer).
+4. **Duration**: Strictly between ${minDur} and ${maxDur} seconds.
 
 ### Output Format:
 You MUST respond with a raw JSON array of objects (no markdown, no backticks).

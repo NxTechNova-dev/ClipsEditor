@@ -175,6 +175,8 @@ model Video {
   targetFps           Int?   // 30, 60 or null (original)
   targetHeight        Int?   // 1080, 720 or null (original)
   crf                 Int?   // 18, 23, 28
+  minClipDuration     Int?   // Minimum clip duration in seconds (default 15)
+  maxClipDuration     Int?   // Maximum clip duration in seconds (default 60)
   clips               Clip[]
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

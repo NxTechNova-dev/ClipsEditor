@@ -46,6 +46,10 @@ export default function ClipsGenerator() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [videoMetadata, setVideoMetadata] = useState<{ width: number, height: number, duration: number } | null>(null);
 
+  // Clip Duration Settings
+  const [minClipDuration, setMinClipDuration] = useState("15");
+  const [maxClipDuration, setMaxClipDuration] = useState("60");
+
   // State for upload
   const [isFileUploading, setIsFileUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);       // For file upload (0-100)
@@ -169,6 +173,10 @@ export default function ClipsGenerator() {
       formData.append("noise_reduction", "true");
       formData.append("nr_method", nrMethod);
     }
+
+    // Clip duration preferences
+    formData.append("min_clip_duration", minClipDuration);
+    formData.append("max_clip_duration", maxClipDuration);
 
     const xhr = new XMLHttpRequest();
 
@@ -433,6 +441,45 @@ export default function ClipsGenerator() {
                           {videoMetadata && videoMetadata.height >= 720 && (
                             <SelectItem value="720">720p (Height)</SelectItem>
                           )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Clip Duration Settings */}
+                <div className="space-y-4 pt-4 border-t border-white/10">
+                  <div className="space-y-0.5">
+                    <Label className="text-base text-gray-200">Clip Duration (seconds)</Label>
+                    <div className="text-sm text-gray-400">Set ideal duration range for generated clips</div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="min-duration" className="text-xs text-gray-400">Minimum</Label>
+                      <Select value={minClipDuration} onValueChange={setMinClipDuration} disabled={isFileUploading}>
+                        <SelectTrigger id="min-duration" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Min" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="10">10 seconds</SelectItem>
+                          <SelectItem value="15">15 seconds</SelectItem>
+                          <SelectItem value="20">20 seconds</SelectItem>
+                          <SelectItem value="30">30 seconds</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="max-duration" className="text-xs text-gray-400">Maximum</Label>
+                      <Select value={maxClipDuration} onValueChange={setMaxClipDuration} disabled={isFileUploading}>
+                        <SelectTrigger id="max-duration" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Max" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="30">30 seconds</SelectItem>
+                          <SelectItem value="45">45 seconds</SelectItem>
+                          <SelectItem value="60">60 seconds</SelectItem>
+                          <SelectItem value="90">90 seconds</SelectItem>
+                          <SelectItem value="120">2 minutes</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

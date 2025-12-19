@@ -196,7 +196,9 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
         console.log(`[Orchestrator] Running LLM Analysis...`);
         const formattedTranscript = formatTranscript(transcriptData);
         const result = await executePipelineStep('LONG_TO_SHORT', 'clip_selection', {
-            transcript: formattedTranscript
+            transcript: formattedTranscript,
+            minDuration: video.minClipDuration || 15,
+            maxDuration: video.maxClipDuration || 60
         });
 
         if (result && result.clips && Array.isArray(result.clips) && result.clips.length > 0) {

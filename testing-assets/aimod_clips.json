@@ -1,0 +1,26 @@
+[
+  {
+    "start": 0.09,
+    "end": 26.95,
+    "title": "Stop Guessing: The Best AI Models for 2025",
+    "filename": "stop_guessing_best_ai_models_2025",
+    "reason": "Opens with a direct pain-point hook, promises a clear breakdown using real benchmarks (ELO, cost, speed, reasoning) and outcome (best quality/fastest/cheapest). Strong promise-to-payoff setup for broad audiences.",
+    "virality_score": 92
+  },
+  {
+    "start": 97.27,
+    "end": 148.92,
+    "title": "Quality vs Price vs Speed: Image Models That Win",
+    "filename": "quality_price_speed_image_models_win",
+    "reason": "Delivers actionable, comparative insights: quality vs price and quality vs generation time, naming winners (Imagine 3, Recraft V3, Flux 1.1). High informational density and decision-ready takeaways.",
+    "virality_score": 88
+  },
+  {
+    "start": 383.43,
+    "end": 469.53,
+    "title": "US vs China: The AI Intelligence Race Explained",
+    "filename": "us_vs_china_ai_race_explained",
+    "reason": "Compelling geopolitical narrative with historical timeline and clear stakes, showing shifting dominance and narrowing gaps; broad appeal beyond tech enthusiasts.",
+    "virality_score": 90
+  }
+]
