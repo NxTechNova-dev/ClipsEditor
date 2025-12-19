@@ -28,6 +28,7 @@ import HomeHeader from "@/components/HomeHeader";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import VideoStatusCard from "@/components/repurpose/VideoStatusCard";
 
 export default function DashboardHome() {
     const { data: session } = useSession();
@@ -184,20 +185,37 @@ export default function DashboardHome() {
                     </div>
                 ) : recentVideos.length > 0 ? (
                     <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-purple-900 scrollbar-track-transparent">
-                        {recentVideos.map((video) => (
-                            <Link key={video.id} href={`/dashboard/edit?videoUrl=${encodeURIComponent(video.url)}`} className="min-w-[280px] group">
-                                <div className="bg-[#1f1035] border border-white/5 rounded-xl overflow-hidden hover:border-purple-500/50 transition-all">
-                                    <div className="aspect-video bg-black/50 relative flex items-center justify-center group-hover:bg-black/40">
-                                        <Video className="w-8 h-8 text-gray-600 group-hover:text-white transition-colors" />
-                                        <Badge className="absolute top-2 right-2 bg-black/60 backdrop-blur-md text-xs">{video.status}</Badge>
+                        {recentVideos.map((video) => {
+                            const isProcessing = video.status &&
+                                !['completed', 'COMPLETED', 'succeeded', 'failed', 'FAILED'].includes(video.status);
+
+                            if (isProcessing) {
+                                return (
+                                    <VideoStatusCard
+                                        key={video.id}
+                                        jobId={video.externalJobId || video.id}
+                                        title={video.title || "Processing..."}
+                                        initialStatus={video.status}
+                                        className="min-w-[280px] w-[280px] flex-shrink-0 mb-0 h-full"
+                                    />
+                                );
+                            }
+
+                            return (
+                                <Link key={video.id} href={`/dashboard/edit?videoUrl=${encodeURIComponent(video.url)}`} className="min-w-[280px] w-[280px] flex-shrink-0 group block">
+                                    <div className="bg-[#1f1035] border border-white/5 rounded-xl overflow-hidden hover:border-purple-500/50 transition-all h-full flex flex-col">
+                                        <div className="aspect-video bg-black/50 relative flex items-center justify-center group-hover:bg-black/40">
+                                            <Video className="w-8 h-8 text-gray-600 group-hover:text-white transition-colors" />
+                                            <Badge className="absolute top-2 right-2 bg-black/60 backdrop-blur-md text-xs">{video.status}</Badge>
+                                        </div>
+                                        <div className="p-3 bg-[#1f1035]">
+                                            <h4 className="font-medium text-white truncate">{video.title || "Untitled Project"}</h4>
+                                            <p className="text-xs text-gray-500 mt-1">{new Date(video.uploadedAt || video.createdAt || Date.now()).toLocaleDateString()}</p>
+                                        </div>
                                     </div>
-                                    <div className="p-3">
-                                        <h4 className="font-medium text-white truncate">{video.title || "Untitled Project"}</h4>
-                                        <p className="text-xs text-gray-500 mt-1">{new Date(video.uploadedAt || video.createdAt || Date.now()).toLocaleDateString()}</p>
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
+                                </Link>
+                            );
+                        })}
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center py-12 bg-[#1f1035]/30 border border-dashed border-white/10 rounded-xl group hover:border-purple-500/50 hover:bg-[#1f1035]/50 transition-all cursor-pointer" onClick={() => router.push('/dashboard/generate')}>

@@ -12,9 +12,10 @@ interface VideoStatusCardProps {
     initialStatus?: string;
     title?: string;
     onComplete?: () => void;
+    className?: string; // Added className
 }
 
-export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title = "Processing Video", onComplete }: VideoStatusCardProps) {
+export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title = "Processing Video", onComplete, className }: VideoStatusCardProps) {
     const [status, setStatus] = useState(initialStatus);
     const [progress, setProgress] = useState(0);
     const [statusMessage, setStatusMessage] = useState("Initializing...");
@@ -91,7 +92,7 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
     const isFailed = ['FAILED', 'failed'].includes(status) || error;
 
     return (
-        <Card className="bg-[#1f1035] border-white/10 mb-3 animate-in fade-in slide-in-from-bottom-2">
+        <Card className={`bg-[#1f1035] border-white/10 animate-in fade-in slide-in-from-bottom-2 ${className || 'mb-3'}`}>
             <CardContent className="p-4">
                 <div className="flex justify-between items-start mb-2">
                     <div className="flex items-center gap-3">
