@@ -296,6 +296,7 @@ if __name__ == "__main__":
     parser.add_argument("--fps", type=int, help="Target FPS (e.g. 60)")
     parser.add_argument("--height", type=int, help="Target Height (e.g. 1920)")
     parser.add_argument("--crf", type=int, default=18, help="Quality (Lower is better, 18=Visual Lossless)")
+    parser.add_argument("--preset", default="slow", help="FFmpeg preset (ultrafast, fast, medium, slow, veryslow)")
     parser.add_argument("--aspect-ratio", default="9:16", help="Target Aspect Ratio (e.g. 9:16, 1:1)")
     
     args = parser.parse_args()
