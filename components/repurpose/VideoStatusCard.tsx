@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, CheckCircle2, AlertCircle, Video } from "lucide-react";
+import { Loader2, CheckCircle2, AlertCircle, Video, Download, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 
@@ -17,6 +17,7 @@ interface VideoStatusCardProps {
 
 export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title = "Processing Video", onComplete, className }: VideoStatusCardProps) {
     const [status, setStatus] = useState(initialStatus);
+    const [clips, setClips] = useState<any[]>([]);
     const [progress, setProgress] = useState(0);
     const [statusMessage, setStatusMessage] = useState("Initializing...");
     const [error, setError] = useState<string | null>(null);
@@ -34,6 +35,10 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
                 if (!res.ok) throw new Error("Status check failed");
                 const data = await res.json();
                 const currentStatus = data.data?.status;
+
+                if (data.data?.clips) {
+                    setClips(data.data.clips);
+                }
 
                 setStatus(currentStatus);
 
@@ -125,11 +130,33 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
                 )}
 
                 {isComplete && (
-                    <div className="mt-2 text-right">
-                        <a href={`/dashboard/edit?videoUrl=${encodeURIComponent(`/outputs/${jobId}/clip1.mp4`)}`} className="text-xs text-purple-300 hover:text-purple-200 underline">
-                            View Results
-                        </a>
-                        {/* Note: This link might need adjustment based on actual output structure */}
+                    <div className="mt-4 space-y-2">
+                        {clips.length > 0 ? (
+                            clips.map((clip, idx) => (
+                                <div key={idx} className="flex items-center justify-between bg-black/20 p-2 rounded border border-white/5 hover:border-white/10 transition-colors">
+                                    <div className="flex items-center gap-2 overflow-hidden">
+                                        <div className="w-6 h-6 bg-purple-900/50 rounded flex items-center justify-center shrink-0">
+                                            <Video className="w-3 h-3 text-purple-400" />
+                                        </div>
+                                        <span className="text-xs text-gray-300 truncate max-w-[120px]" title={clip.title}>{clip.title || `Clip ${idx + 1}`}</span>
+                                    </div>
+                                    <div className="flex gap-1 shrink-0">
+                                        <a href={clip.url} download className="p-1.5 hover:bg-white/10 rounded transition-colors" title="Download">
+                                            <Download className="w-3.5 h-3.5 text-gray-400 hover:text-blue-400" />
+                                        </a>
+                                        <a href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}`} className="p-1.5 hover:bg-white/10 rounded transition-colors" title="Edit">
+                                            <Edit className="w-3.5 h-3.5 text-gray-400 hover:text-purple-400" />
+                                        </a>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="mt-2 text-right">
+                                <a href={`/dashboard/edit?videoUrl=${encodeURIComponent(`/outputs/${jobId}/clip1.mp4`)}`} className="text-xs text-purple-300 hover:text-purple-200 underline">
+                                    View Result
+                                </a>
+                            </div>
+                        )}
                     </div>
                 )}
             </CardContent>

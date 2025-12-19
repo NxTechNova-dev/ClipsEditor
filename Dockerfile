@@ -8,8 +8,23 @@ RUN apt-get update && \
     libass-dev \
     openssl \
     git \
+    python3 \
+    python3-pip \
+    python3-venv \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+# Install Python Dependencies for Video Processing (YOLO/OpenCV)
+# We use a virtual environment to avoid conflicts with system packages
+ENV VIRTUAL_ENV=/opt/venv
+RUN python3 -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+RUN pip3 install --no-cache-dir \
+    opencv-python-headless \
+    numpy \
+    ultralytics \
+    ffmpeg-python
 
 # Verify FFmpeg installation and libass support
 RUN ffmpeg -version && \

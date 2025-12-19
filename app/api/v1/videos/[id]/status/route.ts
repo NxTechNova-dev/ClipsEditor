@@ -43,7 +43,8 @@ export async function GET(
             data: {
                 status: result.status,
                 processingId: videoId,
-                message: result.message
+                message: result.message,
+                clips: result.clips
             }
         });
 

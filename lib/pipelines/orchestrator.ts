@@ -36,7 +36,8 @@ function formatTranscript(data: any): string {
 export async function checkVideoStatus(videoId: string): Promise<PipelineStatusResult> {
     try {
         const video = await prisma.video.findUnique({
-            where: { id: videoId }
+            where: { id: videoId },
+            include: { clips: true }
         });
 
         if (!video) {
@@ -48,7 +49,10 @@ export async function checkVideoStatus(videoId: string): Promise<PipelineStatusR
         // Currently Analysis is internal function call, so status route just returns 'ANALYZING' 
         // until 'COMPLETED' is set by the background worker.
         if (['COMPLETED', 'FAILED', 'ANALYZING'].includes(video.status)) {
-            return { status: video.status };
+            return {
+                status: video.status,
+                clips: video.clips
+            };
         }
 
         if (!video.externalJobId) {
@@ -252,6 +256,11 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const str = data.toString();
                     pythonError += str;
                     console.log(`[Python Err] ${str}`);
+                });
+
+                pythonProcess.on('error', (err) => {
+                    console.error("[Orchestrator] Failed to spawn Python process:", err);
+                    reject(new Error(`Failed to spawn Python: ${err.message}`));
                 });
 
                 pythonProcess.on('close', (code: number) => {

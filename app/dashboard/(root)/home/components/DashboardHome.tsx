@@ -189,7 +189,7 @@ export default function DashboardHome() {
                                 return (
                                     <VideoStatusCard
                                         key={video.id}
-                                        jobId={video.externalJobId || video.id}
+                                        jobId={video.id}
                                         title={video.title || "Processing..."}
                                         initialStatus={video.status}
                                         className="min-w-[280px] w-[280px] flex-shrink-0 mb-0 h-full"
