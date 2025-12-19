@@ -50,9 +50,7 @@ export async function POST(request: NextRequest) {
                 uploadPath: uploadResult.key,
                 duration: Math.round(duration),
                 fileSize: file.size,
-                status: 'completed', // Using 'completed' so it shows as Ready in UI. 'UPLOADED' might show as "processing" if UI checks for !completed
-                // We can use 'UPLOADED' if UI handles it. But user wants 'Ready'.
-                // Let's check MediaLibrary logic. It likely checks for 'completed'.
+                status: 'UPLOADED',
                 aspectRatio: (width && height) ? (width / height > 1 ? '16:9' : '9:16') : 'Original'
             }
         });
@@ -61,7 +59,7 @@ export async function POST(request: NextRequest) {
             success: true,
             data: {
                 id: video.id,
-                status: 'completed',
+                status: 'UPLOADED',
                 url: uploadResult.url
             }
         });

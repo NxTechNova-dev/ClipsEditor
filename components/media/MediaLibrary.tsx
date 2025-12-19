@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { UploadZone, UploadOptions } from "./UploadZone";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Trash2, Video, Clock, Play } from "lucide-react";
+import { Loader2, Trash2, Video, Clock, Play, Scissors, Music, Crop } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -372,9 +372,29 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
     };
 
     const isFailed = video.status === 'FAILED';
+    const isReady = video.status === 'UPLOADED';
+    const isCompleted = video.status === 'COMPLETED' || video.status === 'completed';
+
+    // Status Badge Logic
+    let badgeText = video.status;
+    let badgeClass = "bg-black/60 backdrop-blur-md";
+
+    if (isReady) {
+        badgeText = "Ready";
+        badgeClass = "bg-blue-600 border-0 text-white";
+    } else if (isCompleted) {
+        badgeText = "Processed";
+        badgeClass = "bg-green-600 border-0 text-white";
+    } else if (isFailed) {
+        badgeText = "Failed";
+        badgeClass = "bg-red-600 border-0 text-white";
+    } else {
+        // Processing/Analazyzing/Transcribing
+        badgeClass = "bg-yellow-500 text-black border-0";
+    }
 
     return (
-        <Card className={`overflow-hidden group hover:shadow-lg transition-shadow ${isFailed ? 'border-destructive/50 border-2' : ''}`}>
+        <Card className={`overflow-hidden group hover:shadow-lg transition-shadow bg-[#130720] border-white/10 ${isFailed ? 'border-destructive/50 border-2' : ''}`}>
             <div className="aspect-video bg-black relative">
                 {video.originalUrl ? (
                     <video
@@ -392,9 +412,8 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
 
                 {/* Status Overlay */}
                 <div className="absolute top-2 right-2 pointer-events-none">
-                    <Badge variant={isFailed ? 'destructive' : (video.status === 'completed' || video.status === 'COMPLETED') ? 'default' : 'secondary'}
-                        className={(video.status === 'completed' || video.status === 'COMPLETED') ? "bg-green-500 hover:bg-green-600 border-0 text-white" : "bg-black/60 backdrop-blur-md"}>
-                        {(video.status === 'completed' || video.status === 'COMPLETED') ? "Processed" : video.status}
+                    <Badge className={badgeClass}>
+                        {badgeText}
                     </Badge>
                 </div>
                 {/* Duration Overlay */}
@@ -405,8 +424,8 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                 )}
             </div>
             <CardContent className="p-4">
-                <h3 className="font-semibold truncate mb-1" title={video.title}>{video.title || "Untitled Video"}</h3>
-                <div className="text-xs text-muted-foreground flex flex-col gap-1">
+                <h3 className="font-semibold truncate mb-1 text-white" title={video.title}>{video.title || "Untitled Video"}</h3>
+                <div className="text-xs text-gray-400 flex flex-col gap-1">
                     <div className="flex items-center gap-2">
                         <Clock className="w-3 h-3" />
                         {getRelativeTime(video.uploadedAt)}
@@ -415,7 +434,7 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                         {resolution && (
                             <>
                                 <span>•</span>
-                                <span className="font-mono bg-muted px-1 rounded">{resolution}</span>
+                                <span className="font-mono bg-white/10 px-1 rounded">{resolution}</span>
                             </>
                         )}
                     </div>
@@ -430,25 +449,40 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive/90 hover:bg-destructive/10" onClick={() => onDelete(video.id)}>
                     <Trash2 className="w-4 h-4" />
                 </Button>
+
                 <div className="flex gap-2">
-                    {isFailed ? (
-                        <Button variant="destructive" size="sm" className="h-8 text-xs" onClick={() => toast({ title: "Retry", description: "Retrying upload" })}>
-                            Retry
-                        </Button>
-                    ) : (
-                        <>
-                            {/* Contextual Actions */}
-                            {(video.status === 'COMPLETED' || video.status === 'completed') ? (
-                                <Button variant="default" size="sm" className="h-8 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}&view=results`}>
-                                    View Clips
-                                </Button>
-                            ) : (
-                                <Button variant="secondary" size="sm" className="h-8 text-xs bg-purple-600 hover:bg-purple-700 text-white border-0" onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`}>
-                                    Generate Clips
-                                </Button>
-                            )}
-                        </>
-                    )}
+                    {/* Add Music */}
+                    <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8 bg-gray-800 hover:bg-gray-700 text-white"
+                        title="Add Music"
+                        onClick={() => window.location.href = `/dashboard/enhance/music?videoId=${video.id}`}
+                    >
+                        <Music className="w-4 h-4" />
+                    </Button>
+
+                    {/* Resize */}
+                    <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8 bg-gray-800 hover:bg-gray-700 text-white"
+                        title="Social Resize"
+                        onClick={() => window.location.href = `/dashboard/repurpose/resize?videoId=${video.id}`}
+                    >
+                        <Crop className="w-4 h-4" />
+                    </Button>
+
+                    {/* Clips Action */}
+                    <Button
+                        variant={isCompleted ? "default" : "secondary"}
+                        size="sm"
+                        className={`h-8 px-3 text-xs ${isCompleted ? "bg-green-600 hover:bg-green-700" : "bg-purple-600 hover:bg-purple-700"} text-white border-0`}
+                        title={isCompleted ? "View Generated Clips" : "Generate Short Clips"}
+                        onClick={() => window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`}
+                    >
+                        {isCompleted ? "View Clips" : "Create Clips"}
+                    </Button>
                 </div>
             </CardFooter>
         </Card>
