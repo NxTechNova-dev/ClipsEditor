@@ -17,6 +17,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { MediaPicker } from "@/components/media/MediaPicker";
 
 export default function ClipsGenerator() {
   const [file, setFile] = useState<File | null>(null);
@@ -37,12 +38,16 @@ export default function ClipsGenerator() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // New State for Media Library Selection
+  const [selectedMedia, setSelectedMedia] = useState<{ id: string, title: string, duration: number, width?: number, height?: number } | null>(null);
+
   const router = useRouter();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
       setFile(selectedFile);
+      setSelectedMedia(null); // Clear library selection
       setError(null);
       setSuccess(null);
 
@@ -66,10 +71,30 @@ export default function ClipsGenerator() {
     }
   };
 
+  const handleMediaSelect = (video: any) => {
+    setSelectedMedia(video);
+    setFile(null); // Clear file selection
+    setError(null);
+    setSuccess(null);
+
+    // Attempt to set metadata if available in video object
+    if (video.width && video.height) {
+      setVideoMetadata({
+        width: video.width,
+        height: video.height,
+        duration: video.duration
+      });
+    } else {
+      // If metadata missing, maybe we can fetch or default? 
+      // For now, null to let backend handle or user select manual props if enabled.
+      setVideoMetadata(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file) {
-      setError("Please select a video file first");
+    if (!file && !selectedMedia) {
+      setError("Please select a video file or choose from library");
       return;
     }
 
@@ -79,7 +104,13 @@ export default function ClipsGenerator() {
     setUploadProgress(0);
 
     const formData = new FormData();
-    formData.append("file", file);
+    if (file) {
+      formData.append("file", file);
+    } else if (selectedMedia) {
+      formData.append("source_video_id", selectedMedia.id);
+      formData.append("duration", selectedMedia.duration.toString());
+    }
+
     formData.append("num_clips", numClips);
     formData.append("aspect_ratio", aspectRatio);
     formData.append("quality_preset", qualityPreset);
