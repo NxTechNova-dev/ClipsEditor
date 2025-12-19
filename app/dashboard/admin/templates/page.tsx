@@ -1,9 +1,8 @@
-
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus, Edit, Trash } from 'lucide-react';
+import { Card, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, Edit } from 'lucide-react';
 
 export default async function TemplatesPage() {
     const templates = await prisma.template.findMany({
@@ -31,6 +30,7 @@ export default async function TemplatesPage() {
                     <Card key={template.id} className="bg-white/5 border-white/10 hover:border-purple-500/50 transition-colors">
                         <div className="aspect-video relative w-full bg-black/50 rounded-t-lg overflow-hidden flex items-center justify-center">
                             {template.thumbnailUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
                                 <img src={template.thumbnailUrl} alt={template.name} className="w-full h-full object-cover" />
                             ) : (
                                 <div

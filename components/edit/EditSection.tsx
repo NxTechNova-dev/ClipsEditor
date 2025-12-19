@@ -1,17 +1,14 @@
-'use client';
-
 import React, { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Check, Edit2, Save } from 'lucide-react';
+import { Check, Save } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import { ColorPicker } from "../ui/color-picker";
-import { generateASS } from '@/utils/subtitleUtils';
+// import { generateASS } from '@/utils/subtitleUtils'; (Unused)
 
 // Font options
 const FONT_FAMILIES = [
@@ -35,10 +32,10 @@ const FONT_WEIGHTS = [
   'bold'
 ];
 
-// Position options
-const POSITION_OPTIONS = [
-  { id: 'center', label: 'Center' }
-];
+// Position options (Unused for now)
+// const POSITION_OPTIONS = [
+//   { id: 'center', label: 'Center' }
+// ];
 
 // Animation options
 const ANIMATION_OPTIONS = [
@@ -302,7 +299,7 @@ interface EditSectionProps {
   wordTimestampsUrl?: string; // URL to the word timestamps for captions
 }
 
-export default function EditSection({ onPresetChange, initialPreset, videoUrl, wordTimestampsUrl }: EditSectionProps) {
+export default function EditSection({ onPresetChange, initialPreset }: EditSectionProps) {
   // Initialize with a default preset or provided initial preset
   const [selectedPreset, setSelectedPreset] = useState<CaptionPreset>(() => {
     // If initialPreset is provided, use it
@@ -339,6 +336,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
         if (res.ok) {
           const data = await res.json();
           // Map DB templates to CaptionPreset format
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const mapped = data.map((t: any) => ({
             id: t.id,
             name: t.name,
@@ -463,6 +461,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
     }
   }, []);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleCustomPresetChange = (key: keyof CaptionPreset, value: any) => {
     setCustomPreset((prev) => {
       const updated = { ...prev, [key]: value };
@@ -576,6 +575,7 @@ export default function EditSection({ onPresetChange, initialPreset, videoUrl, w
                   <div className="flex justify-between items-center">
                     <Label className="font-medium cursor-pointer truncate">{preset.name}</Label>
                     {/* Badge for Type */}
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                     {(preset as any).isPublic ?
                       <span className='text-[10px] bg-blue-500/20 text-blue-300 px-1 rounded'>Global</span> :
                       <span className='text-[10px] bg-green-500/20 text-green-300 px-1 rounded'>My</span>

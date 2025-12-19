@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     const session = await auth();
     const user = await prisma.user.findUnique({ where: { email: session?.user?.email || "" } });
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
     const settings = await prisma.appSettings.findFirst();
     return NextResponse.json(settings || {});
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to fetch settings" }, { status: 500 });
   }
 }
