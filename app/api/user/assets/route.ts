@@ -17,15 +17,15 @@ export async function GET(req: NextRequest) {
                 userId,
                 status: { not: 'DELETED' } // Assuming a status or soft delete
             },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { uploadedAt: 'desc' },
             take: 20,
             select: {
                 id: true,
                 title: true,
                 originalUrl: true,
-                thumbnailUrl: true,
+                // thumbnailUrl: true, // Not in schema
                 duration: true,
-                createdAt: true,
+                uploadedAt: true,
                 status: true
             }
         });
@@ -40,10 +40,10 @@ export async function GET(req: NextRequest) {
                     id: v.id,
                     type: 'video',
                     url: v.originalUrl,
-                    thumbnail: v.thumbnailUrl || null, // Generate or use placeholder on frontend
+                    thumbnail: null, // Generate or use placeholder on frontend
                     title: v.title || "Untitled Video",
                     duration: v.duration,
-                    createdAt: v.createdAt
+                    createdAt: v.uploadedAt
                 }))
             ]
         });
