@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, CheckCircle2, AlertCircle, Video } from "lucide-react";
@@ -13,17 +13,55 @@ interface VideoStatusCardProps {
     initialStatus?: string;
     title?: string;
     onComplete?: () => void;
-    className?: string; // Added className
+    className?: string;
 }
+
+// Progress ranges for each status
+const STATUS_PROGRESS: Record<string, { min: number; max: number; label: string }> = {
+    'QUEUED': { min: 0, max: 10, label: 'Queued' },
+    'UPLOADING': { min: 10, max: 20, label: 'Uploading...' },
+    'UPLOADED': { min: 20, max: 25, label: 'Upload complete' },
+    'EXTRACTING_AUDIO': { min: 25, max: 40, label: 'Extracting audio...' },
+    'TRANSCRIBING': { min: 40, max: 65, label: 'Transcribing with AI...' },
+    'PROCESSING': { min: 65, max: 75, label: 'Processing...' },
+    'ANALYZING': { min: 75, max: 95, label: 'Identifying viral clips...' },
+    'COMPLETED': { min: 100, max: 100, label: 'Complete!' },
+    'FAILED': { min: 0, max: 0, label: 'Failed' },
+};
 
 export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title = "Processing Video", onComplete, className }: VideoStatusCardProps) {
     const [status, setStatus] = useState(initialStatus);
     const [clips, setClips] = useState<any[]>([]);
-    const [progress, setProgress] = useState(0);
+    const [displayProgress, setDisplayProgress] = useState(0);
     const [statusMessage, setStatusMessage] = useState("Initializing...");
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
     const { toast } = useToast();
+
+    // Refs for animation
+    const targetProgressRef = useRef(0);
+    const animationRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Smooth progress animation - increments 1% every 500ms toward target
+    useEffect(() => {
+        const animate = () => {
+            setDisplayProgress(prev => {
+                const target = targetProgressRef.current;
+                if (prev < target) {
+                    // Move toward target, but slow down as we approach
+                    const diff = target - prev;
+                    const increment = diff > 10 ? 2 : 1;
+                    return Math.min(prev + increment, target);
+                }
+                return prev;
+            });
+        };
+
+        animationRef.current = setInterval(animate, 500);
+        return () => {
+            if (animationRef.current) clearInterval(animationRef.current);
+        };
+    }, []);
 
     useEffect(() => {
         let pollInterval: NodeJS.Timeout;
@@ -44,34 +82,20 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
 
                 setStatus(currentStatus);
 
-                // Map Status
-                if (currentStatus === 'QUEUED') {
-                    setProgress(5);
-                    setStatusMessage("Queued...");
-                } else if (currentStatus === 'UPLOADING' || currentStatus === 'UPLOADED') {
-                    setProgress(15);
-                    setStatusMessage("Finalizing upload...");
-                } else if (currentStatus === 'EXTRACTING_AUDIO') {
-                    setProgress(30);
-                    setStatusMessage("Extracting audio...");
-                } else if (currentStatus === 'TRANSCRIBING') {
-                    setProgress(50);
-                    setStatusMessage("Transcribing AI...");
-                } else if (currentStatus === 'PROCESSING') {
-                    setProgress(65);
-                    setStatusMessage("Processing...");
-                } else if (currentStatus === 'ANALYZING') {
-                    setProgress(85);
-                    setStatusMessage("Identifying viral clips...");
-                } else if (['COMPLETED', 'completed', 'succeeded'].includes(currentStatus)) {
-                    setProgress(100);
-                    setStatusMessage("Done!");
+                // Get progress range for current status
+                const statusConfig = STATUS_PROGRESS[currentStatus] || STATUS_PROGRESS['QUEUED'];
+                setStatusMessage(statusConfig.label);
+
+                // Set target to max of current range (animation will smooth it)
+                targetProgressRef.current = statusConfig.max;
+
+                if (['COMPLETED', 'completed', 'succeeded'].includes(currentStatus)) {
+                    setDisplayProgress(100);
                     if (onComplete) onComplete();
                     router.refresh();
                     clearInterval(pollInterval);
                 } else if (['FAILED', 'failed'].includes(currentStatus)) {
                     const errorMsg = data.data?.error || "Processing failed";
-                    // Only show ID if available, cleaner message
                     setError(errorMsg);
                     toast({
                         variant: "destructive",
@@ -112,48 +136,51 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
 
     return (
         <Card
-            className={`bg-[#1f1035] border-white/10 animate-in fade-in slide-in-from-bottom-2 cursor-pointer hover:border-purple-500/50 transition-all ${className || 'mb-3'}`}
+            className={`bg-[#1f1035] border-white/10 ${isComplete ? 'cursor-pointer hover:border-purple-500/50' : ''} transition-all ${className || 'mb-3'}`}
             onClick={() => isComplete && router.push(`/dashboard/results/${jobId}`)}
         >
             <CardContent className="p-4">
-                <div className="flex justify-between items-center mb-3">
-                    <div className="flex items-center gap-3">
-                        <div className={`p-2.5 rounded-full ${isComplete ? 'bg-green-500/20' : isFailed ? 'bg-red-500/20' : 'bg-purple-500/20'}`}>
-                            {isComplete ? <CheckCircle2 className="w-5 h-5 text-green-400" /> :
-                                isFailed ? <AlertCircle className="w-5 h-5 text-red-400" /> :
-                                    <Video className="w-5 h-5 text-purple-400 animate-pulse" />}
+                {/* Header Row - Single line, no breaks */}
+                <div className="flex items-center justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className={`p-2 rounded-full flex-shrink-0 ${isComplete ? 'bg-green-500/20' : isFailed ? 'bg-red-500/20' : 'bg-purple-500/20'}`}>
+                            {isComplete ? <CheckCircle2 className="w-4 h-4 text-green-400" /> :
+                                isFailed ? <AlertCircle className="w-4 h-4 text-red-400" /> :
+                                    <Video className="w-4 h-4 text-purple-400" />}
                         </div>
-                        <div>
-                            <h4 className="font-medium text-white text-sm truncate max-w-[200px]">{title}</h4>
-                            <div className="flex items-center gap-2 mt-0.5">
-                                {isFailed ? (
-                                    <span className="text-xs text-red-400">{error}</span>
-                                ) : (
-                                    <span className="text-xs text-gray-400 flex items-center gap-1.5">
-                                        {!isComplete && <Loader2 className="w-3 h-3 animate-spin text-purple-400" />}
-                                        {statusMessage}
-                                    </span>
-                                )}
-                            </div>
+                        <div className="min-w-0 flex-1">
+                            <h4 className="font-medium text-white text-sm truncate">{title}</h4>
+                            <p className="text-xs text-gray-400 truncate flex items-center gap-1.5">
+                                {!isComplete && !isFailed && <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" />}
+                                {isFailed ? <span className="text-red-400 truncate">{error}</span> : statusMessage}
+                            </p>
                         </div>
                     </div>
                     <Badge
-                        variant={isComplete ? "default" : "secondary"}
-                        className={`${isComplete ? "bg-green-600 hover:bg-green-500" : isFailed ? "bg-red-600" : "bg-purple-600"} text-white`}
+                        className={`flex-shrink-0 text-xs px-2 py-0.5 ${isComplete ? "bg-green-600 text-white" :
+                                isFailed ? "bg-red-600 text-white" :
+                                    "bg-purple-600 text-white"
+                            }`}
                     >
-                        {isComplete ? "Ready" : isFailed ? "Failed" : `${progress}%`}
+                        {isComplete ? "Ready" : isFailed ? "Failed" : `${Math.round(displayProgress)}%`}
                     </Badge>
                 </div>
 
+                {/* Progress Bar */}
                 {!isComplete && !isFailed && (
-                    <Progress value={progress} className="h-2 bg-gray-800 rounded-full" indicatorClassName="bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-500" />
+                    <Progress
+                        value={displayProgress}
+                        className="h-1.5 bg-gray-800 rounded-full"
+                        indicatorClassName="bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300"
+                    />
                 )}
 
+                {/* Complete State - View Clips Link */}
                 {isComplete && (
-                    <div className="mt-3 pt-3 border-t border-white/10 flex justify-end">
+                    <div className="flex justify-end">
                         <a
                             href={`/dashboard/results/${jobId}`}
-                            className="text-sm text-purple-300 hover:text-purple-200 font-medium flex items-center gap-1"
+                            className="text-sm text-purple-400 hover:text-purple-300 font-medium"
                             onClick={(e) => e.stopPropagation()}
                         >
                             View {clips.length} Clips →

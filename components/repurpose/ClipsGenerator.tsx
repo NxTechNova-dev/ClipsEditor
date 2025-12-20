@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { MediaPicker } from "@/components/media/MediaPicker";
@@ -525,21 +524,19 @@ export default function ClipsGenerator() {
 
 
 
-            {/* Messages */}
+            {/* Messages - Compact single line */}
             {error && (
-              <Alert variant="destructive" className="bg-red-900/20 border-red-900 text-red-200">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Error</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+              <div className="flex items-center gap-2 p-3 bg-red-900/20 border border-red-900/50 rounded-lg text-red-300 text-sm">
+                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                <span className="truncate">{error}</span>
+              </div>
             )}
 
             {success && (
-              <Alert className="bg-green-900/20 border-green-900 text-green-200">
-                <Check className="h-4 w-4" />
-                <AlertTitle>Success</AlertTitle>
-                <AlertDescription>{success}</AlertDescription>
-              </Alert>
+              <div className="flex items-center gap-2 p-3 bg-green-900/20 border border-green-900/50 rounded-lg text-green-300 text-sm">
+                <Check className="h-4 w-4 flex-shrink-0" />
+                <span>{success}</span>
+              </div>
             )}
 
             {/* Upload Progress Bar (Only for File Upload) */}
