@@ -11,6 +11,7 @@ import PricingSection from '@/components/PricingSection'
 import FAQSection from '@/components/FAQSection'
 import UrgencyBanner from '@/components/UrgencyBanner'
 import Footer from '@/components/Footer'
+import MobileBottomCTA from '@/components/MobileBottomCTA'
 
 const page = () => {
   return (
@@ -51,6 +52,7 @@ const page = () => {
 
       {/* Sticky Urgency Banner */}
       <UrgencyBanner />
+      <MobileBottomCTA />
     </div>
   )
 }
