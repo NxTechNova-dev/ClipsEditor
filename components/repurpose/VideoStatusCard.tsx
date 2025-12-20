@@ -111,42 +111,52 @@ export default function VideoStatusCard({ jobId, initialStatus = "QUEUED", title
     const isFailed = ['FAILED', 'failed'].includes(status) || error;
 
     return (
-        <Card className={`bg-[#1f1035] border-white/10 animate-in fade-in slide-in-from-bottom-2 ${className || 'mb-3'}`}>
+        <Card
+            className={`bg-[#1f1035] border-white/10 animate-in fade-in slide-in-from-bottom-2 cursor-pointer hover:border-purple-500/50 transition-all ${className || 'mb-3'}`}
+            onClick={() => isComplete && router.push(`/dashboard/results/${jobId}`)}
+        >
             <CardContent className="p-4">
-                <div className="flex justify-between items-start mb-2">
+                <div className="flex justify-between items-center mb-3">
                     <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-full ${isComplete ? 'bg-green-500/20' : isFailed ? 'bg-red-500/20' : 'bg-purple-500/20'}`}>
+                        <div className={`p-2.5 rounded-full ${isComplete ? 'bg-green-500/20' : isFailed ? 'bg-red-500/20' : 'bg-purple-500/20'}`}>
                             {isComplete ? <CheckCircle2 className="w-5 h-5 text-green-400" /> :
                                 isFailed ? <AlertCircle className="w-5 h-5 text-red-400" /> :
-                                    <Video className="w-5 h-5 text-purple-400" />}
+                                    <Video className="w-5 h-5 text-purple-400 animate-pulse" />}
                         </div>
                         <div>
-                            <h4 className="font-medium text-white text-sm">{title}</h4>
-                            <p className="text-xs text-gray-400 flex items-center gap-2">
+                            <h4 className="font-medium text-white text-sm truncate max-w-[200px]">{title}</h4>
+                            <div className="flex items-center gap-2 mt-0.5">
                                 {isFailed ? (
-                                    <span className="text-red-400">{error}</span>
+                                    <span className="text-xs text-red-400">{error}</span>
                                 ) : (
-                                    <>
-                                        {!isComplete && <Loader2 className="w-3 h-3 animate-spin" />}
+                                    <span className="text-xs text-gray-400 flex items-center gap-1.5">
+                                        {!isComplete && <Loader2 className="w-3 h-3 animate-spin text-purple-400" />}
                                         {statusMessage}
-                                    </>
+                                    </span>
                                 )}
-                            </p>
+                            </div>
                         </div>
                     </div>
-                    <Badge variant={isComplete ? "default" : "secondary"} className={isComplete ? "bg-green-600" : "bg-purple-900/50"}>
-                        {isComplete ? "Ready" : `${progress}%`}
+                    <Badge
+                        variant={isComplete ? "default" : "secondary"}
+                        className={`${isComplete ? "bg-green-600 hover:bg-green-500" : isFailed ? "bg-red-600" : "bg-purple-600"} text-white`}
+                    >
+                        {isComplete ? "Ready" : isFailed ? "Failed" : `${progress}%`}
                     </Badge>
                 </div>
 
                 {!isComplete && !isFailed && (
-                    <Progress value={progress} className="h-1.5 bg-gray-800" indicatorClassName="bg-purple-500 transition-all duration-500" />
+                    <Progress value={progress} className="h-2 bg-gray-800 rounded-full" indicatorClassName="bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-500" />
                 )}
 
                 {isComplete && (
-                    <div className="mt-2 text-right">
-                        <a href={`/dashboard/results/${jobId}`} className="text-xs text-purple-300 hover:text-purple-200 underline">
-                            View Results
+                    <div className="mt-3 pt-3 border-t border-white/10 flex justify-end">
+                        <a
+                            href={`/dashboard/results/${jobId}`}
+                            className="text-sm text-purple-300 hover:text-purple-200 font-medium flex items-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            View {clips.length} Clips →
                         </a>
                     </div>
                 )}

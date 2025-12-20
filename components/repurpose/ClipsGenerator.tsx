@@ -202,8 +202,9 @@ export default function ClipsGenerator() {
             // Add to Active Queue
             setActiveJobs(prev => [{ id: jobId, title: jobTitle }, ...prev]);
 
-            // Success Feedback
+            // Success Feedback - auto-dismiss after 5 seconds
             setSuccess("Video queued successfully! Track progress below.");
+            setTimeout(() => setSuccess(null), 5000);
 
             // Reset Form for next input
             setFile(null);
