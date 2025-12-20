@@ -55,6 +55,11 @@ export default function ClipsGenerator() {
   const [cropAlignment, setCropAlignment] = useState<'left' | 'center' | 'right'>('center');
   const [frameInterval, setFrameInterval] = useState("4"); // seconds between YOLO analyses
 
+  // Framing Settings (Advanced)
+  const [framingMode, setFramingMode] = useState<'AUTO_CROP' | 'PRESERVE_FRAME' | 'SMART_FRAMING'>('AUTO_CROP');
+  const [smartFps, setSmartFps] = useState("1.0"); // Analysis FPS for Smart mode
+  const [framingBgColor, setFramingBgColor] = useState("#000000");
+
   // State for upload
   const [isFileUploading, setIsFileUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);       // For file upload (0-100)
@@ -189,6 +194,15 @@ export default function ClipsGenerator() {
       formData.append("crop_alignment", cropAlignment);
     } else {
       formData.append("frame_analysis_interval", frameInterval);
+    }
+
+    // Framing options (Advanced)
+    formData.append("framing_mode", framingMode);
+    formData.append("smart_fps", smartFps);
+    if (framingMode === 'PRESERVE_FRAME' && framingBgColor) {
+      formData.append("framing_config", JSON.stringify({
+        background: { type: 'color', value: framingBgColor }
+      }));
     }
 
     const xhr = new XMLHttpRequest();
@@ -500,101 +514,234 @@ export default function ClipsGenerator() {
                   </div>
                 </div>
 
-                {/* Smart Cropping */}
+                {/* Framing Mode (New) */}
                 <div className="space-y-4 pt-4 border-t border-white/10">
                   <div className="space-y-0.5">
-                    <Label className="text-base text-gray-200">Smart Cropping</Label>
-                    <div className="text-sm text-gray-400">Choose how to crop landscape videos to 9:16</div>
+                    <div className="flex items-center gap-2">
+                      <Label className="text-base text-gray-200">Framing Mode</Label>
+                      <FeatureTooltip text="Choose how your video is framed for vertical output. Auto crops to speaker, Preserve keeps full frame, Smart auto-detects." />
+                    </div>
+                    <div className="text-sm text-gray-400">Control how landscape videos are converted to vertical</div>
                   </div>
 
                   {/* Mode Selector */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    {/* Auto (Speaker Focus) */}
                     <button
                       type="button"
-                      onClick={() => setCropMode('static')}
-                      className={`p-3 rounded-lg border text-sm ${cropMode === 'static'
+                      onClick={() => setFramingMode('AUTO_CROP')}
+                      className={`p-3 rounded-lg border text-sm text-left ${framingMode === 'AUTO_CROP'
                         ? 'border-purple-500 bg-purple-500/20 text-white'
                         : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
                         }`}
                       disabled={isFileUploading}
                     >
-                      <div className="font-medium">Static Crop</div>
-                      <div className="text-xs mt-0.5 opacity-70">Fixed position (free)</div>
+                      <div className="font-medium">Auto (Speaker Focus)</div>
+                      <div className="text-xs mt-1 opacity-70">Crops to keep speaker centered. Best for talking head videos.</div>
                     </button>
+
+                    {/* Preserve Frame */}
                     <FeatureGate
-                      featureKey="smart_cropping"
-                      tooltip="AI-powered face tracking to keep subjects centered"
+                      featureKey="framing_preserve_frame"
+                      tooltip="Keeps your entire screen visible without cropping"
                       fallback={
                         <button
                           type="button"
-                          className="p-3 rounded-lg border text-sm border-white/10 bg-[#130720] text-gray-500 relative"
+                          className="p-3 rounded-lg border text-sm text-left border-white/10 bg-[#130720] text-gray-500 relative"
                           disabled
                         >
                           <Lock className="absolute top-2 right-2 h-3 w-3" />
-                          <div className="font-medium">Dynamic Crop</div>
-                          <div className="text-xs mt-0.5 opacity-70">Upgrade to unlock</div>
+                          <div className="font-medium">Preserve Frame</div>
+                          <div className="text-xs mt-1 opacity-70">Upgrade to Pro to unlock</div>
                         </button>
                       }
                     >
                       <button
                         type="button"
-                        onClick={() => setCropMode('dynamic')}
-                        className={`p-3 rounded-lg border text-sm ${cropMode === 'dynamic'
+                        onClick={() => setFramingMode('PRESERVE_FRAME')}
+                        className={`p-3 rounded-lg border text-sm text-left ${framingMode === 'PRESERVE_FRAME'
                           ? 'border-purple-500 bg-purple-500/20 text-white'
                           : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
                           }`}
                         disabled={isFileUploading}
                       >
-                        <div className="font-medium">Dynamic Crop</div>
-                        <div className="text-xs mt-0.5 opacity-70">AI face tracking (10 credits)</div>
+                        <div className="font-medium">Preserve Frame</div>
+                        <div className="text-xs mt-1 opacity-70">No crop. Perfect for screen recordings & tutorials.</div>
+                      </button>
+                    </FeatureGate>
+
+                    {/* Smart (Auto Detect) */}
+                    <FeatureGate
+                      featureKey="framing_smart"
+                      tooltip="AI analyzes each clip to decide between cropping or preserving"
+                      fallback={
+                        <button
+                          type="button"
+                          className="p-3 rounded-lg border text-sm text-left border-white/10 bg-[#130720] text-gray-500 relative"
+                          disabled
+                        >
+                          <Lock className="absolute top-2 right-2 h-3 w-3" />
+                          <div className="font-medium">Smart (Auto Detect)</div>
+                          <div className="text-xs mt-1 opacity-70">Upgrade to Agency to unlock</div>
+                        </button>
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setFramingMode('SMART_FRAMING')}
+                        className={`p-3 rounded-lg border text-sm text-left ${framingMode === 'SMART_FRAMING'
+                          ? 'border-purple-500 bg-purple-500/20 text-white'
+                          : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
+                          }`}
+                        disabled={isFileUploading}
+                      >
+                        <div className="flex items-center gap-1">
+                          <div className="font-medium">Smart (Auto Detect)</div>
+                          <span className="text-[10px] px-1.5 py-0.5 bg-amber-500/20 text-amber-400 rounded">2x credits</span>
+                        </div>
+                        <div className="text-xs mt-1 opacity-70">AI decides per clip: crop faces, preserve screens.</div>
                       </button>
                     </FeatureGate>
                   </div>
 
-                  {/* Static Mode: Alignment */}
-                  {cropMode === 'static' && (
+                  {/* Preserve Frame: Background Color */}
+                  {framingMode === 'PRESERVE_FRAME' && (
                     <div className="space-y-2 animate-in fade-in">
-                      <Label className="text-xs text-gray-400">Alignment</Label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {(['left', 'center', 'right'] as const).map(align => (
-                          <button
-                            key={align}
-                            type="button"
-                            onClick={() => setCropAlignment(align)}
-                            className={`p-2 rounded-lg border text-xs capitalize ${cropAlignment === align
-                              ? 'border-purple-500 bg-purple-500/20 text-white'
-                              : 'border-white/10 bg-[#130720] text-gray-400'
-                              }`}
-                            disabled={isFileUploading}
-                          >
-                            {align === 'left' && '◀ '}
-                            {align}
-                            {align === 'right' && ' ▶'}
-                          </button>
-                        ))}
+                      <Label className="text-xs text-gray-400">Background Color</Label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="color"
+                          value={framingBgColor}
+                          onChange={(e) => setFramingBgColor(e.target.value)}
+                          className="h-9 w-12 rounded border border-white/20 bg-[#130720] cursor-pointer"
+                          disabled={isFileUploading}
+                        />
+                        <span className="text-sm text-gray-400">{framingBgColor}</span>
                       </div>
+                      <p className="text-xs text-gray-500">Color used to fill the padding areas above and below your video</p>
                     </div>
                   )}
 
-                  {/* Dynamic Mode: Frame Interval */}
-                  {cropMode === 'dynamic' && (
+                  {/* Smart Mode: Analysis Frequency */}
+                  {framingMode === 'SMART_FRAMING' && (
                     <div className="space-y-2 animate-in fade-in">
-                      <Label className="text-xs text-gray-400">Re-analyze interval</Label>
-                      <Select value={frameInterval} onValueChange={setFrameInterval} disabled={isFileUploading}>
+                      <div className="flex items-center gap-2">
+                        <Label className="text-xs text-gray-400">Analysis Frequency</Label>
+                        <FeatureTooltip text="How often to analyze frames. Lower = faster & cheaper. Higher = more accurate." />
+                      </div>
+                      <Select value={smartFps} onValueChange={setSmartFps} disabled={isFileUploading}>
                         <SelectTrigger className="bg-[#130720] border-white/20 text-white h-9">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                          <SelectItem value="0">Every keyframe (smoothest)</SelectItem>
-                          <SelectItem value="2">Every 2 seconds</SelectItem>
-                          <SelectItem value="4">Every 4 seconds (recommended)</SelectItem>
-                          <SelectItem value="10">Every 10 seconds (faster)</SelectItem>
+                          <SelectItem value="0.2">Every 5 seconds (fastest, 1.5x credits)</SelectItem>
+                          <SelectItem value="0.5">Every 2 seconds (2x credits)</SelectItem>
+                          <SelectItem value="1.0">Every 1 second (default, 2x credits)</SelectItem>
+                          <SelectItem value="2.0">Every 0.5 seconds (most accurate, 3x credits)</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-gray-500">Lower intervals = smoother but uses more credits</p>
+                      <p className="text-xs text-gray-500">More frequent analysis = better detection but higher cost</p>
                     </div>
                   )}
                 </div>
+
+                {/* Smart Cropping (only shown when framingMode is AUTO_CROP) */}
+                {framingMode === 'AUTO_CROP' && (
+                  <div className="space-y-4 pt-4 border-t border-white/10">
+                    <div className="space-y-0.5">
+                      <Label className="text-base text-gray-200">Cropping Style</Label>
+                      <div className="text-sm text-gray-400">How to crop the video within Auto mode</div>
+                    </div>
+
+                    {/* Mode Selector */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCropMode('static')}
+                        className={`p-3 rounded-lg border text-sm ${cropMode === 'static'
+                          ? 'border-purple-500 bg-purple-500/20 text-white'
+                          : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
+                          }`}
+                        disabled={isFileUploading}
+                      >
+                        <div className="font-medium">Static Crop</div>
+                        <div className="text-xs mt-0.5 opacity-70">Fixed position (free)</div>
+                      </button>
+                      <FeatureGate
+                        featureKey="smart_cropping"
+                        tooltip="AI-powered face tracking to keep subjects centered"
+                        fallback={
+                          <button
+                            type="button"
+                            className="p-3 rounded-lg border text-sm border-white/10 bg-[#130720] text-gray-500 relative"
+                            disabled
+                          >
+                            <Lock className="absolute top-2 right-2 h-3 w-3" />
+                            <div className="font-medium">Dynamic Crop</div>
+                            <div className="text-xs mt-0.5 opacity-70">Upgrade to unlock</div>
+                          </button>
+                        }
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setCropMode('dynamic')}
+                          className={`p-3 rounded-lg border text-sm ${cropMode === 'dynamic'
+                            ? 'border-purple-500 bg-purple-500/20 text-white'
+                            : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
+                            }`}
+                          disabled={isFileUploading}
+                        >
+                          <div className="font-medium">Dynamic Crop</div>
+                          <div className="text-xs mt-0.5 opacity-70">AI face tracking (10 credits)</div>
+                        </button>
+                      </FeatureGate>
+                    </div>
+
+                    {/* Static Mode: Alignment */}
+                    {cropMode === 'static' && (
+                      <div className="space-y-2 animate-in fade-in">
+                        <Label className="text-xs text-gray-400">Alignment</Label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(['left', 'center', 'right'] as const).map(align => (
+                            <button
+                              key={align}
+                              type="button"
+                              onClick={() => setCropAlignment(align)}
+                              className={`p-2 rounded-lg border text-xs capitalize ${cropAlignment === align
+                                ? 'border-purple-500 bg-purple-500/20 text-white'
+                                : 'border-white/10 bg-[#130720] text-gray-400'
+                                }`}
+                              disabled={isFileUploading}
+                            >
+                              {align === 'left' && '◀ '}
+                              {align}
+                              {align === 'right' && ' ▶'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Dynamic Mode: Frame Interval */}
+                    {cropMode === 'dynamic' && (
+                      <div className="space-y-2 animate-in fade-in">
+                        <Label className="text-xs text-gray-400">Re-analyze interval</Label>
+                        <Select value={frameInterval} onValueChange={setFrameInterval} disabled={isFileUploading}>
+                          <SelectTrigger className="bg-[#130720] border-white/20 text-white h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                            <SelectItem value="0">Every keyframe (smoothest)</SelectItem>
+                            <SelectItem value="2">Every 2 seconds</SelectItem>
+                            <SelectItem value="4">Every 4 seconds (recommended)</SelectItem>
+                            <SelectItem value="10">Every 10 seconds (faster)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-gray-500">Lower intervals = smoother but uses more credits</p>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Noise Reduction */}
                 <div className="space-y-4 pt-4 border-t border-white/10">

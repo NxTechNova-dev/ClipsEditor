@@ -16,6 +16,8 @@ export const FeatureKey = {
   voice_cloning: 'voice_cloning',
   smart_cropping: 'smart_cropping',
   auto_captions: 'auto_captions',
+  framing_preserve_frame: 'framing_preserve_frame',
+  framing_smart: 'framing_smart',
 } as const;
 
 export type FeatureKey = (typeof FeatureKey)[keyof typeof FeatureKey];
@@ -149,6 +151,24 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     creditCost: 5,
     isGpuIntensive: false,
     tooltip: 'AI transcription with stylized captions',
+  },
+  {
+    key: FeatureKey.framing_preserve_frame,
+    name: 'Preserve Frame',
+    description: 'Keep full frame visible without cropping, with customizable background.',
+    category: 'Enhancement',
+    creditCost: 0,
+    isGpuIntensive: false,
+    tooltip: 'Keeps your entire screen visible. Perfect for tutorials and screen recordings.',
+  },
+  {
+    key: FeatureKey.framing_smart,
+    name: 'Smart Framing',
+    description: 'AI auto-detects content type and chooses optimal framing per clip.',
+    category: 'Enhancement',
+    creditCost: 20,
+    isGpuIntensive: true,
+    tooltip: 'Analyzes each clip to decide between cropping (faces) or preserving (screens).',
   },
 ];
 

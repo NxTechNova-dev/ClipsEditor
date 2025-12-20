@@ -57,7 +57,131 @@ class VideoProcessor:
         cap.release()
         return w, h
 
-    def process(self, video_path, clips_data, target_height=None, target_fps=None, crf=18, preset='slow', target_ratio=(9, 16), save_intermediates=False, crop_mode='dynamic', crop_alignment='center', frame_interval=0.0):
+    def get_video_fps(self, input_file):
+        cap = cv2.VideoCapture(input_file)
+        if not cap.isOpened():
+            return 30.0
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        cap.release()
+        return fps if fps > 0 else 30.0
+
+    def preserve_frame_render(self, input_file, output_file, target_width, target_height, target_fps=None, crf=18, preset='slow', bg_color='black'):
+        """Scale video to fit inside target canvas (no crop), then pad to reach target dimensions."""
+        w, h = self.get_video_dims(input_file)
+        if not w:
+            print("❌ Could not read video dimensions for preserve frame")
+            return False
+
+        print(f"🖼️ Preserve Frame: {w}x{h} → {target_width}x{target_height} (bg={bg_color})")
+
+        # Calculate scale to fit inside target while preserving aspect ratio
+        # scale = scale=w:h:force_original_aspect_ratio=decrease
+        # pad = pad=W:H:(W-w)/2:(H-h)/2:color
+        vf_chain = f"scale={target_width}:{target_height}:force_original_aspect_ratio=decrease,pad={target_width}:{target_height}:(ow-iw)/2:(oh-ih)/2:{bg_color}"
+
+        cmd = [
+            'ffmpeg', '-y',
+            '-i', input_file,
+            '-vf', vf_chain,
+            '-c:v', 'libx264',
+            '-preset', preset,
+            '-crf', str(crf),
+            '-c:a', 'aac', '-b:a', '192k'
+        ]
+
+        if target_fps:
+            cmd.extend(['-r', str(target_fps)])
+
+        cmd.append(output_file)
+
+        try:
+            subprocess.run(cmd, check=True, capture_output=True)
+            return True
+        except Exception as e:
+            print(f"❌ Preserve frame render failed: {e}")
+            return False
+
+    def smart_detection(self, input_file, smart_fps=1.0):
+        """Analyze video to decide between AUTO_CROP and PRESERVE_FRAME.
+        
+        Returns:
+            str: 'AUTO_CROP' if faces detected, 'PRESERVE_FRAME' otherwise
+        """
+        if not YOLO_AVAILABLE:
+            print("⚠️ YOLO not available, defaulting to PRESERVE_FRAME")
+            return 'PRESERVE_FRAME'
+
+        self._init_yolo()
+        if not self.yolo_model:
+            return 'PRESERVE_FRAME'
+
+        cap = cv2.VideoCapture(input_file)
+        if not cap.isOpened():
+            return 'PRESERVE_FRAME'
+
+        fps = cap.get(cv2.CAP_PROP_FPS) or 30
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+        # Calculate frame interval based on smart_fps (e.g., 0.2 fps = 1 frame per 5 seconds)
+        if smart_fps > 0:
+            frame_step = max(1, int(fps / smart_fps))
+        else:
+            frame_step = int(fps)  # Default to 1 fps
+
+        print(f"🔍 Smart detection: analyzing every {frame_step} frames (~{smart_fps} fps)")
+
+        frames_with_faces = 0
+        total_sampled = 0
+        total_face_area = 0
+
+        frame_idx = 0
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
+
+            if frame_idx % frame_step == 0:
+                total_sampled += 1
+                try:
+                    # Run YOLO face detection (class 0 is typically 'person' in yolov8)
+                    results = self.yolo_model(frame, verbose=False, classes=[0])
+                    
+                    for result in results:
+                        if result.boxes is not None and len(result.boxes) > 0:
+                            frames_with_faces += 1
+                            # Calculate face area ratio
+                            for box in result.boxes:
+                                x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
+                                box_area = (x2 - x1) * (y2 - y1)
+                                total_face_area += box_area / (w * h)
+                            break  # Count frame only once
+                except Exception as e:
+                    print(f"⚠️ YOLO detection error: {e}")
+
+            frame_idx += 1
+
+        cap.release()
+        self.cleanup_memory()
+
+        if total_sampled == 0:
+            return 'PRESERVE_FRAME'
+
+        face_presence_ratio = frames_with_faces / total_sampled
+        avg_face_size = total_face_area / total_sampled if total_sampled > 0 else 0
+
+        print(f"📊 Smart detection results: face_presence={face_presence_ratio:.2%}, avg_face_size={avg_face_size:.2%}")
+
+        # Decision: if faces present in >=25% of frames AND faces are reasonably sized (>=5% of frame)
+        if face_presence_ratio >= 0.25 and avg_face_size >= 0.05:
+            print("✂️ Smart decision: AUTO_CROP (faces detected)")
+            return 'AUTO_CROP'
+        else:
+            print("🖼️ Smart decision: PRESERVE_FRAME (screen/slides detected)")
+            return 'PRESERVE_FRAME'
+
+    def process(self, video_path, clips_data, target_height=None, target_fps=None, crf=18, preset='slow', target_ratio=(9, 16), save_intermediates=False, crop_mode='dynamic', crop_alignment='center', frame_interval=0.0, framing_mode='AUTO_CROP', framing_config=None, smart_fps=1.0, target_width=None):
         results = []
         
         # Get source dims first
@@ -67,6 +191,30 @@ class VideoProcessor:
             return []
 
         print(f"📹 Source: {src_w}x{src_h}")
+        print(f"🎬 Framing mode: {framing_mode}")
+        
+        # Calculate target dimensions from ratio
+        if not target_width and target_height:
+            target_width = int(target_height * (target_ratio[0] / target_ratio[1]))
+        elif not target_height and target_width:
+            target_height = int(target_width * (target_ratio[1] / target_ratio[0]))
+        elif not target_width and not target_height:
+            # Default to 1080 wide for 9:16
+            target_height = 1920
+            target_width = int(target_height * (target_ratio[0] / target_ratio[1]))
+        
+        print(f"📐 Target canvas: {target_width}x{target_height}")
+
+        # Parse framing config
+        bg_color = 'black'
+        if framing_config:
+            try:
+                config = framing_config if isinstance(framing_config, dict) else json.loads(framing_config)
+                bg = config.get('background', {})
+                if bg.get('type') == 'color':
+                    bg_color = bg.get('value', 'black')
+            except:
+                pass
 
         for i, clip in enumerate(clips_data):
             try:
@@ -76,74 +224,84 @@ class VideoProcessor:
                 
                 if start is None or end is None: continue
 
-                # 1. Extract Raw Clip (High quality cut) - Keeping original resolution/fps for intermediate
-                # We do NOT scale here to preserve max data for YOLO
-                temp_filename = f"trimmed_{clip_id}.mp4"
-                temp_path = self.output_dir / temp_filename
+                # 1. Extract Raw Clip (BASE_TRIM) - original resolution, no framing
+                base_filename = f"base_{clip_id}.mp4"
+                base_path = self.output_dir / base_filename
                 
                 trim_cmd = [
                     'ffmpeg', '-y',
                     '-ss', str(start),
-                    '-to', str(end), # Use -to instead of -t for precise end time if start is set
+                    '-to', str(end),
                     '-i', video_path,
-                    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', # Intermediate high quality
+                    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
                     '-c:a', 'aac',
-                    str(temp_path)
+                    str(base_path)
                 ]
                 subprocess.run(trim_cmd, check=True, capture_output=True)
+                print(f"📦 Base trim saved: {base_filename}")
 
-                # 2. Smart Crop & Transcode to Target
+                # 2. Determine actual framing mode (for SMART, detect per clip)
+                actual_mode = framing_mode
+                if framing_mode == 'SMART_FRAMING':
+                    actual_mode = self.smart_detection(str(base_path), smart_fps)
+                    print(f"🧠 Smart detected: {actual_mode} for clip {clip_id}")
+
+                # 3. Generate framed output filename
                 import re
                 base_name = clip.get('filename')
                 if not base_name and clip.get('title'):
-                    # Sanitize title
                     slug = re.sub(r'[^a-zA-Z0-9]', '_', clip.get('title'))
                     slug = re.sub(r'_+', '_', slug).lower().strip('_')
-                    # Keep suffix clean, maybe without ratio hardcoding in name
                     base_name = f"{slug}.mp4"
                 
                 final_filename = base_name or f"clip_{clip_id}.mp4"
                 if not final_filename.endswith('.mp4'): final_filename += '.mp4'
                 
                 final_path = self.output_dir / final_filename
-                
-                # Determine final scale
-                # If target_height is provided, we scale output. 
-                # If not, we keep the crop height equal to source height (or however auto_crop decides)
-                
-                success = self.auto_crop_with_yolo(
-                    str(temp_path), 
-                    str(final_path), 
-                    target_ratio=target_ratio,
-                    target_height=target_height, 
-                    target_fps=target_fps,
-                    crf=crf,
-                    preset=preset,
-                    crop_mode=crop_mode,
-                    crop_alignment=crop_alignment,
-                    frame_interval=frame_interval
-                )
-                
-                trimmed_path_str = None
-                
-                # Cleanup Temp if not saving intermediates
-                if save_intermediates:
-                     trimmed_path_str = str(temp_path.absolute())
-                elif temp_path.exists(): 
-                     temp_path.unlink()
+
+                # 4. Apply framing based on mode
+                if actual_mode == 'PRESERVE_FRAME':
+                    # Scale to fit + pad (no crop)
+                    success = self.preserve_frame_render(
+                        str(base_path),
+                        str(final_path),
+                        target_width=target_width,
+                        target_height=target_height,
+                        target_fps=target_fps,
+                        crf=crf,
+                        preset=preset,
+                        bg_color=bg_color
+                    )
+                else:  # AUTO_CROP (default)
+                    # Use existing YOLO crop logic
+                    success = self.auto_crop_with_yolo(
+                        str(base_path), 
+                        str(final_path), 
+                        target_ratio=target_ratio,
+                        target_height=target_height, 
+                        target_fps=target_fps,
+                        crf=crf,
+                        preset=preset,
+                        crop_mode=crop_mode,
+                        crop_alignment=crop_alignment,
+                        frame_interval=frame_interval
+                    )
+
+                # Always keep base trim for re-rendering later
+                base_path_str = str(base_path.absolute())
 
                 if success:
                     res_obj = {
                         "id": clip_id,
                         "path": str(final_path.absolute()),
-                        "filename": final_filename
+                        "filename": final_filename,
+                        "base_path": base_path_str,
+                        "base_filename": base_filename,
+                        "framing_mode": framing_mode,
+                        "detected_mode": actual_mode if framing_mode == 'SMART_FRAMING' else None
                     }
-                    if trimmed_path_str:
-                        res_obj["trimmed_path"] = trimmed_path_str
-                        res_obj["trimmed_filename"] = temp_filename
-
                     results.append(res_obj)
-                    print(f"✅ Processed Clip {clip_id}")
+                    print(f"✅ Processed Clip {clip_id} ({actual_mode})")
                 else:
                     print(f"❌ Failed Clip {clip_id}")
 
@@ -380,6 +538,16 @@ if __name__ == "__main__":
     parser.add_argument("--frame-interval", type=float, default=0.0,
                         help="Seconds between YOLO analyses for dynamic mode (0 = every sample frame)")
     
+    # Framing Options (new)
+    parser.add_argument("--framing-mode", default="AUTO_CROP", 
+                        choices=["AUTO_CROP", "PRESERVE_FRAME", "SMART_FRAMING"],
+                        help="Framing mode: AUTO_CROP (crop to speaker), PRESERVE_FRAME (no crop, pad), SMART_FRAMING (auto detect)")
+    parser.add_argument("--framing-config", type=str, default=None,
+                        help="JSON string with framing config (background, overlays)")
+    parser.add_argument("--smart-fps", type=float, default=1.0,
+                        help="Analysis FPS for Smart framing (e.g., 0.2 = 1 frame per 5 seconds)")
+    parser.add_argument("--target-width", type=int, help="Target output width (e.g. 1080)")
+    
     args = parser.parse_args()
 
     with open(args.clips_json) as f:
@@ -394,6 +562,14 @@ if __name__ == "__main__":
         print(f"⚠️ Invalid aspect ratio {args.aspect_ratio}, using 9:16")
         target_ratio = (9, 16)
 
+    # Parse framing config JSON
+    framing_config = None
+    if args.framing_config:
+        try:
+            framing_config = json.loads(args.framing_config)
+        except:
+            print(f"⚠️ Invalid framing config JSON, using defaults")
+
     processor = VideoProcessor(args.output_dir)
     results = processor.process(
         args.video, 
@@ -406,7 +582,12 @@ if __name__ == "__main__":
         save_intermediates=args.save_intermediates,
         crop_mode=args.crop_mode,
         crop_alignment=args.crop_alignment,
-        frame_interval=args.frame_interval
+        frame_interval=args.frame_interval,
+        framing_mode=args.framing_mode,
+        framing_config=framing_config,
+        smart_fps=args.smart_fps,
+        target_width=args.target_width
     )
     
     print(json.dumps(results))
+

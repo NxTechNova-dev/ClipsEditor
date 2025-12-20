@@ -173,6 +173,21 @@ export async function POST(request: NextRequest) {
     const frameAnalysisIntervalStr = formData.get('frame_analysis_interval') as string;
     const frameAnalysisInterval = frameAnalysisIntervalStr ? parseFloat(frameAnalysisIntervalStr) : 4;
 
+    // Parse Framing Options
+    const framingMode = formData.get('framing_mode') as string || 'AUTO_CROP';
+    const framingConfigStr = formData.get('framing_config') as string;
+    const smartFpsStr = formData.get('smart_fps') as string;
+
+    let framingConfig = null;
+    if (framingConfigStr) {
+      try {
+        framingConfig = JSON.parse(framingConfigStr);
+      } catch (e) {
+        console.warn('Invalid framing_config JSON, using default');
+      }
+    }
+    const smartFps = smartFpsStr ? parseFloat(smartFpsStr) : 1.0;
+
     // --- 4. Database Record Creation (Start Transaction) ---
     const processingJob = await prisma.$transaction(async (tx) => {
       const video = await tx.video.create({
@@ -197,7 +212,10 @@ export async function POST(request: NextRequest) {
           maxClipDuration: maxClipDuration,
           cropMode: cropMode,
           cropAlignment: cropAlignment,
-          frameAnalysisInterval: frameAnalysisInterval
+          frameAnalysisInterval: frameAnalysisInterval,
+          framingMode: framingMode,
+          framingConfig: framingConfig,
+          smartFps: smartFps
         }
       });
 

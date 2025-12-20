@@ -344,6 +344,26 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     pythonArgs.push('--frame-interval', videoAny.frameAnalysisInterval.toString());
                 }
 
+                // Framing mode options
+                const framingMode = videoAny.framingMode || 'AUTO_CROP';
+                pythonArgs.push('--framing-mode', framingMode);
+
+                if (videoAny.framingConfig) {
+                    pythonArgs.push('--framing-config', JSON.stringify(videoAny.framingConfig));
+                }
+
+                if (videoAny.smartFps) {
+                    pythonArgs.push('--smart-fps', videoAny.smartFps.toString());
+                }
+
+                // Calculate target dimensions from aspect ratio
+                if (video.aspectRatio && video.aspectRatio.includes(':')) {
+                    const [ratioW, ratioH] = video.aspectRatio.split(':').map(Number);
+                    const targetHeight = video.targetHeight || 1920;
+                    const targetWidth = Math.round(targetHeight * (ratioW / ratioH));
+                    pythonArgs.push('--target-width', targetWidth.toString());
+                }
+
                 console.log("[Orchestrator] Spawning Python Worker:", pythonArgs.join(' '));
 
                 const pythonProcess = spawn('python3', pythonArgs);

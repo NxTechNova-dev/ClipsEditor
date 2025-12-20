@@ -186,6 +186,12 @@ model Video {
   cropMode            String?  // 'static' | 'dynamic' (default: dynamic)
   cropAlignment       String?  // 'left' | 'center' | 'right' (for static mode)
   frameAnalysisInterval Float? // Seconds between YOLO analyses (dynamic mode)
+  
+  // Framing Options (for clip generation)
+  framingMode         String?  // 'AUTO_CROP' | 'PRESERVE_FRAME' | 'SMART_FRAMING'
+  framingConfig       Json?    // Background, overlays config for Preserve Frame
+  smartFps            Float?   // Analysis FPS for Smart mode (e.g., 0.2 = 1 frame per 5s)
+  
   clips               Clip[]
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -220,6 +226,31 @@ model Clip {
   processingId        String?
   creditsDeducted     Int       @default(0)
   video               Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  renditions          ClipRendition[]
+}
+
+// Multiple renditions per clip (base trim, framed, captioned, etc.)
+model ClipRendition {
+  id            String   @id @default(cuid())
+  clipId        String
+  clip          Clip     @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  
+  type          String   // BASE_TRIM | FRAMED | CAPTIONED | PREVIEW
+  url           String   // Storage URL
+  
+  framingMode   String?  // AUTO_CROP | PRESERVE_FRAME | SMART_FRAMING (mode used)
+  detectedMode  String?  // For Smart: the actually detected mode
+  config        Json?    // Framing config used (background, overlays, etc.)
+  
+  width         Int?
+  height        Int?
+  fileSize      Int?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@index([clipId])
+  @@index([type])
 }
 
 model EditedVideo {

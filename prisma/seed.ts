@@ -93,6 +93,8 @@ async function main() {
       { key: 'social_accounts', config: { max_social_accounts: 1 } },
       { key: 'smart_cropping', enabled: false }, // Upgrade to Pro for AI cropping
       { key: 'auto_captions', enabled: true },
+      { key: 'framing_preserve_frame', enabled: false }, // Upgrade to Pro
+      { key: 'framing_smart', enabled: false }, // Upgrade to Agency
     ]
   )
 
@@ -129,6 +131,8 @@ async function main() {
       { key: 'auto_broll', enabled: true },
       { key: 'smart_cropping', enabled: true }, // Pro feature: AI face tracking
       { key: 'auto_captions', enabled: true },
+      { key: 'framing_preserve_frame', enabled: true }, // Pro: Preserve frame mode
+      { key: 'framing_smart', enabled: false }, // Upgrade to Agency for Smart
     ]
   )
 
@@ -170,6 +174,8 @@ async function main() {
       { key: 'priority_support', enabled: true },
       { key: 'smart_cropping', enabled: true }, // Full AI face tracking
       { key: 'auto_captions', enabled: true },
+      { key: 'framing_preserve_frame', enabled: true }, // Agency: Preserve frame
+      { key: 'framing_smart', enabled: true, config: { maxFps: 2 } }, // Agency: Smart framing
     ]
   )
 
@@ -211,6 +217,8 @@ async function main() {
       { key: 'priority_support', enabled: true },
       { key: 'smart_cropping', enabled: true }, // Unlimited AI cropping
       { key: 'auto_captions', enabled: true },
+      { key: 'framing_preserve_frame', enabled: true }, // Lifetime: Preserve frame
+      { key: 'framing_smart', enabled: true, config: { maxFps: 5 } }, // Lifetime: Smart framing
     ]
   )
 
