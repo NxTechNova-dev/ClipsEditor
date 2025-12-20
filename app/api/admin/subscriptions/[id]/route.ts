@@ -2,14 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/constants";
-import * as z from "zod";
-
-const updateSubscriptionSchema = z.object({
-  plan: z.enum(["free", "basic", "pro", "enterprise"]),
-  status: z.enum(["active", "canceled", "expired"]),
-  minutesAllowed: z.number().min(0),
-  minutesUsed: z.number().min(0),
-});
 
 export async function DELETE(
   request: NextRequest,
@@ -66,9 +58,12 @@ export async function PATCH(
     }
 
     const body = await req.json();
-    const validatedData = updateSubscriptionSchema.parse(body);
-
     const { id } = await params;
+
+    // Validate required fields
+    if (!body.planId || !body.status) {
+      return new NextResponse("Missing required fields: planId and status", { status: 422 });
+    }
 
     const subscription = await prisma.subscription.findUnique({
       where: { id: id },
@@ -78,24 +73,30 @@ export async function PATCH(
       return new NextResponse("Subscription not found", { status: 404 });
     }
 
+    // Look up the plan to get the name and limits
+    const plan = await prisma.subscriptionPlan.findUnique({
+      where: { id: body.planId },
+    });
+
+    if (!plan) {
+      return new NextResponse("Plan not found", { status: 404 });
+    }
+
     const updatedSubscription = await prisma.subscription.update({
       where: { id: id },
       data: {
-        plan: validatedData.plan,
-        status: validatedData.status,
-        minutesAllowed: validatedData.minutesAllowed,
-        minutesUsed: validatedData.minutesUsed,
+        planId: body.planId,
+        plan: plan.name,
+        status: body.status,
+        minutesAllowed: body.minutesAllowed ?? plan.minutesAllowed,
+        minutesUsed: body.minutesUsed ?? subscription.minutesUsed,
+        creditsAllowed: plan.creditsAllowed,
       },
     });
 
     return NextResponse.json(updatedSubscription);
   } catch (error) {
     console.error("[SUBSCRIPTION_UPDATE]", error);
-
-    if (error instanceof z.ZodError) {
-      return new NextResponse("Invalid request data", { status: 422 });
-    }
-
     return new NextResponse("Internal server error", { status: 500 });
   }
 } 
