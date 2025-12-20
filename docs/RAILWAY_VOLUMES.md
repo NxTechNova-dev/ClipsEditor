@@ -1,48 +1,69 @@
 # Railway Volume Configuration
 
-To persist video processing files across deploys, you need to configure Railway volumes.
+## Storage Architecture
 
-## Step 1: Create Volume in Railway Dashboard
+Editur uses a separate `/storage` directory for user-generated files to keep them separate from static assets in `/public`.
+
+## Setup Instructions
+
+### Step 1: Configure Railway Volume
 
 1. Go to your Railway project dashboard
-2. Click on your service
+2. Click on your Editur-AI service
 3. Go to **Settings** → **Volumes**
-4. Click **Add Volume**
-5. Configure:
-   - **Mount Path**: `/app/public/outputs`
-   - **Size**: Start with 10GB (can expand later)
-6. Click **Create Volume**
+4. Create a volume with:
+   - **Mount Path**: `/app/storage`
+   - **Size**: 50GB (or as needed)
 
-## Step 2: Create Second Volume for Uploads
+### Step 2: Environment Variable (Optional)
 
-Repeat the process for uploads:
-   - **Mount Path**: `/app/public/uploads`
-   - **Size**: 20GB
-
-## Step 3: Deploy
-
-Railway will automatically restart your service with the volumes mounted.
-
-## What Gets Stored
-
-| Volume | Path | Contents |
-|--------|------|----------|
-| uploads | `/app/public/uploads` | Original videos, audio, transcripts, plans |
-| outputs | `/app/public/outputs` | Generated clips |
-
-## Notes
-
-- Files in volumes persist across deploys
-- Volumes are SSD-backed and fast
-- You can expand volume size later without downtime
-- Cost: ~$0.25/GB/month
-
-## Alternative: Environment Variable for Storage Path
-
-If you need to use different paths in development vs production, set:
+You can override the storage path with an environment variable:
 
 ```
-STORAGE_PATH=/app/public
+STORAGE_PATH=/app/storage
 ```
 
-Then in code use `process.env.STORAGE_PATH || process.cwd() + '/public'`
+## File Structure
+
+```
+/app/storage/               <- Railway Volume mounted here
+├── uploads/
+│   ├── {userId}/           <- User uploads
+│   │   ├── video.mp4
+│   │   └── audio/
+│   ├── transcripts/        <- Transcription JSONs
+│   └── plans/              <- LLM clip plan JSONs
+└── outputs/
+    └── {videoId}/          <- Generated clips
+        ├── clip_0.mp4
+        ├── clip_1.mp4
+        └── ...
+```
+
+## How Files Are Served
+
+Files in `/storage` are served via the API route:
+
+```
+GET /api/storage/{path}
+```
+
+Examples:
+- Video clip: `/api/storage/outputs/abc123/clip_0.mp4`
+- Transcript: `/api/storage/uploads/transcripts/transcript-abc123.json`
+
+## Development vs Production
+
+| Environment | Storage Path |
+|-------------|-------------|
+| Development | `./public` (default Next.js static folder) |
+| Production  | `/app/storage` (Railway volume) |
+
+The code automatically detects the environment and uses the appropriate path.
+
+## Benefits
+
+1. **Static assets preserved** - `/public` folder images/logos remain accessible
+2. **Persistent storage** - Volume persists across deploys
+3. **Secure file serving** - API route handles range requests for video streaming
+4. **Clean separation** - User content separate from app assets

@@ -193,20 +193,23 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
         console.log(`[Orchestrator] Advancing pipeline for ${videoId}...`);
 
         // ========== STORAGE DIAGNOSTICS ==========
-        const publicPath = path.join(process.cwd(), 'public');
-        const uploadsPath = path.join(publicPath, 'uploads');
-        const outputsPath = path.join(publicPath, 'outputs');
-        const transcriptsPath = path.join(publicPath, 'uploads', 'transcripts');
-        const plansPath = path.join(publicPath, 'uploads', 'plans');
+        // Import moved to top: getStorageBasePath
+        const { getStorageBasePath } = await import('@/lib/storage/local-upload');
+        const storagePath = getStorageBasePath();
+        const uploadsPath = path.join(storagePath, 'uploads');
+        const outputsPath = path.join(storagePath, 'outputs');
+        const transcriptsPath = path.join(storagePath, 'uploads', 'transcripts');
+        const plansPath = path.join(storagePath, 'uploads', 'plans');
 
         console.log('[Storage] Checking storage paths...');
         console.log(`  CWD: ${process.cwd()}`);
-        console.log(`  Public exists: ${fs.existsSync(publicPath)}`);
+        console.log(`  Storage base: ${storagePath}`);
+        console.log(`  Storage exists: ${fs.existsSync(storagePath)}`);
         console.log(`  Uploads exists: ${fs.existsSync(uploadsPath)}`);
         console.log(`  Outputs exists: ${fs.existsSync(outputsPath)}`);
 
         // Create directories if missing
-        [transcriptsPath, plansPath, outputsPath].forEach(dir => {
+        [storagePath, uploadsPath, transcriptsPath, plansPath, outputsPath].forEach(dir => {
             if (!fs.existsSync(dir)) {
                 fs.mkdirSync(dir, { recursive: true });
                 console.log(`  Created: ${dir}`);
@@ -261,8 +264,9 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             // 4. Local Processing (The Muscle)
             try {
                 const clipsInput = { clips: result.clips.map((c: any, i: number) => ({ ...c, id: i })) };
-                const tempJsonPath = path.join(process.cwd(), 'public/uploads', `${videoId}_clips.json`);
-                const outputDir = path.join(process.cwd(), 'public/outputs', videoId);
+                // Use storage path for outputs
+                const tempJsonPath = path.join(storagePath, 'uploads', `${videoId}_clips.json`);
+                const outputDir = path.join(storagePath, 'outputs', videoId);
 
                 // Ensure output dir exists
                 if (!fs.existsSync(outputDir)) {
@@ -277,6 +281,10 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 // Resolve video path with multiple fallback attempts
                 let videoAbsolutePath = '';
                 const pathAttempts = [
+                    // Try storage path first (Railway volume)
+                    path.join(storagePath, 'uploads', path.basename(video.uploadPath || '')),
+                    path.join(storagePath, video.uploadPath || ''),
+                    // Try public path (local dev)
                     path.join(process.cwd(), video.uploadPath || ''),
                     path.join(process.cwd(), 'public', video.uploadPath || ''),
                     path.join(process.cwd(), 'public/uploads', path.basename(video.uploadPath || '')),
@@ -406,11 +414,12 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 // 5. Store Results in DB
                 for (const processed of processedClips) {
                     const meta = result.clips.find((c: any, i: number) => i === processed.id) || {};
-                    const publicUrl = `/outputs/${videoId}/${processed.filename}`;
+                    // Use API storage route for clip URLs
+                    const publicUrl = `/api/storage/outputs/${videoId}/${processed.filename}`;
                     let trimmedUrl = null;
 
                     if (processed.trimmed_filename) {
-                        trimmedUrl = `/outputs/${videoId}/${processed.trimmed_filename}`;
+                        trimmedUrl = `/api/storage/outputs/${videoId}/${processed.trimmed_filename}`;
                     }
 
                     await prisma.clip.create({
