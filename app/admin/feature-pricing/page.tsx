@@ -356,10 +356,6 @@ export default function FeaturePricingPage() {
           <h1 className="text-3xl font-medium text-gray-800">Feature Pricing</h1>
           <p className="text-gray-600 mt-2">Manage pricing for individual features and add-ons</p>
         </div>
-        <Button className="bg-purple-600 hover:bg-purple-700" onClick={handleOpenCreateDialog}>
-          <PlusIcon className="mr-2 h-4 w-4" />
-          Add Feature Pricing
-        </Button>
       </div>
 
       {isLoading ? (
@@ -379,8 +375,7 @@ export default function FeaturePricingPage() {
                   <PlusIcon className="h-12 w-12 mx-auto" />
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-1">No Feature Pricing</h3>
-                <p className="text-gray-500 mb-4">You haven't set up any feature pricing yet.</p>
-                <Button onClick={handleOpenCreateDialog}>Create Your First Feature Pricing</Button>
+                <p className="text-gray-500">Feature pricing can be configured in the database or via seed.</p>
               </div>
             ) : (
               <div className="rounded-md border">
