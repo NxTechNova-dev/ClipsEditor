@@ -1,0 +1,2 @@
+this file is used to document the landing page and all the features and how we have implemented them and most importantly  why the user will select editur.ai
+for example highlight the features that make editur.ai better than other video editing tools, especially the customization ability that we give to the user 

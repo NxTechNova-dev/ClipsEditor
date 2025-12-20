@@ -14,11 +14,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video } from "lucide-react";
+import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video, HelpCircle, Lock } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import VideoStatusCard from "./VideoStatusCard";
 import { TemplatesList } from "./TemplatesList";
+import { FeatureGate, FeatureTooltip } from "@/components/feature-gate";
 
 interface MediaItem {
   id: string;
@@ -512,26 +513,42 @@ export default function ClipsGenerator() {
                       type="button"
                       onClick={() => setCropMode('static')}
                       className={`p-3 rounded-lg border text-sm ${cropMode === 'static'
-                          ? 'border-purple-500 bg-purple-500/20 text-white'
-                          : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
+                        ? 'border-purple-500 bg-purple-500/20 text-white'
+                        : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
                         }`}
                       disabled={isFileUploading}
                     >
                       <div className="font-medium">Static Crop</div>
-                      <div className="text-xs mt-0.5 opacity-70">Fixed position (faster)</div>
+                      <div className="text-xs mt-0.5 opacity-70">Fixed position (free)</div>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setCropMode('dynamic')}
-                      className={`p-3 rounded-lg border text-sm ${cropMode === 'dynamic'
+                    <FeatureGate
+                      featureKey="smart_cropping"
+                      tooltip="AI-powered face tracking to keep subjects centered"
+                      fallback={
+                        <button
+                          type="button"
+                          className="p-3 rounded-lg border text-sm border-white/10 bg-[#130720] text-gray-500 relative"
+                          disabled
+                        >
+                          <Lock className="absolute top-2 right-2 h-3 w-3" />
+                          <div className="font-medium">Dynamic Crop</div>
+                          <div className="text-xs mt-0.5 opacity-70">Upgrade to unlock</div>
+                        </button>
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setCropMode('dynamic')}
+                        className={`p-3 rounded-lg border text-sm ${cropMode === 'dynamic'
                           ? 'border-purple-500 bg-purple-500/20 text-white'
                           : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
-                        }`}
-                      disabled={isFileUploading}
-                    >
-                      <div className="font-medium">Dynamic Crop</div>
-                      <div className="text-xs mt-0.5 opacity-70">AI face tracking</div>
-                    </button>
+                          }`}
+                        disabled={isFileUploading}
+                      >
+                        <div className="font-medium">Dynamic Crop</div>
+                        <div className="text-xs mt-0.5 opacity-70">AI face tracking (10 credits)</div>
+                      </button>
+                    </FeatureGate>
                   </div>
 
                   {/* Static Mode: Alignment */}
@@ -545,8 +562,8 @@ export default function ClipsGenerator() {
                             type="button"
                             onClick={() => setCropAlignment(align)}
                             className={`p-2 rounded-lg border text-xs capitalize ${cropAlignment === align
-                                ? 'border-purple-500 bg-purple-500/20 text-white'
-                                : 'border-white/10 bg-[#130720] text-gray-400'
+                              ? 'border-purple-500 bg-purple-500/20 text-white'
+                              : 'border-white/10 bg-[#130720] text-gray-400'
                               }`}
                             disabled={isFileUploading}
                           >

@@ -20,6 +20,9 @@ export async function POST(req: NextRequest) {
             description: def.description,
             category: def.category,
             isExperimental: def.isExperimental || false,
+            baseCreditCost: def.creditCost || 0,
+            isGpuIntensive: def.isGpuIntensive || false,
+            tooltip: def.tooltip || null,
           },
           create: {
             key: def.key,
@@ -27,6 +30,9 @@ export async function POST(req: NextRequest) {
             description: def.description,
             category: def.category,
             isExperimental: def.isExperimental || false,
+            baseCreditCost: def.creditCost || 0,
+            isGpuIntensive: def.isGpuIntensive || false,
+            tooltip: def.tooltip || null,
           },
         })
       )

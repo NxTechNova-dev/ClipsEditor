@@ -37,6 +37,7 @@ const sidebarItems = [
   { name: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
   { name: "Subscription Plans", href: "/admin/subscription-plans", icon: FileText },
   { name: "Feature Pricing", href: "/admin/feature-pricing", icon: DollarSign },
+  { name: "Features", href: "/admin/features", icon: Database },
   { name: "Videos", href: "/admin/content", icon: Film },
   // Billing
   // Billing

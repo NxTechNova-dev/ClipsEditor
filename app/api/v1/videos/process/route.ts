@@ -114,7 +114,21 @@ export async function POST(request: NextRequest) {
     const clipsCredits = numClips * estimatedMinutes * API_CREDIT_COSTS.CLIP_GENERATION_PER_MINUTE;
     // If reusing video, maybe skip upload credits? For now charge full to include "processing" cost.
     // Optimization: Could discount uploadCredits if sourceVideoId is present.
-    const totalCreditsRequired = uploadCredits + clipsCredits;
+    let totalCreditsRequired = uploadCredits + clipsCredits;
+
+    // Apply cropping mode multiplier
+    // Static crop (no GPU/YOLO) = 1.0x
+    // Dynamic crop with interval = 1.5x (less GPU intensive)
+    // Dynamic crop no interval = 2.0x (full GPU usage)
+    const cropModeFromForm = formData.get('crop_mode') as string || 'dynamic';
+    const frameIntervalFromForm = formData.get('frame_analysis_interval') as string;
+    const frameIntervalValue = frameIntervalFromForm ? parseFloat(frameIntervalFromForm) : 0;
+
+    let cropMultiplier = 1.0;
+    if (cropModeFromForm === 'dynamic') {
+      cropMultiplier = frameIntervalValue > 0 ? 1.5 : 2.0; // Interval reduces GPU usage
+    }
+    totalCreditsRequired = Math.ceil(totalCreditsRequired * cropMultiplier);
 
     if (clientData && clientData.creditBalance < totalCreditsRequired) {
       return NextResponse.json({ error: 'Insufficient credits', details: { required: totalCreditsRequired, available: clientData.creditBalance } }, { status: 402 });
