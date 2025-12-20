@@ -22,11 +22,13 @@ ENV VIRTUAL_ENV=/opt/venv
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
-RUN pip3 install --no-cache-dir \
+RUN pip3 install --no-cache-dir --upgrade pip && \
+    pip3 install --no-cache-dir \
     opencv-python-headless \
     numpy \
-    ultralytics \
-    ffmpeg-python
+    ffmpeg-python && \
+    pip3 install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && \
+    pip3 install --no-cache-dir ultralytics
 
 # Pre-download YOLO weights to avoid runtime download issues & permission errors
 # We set the config dir to a writable location
