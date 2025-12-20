@@ -91,6 +91,8 @@ async function main() {
       { key: 'templates_library', config: { tier: 'standard' } },
       { key: 'storage_management', config: { storage_gb: 5, max_file_size_mb: 300 } },
       { key: 'social_accounts', config: { max_social_accounts: 1 } },
+      { key: 'smart_cropping', enabled: false }, // Upgrade to Pro for AI cropping
+      { key: 'auto_captions', enabled: true },
     ]
   )
 
@@ -125,6 +127,8 @@ async function main() {
       { key: 'storage_management', config: { storage_gb: 20, max_file_size_mb: 2000 } },
       { key: 'social_accounts', config: { max_social_accounts: 3 } },
       { key: 'auto_broll', enabled: true },
+      { key: 'smart_cropping', enabled: true }, // Pro feature: AI face tracking
+      { key: 'auto_captions', enabled: true },
     ]
   )
 
@@ -164,6 +168,8 @@ async function main() {
       { key: 'auto_broll', enabled: true },
       { key: 'api_access', enabled: true },
       { key: 'priority_support', enabled: true },
+      { key: 'smart_cropping', enabled: true }, // Full AI face tracking
+      { key: 'auto_captions', enabled: true },
     ]
   )
 
@@ -203,6 +209,8 @@ async function main() {
       { key: 'auto_broll', enabled: true },
       { key: 'api_access', enabled: true },
       { key: 'priority_support', enabled: true },
+      { key: 'smart_cropping', enabled: true }, // Unlimited AI cropping
+      { key: 'auto_captions', enabled: true },
     ]
   )
 
