@@ -331,16 +331,17 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     pythonArgs.push('--aspect-ratio', video.aspectRatio);
                 }
 
-                // Cropping options
-                const cropMode = video.cropMode || 'dynamic';
+                // Cropping options (fields added in migration, use type assertion for IDE)
+                const videoAny = video as any;
+                const cropMode = videoAny.cropMode || 'dynamic';
                 pythonArgs.push('--crop-mode', cropMode);
 
-                if (cropMode === 'static' && video.cropAlignment) {
-                    pythonArgs.push('--crop-alignment', video.cropAlignment);
+                if (cropMode === 'static' && videoAny.cropAlignment) {
+                    pythonArgs.push('--crop-alignment', videoAny.cropAlignment);
                 }
 
-                if (cropMode === 'dynamic' && video.frameAnalysisInterval) {
-                    pythonArgs.push('--frame-interval', video.frameAnalysisInterval.toString());
+                if (cropMode === 'dynamic' && videoAny.frameAnalysisInterval) {
+                    pythonArgs.push('--frame-interval', videoAny.frameAnalysisInterval.toString());
                 }
 
                 console.log("[Orchestrator] Spawning Python Worker:", pythonArgs.join(' '));
