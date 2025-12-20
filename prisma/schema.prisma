@@ -100,6 +100,10 @@ model Feature {
   description           String?
   category              String?
   isExperimental        Boolean                       @default(false)
+  baseCreditCost        Int                           @default(0)   // Base credits per use
+  creditMultiplier      Float                         @default(1.0) // Plan-based multiplier
+  isGpuIntensive        Boolean                       @default(false)
+  tooltip               String?
   createdAt             DateTime                      @default(now())
   updatedAt             DateTime                      @updatedAt
   planFeatures          PlanFeature[]
@@ -177,6 +181,11 @@ model Video {
   crf                 Int?   // 18, 23, 28
   minClipDuration     Int?   // Minimum clip duration in seconds (default 15)
   maxClipDuration     Int?   // Maximum clip duration in seconds (default 60)
+  
+  // Cropping Options
+  cropMode            String?  // 'static' | 'dynamic' (default: dynamic)
+  cropAlignment       String?  // 'left' | 'center' | 'right' (for static mode)
+  frameAnalysisInterval Float? // Seconds between YOLO analyses (dynamic mode)
   clips               Clip[]
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

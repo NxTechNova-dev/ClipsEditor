@@ -153,6 +153,12 @@ export async function POST(request: NextRequest) {
     const minClipDuration = minClipDurationStr ? parseInt(minClipDurationStr) : 15;
     const maxClipDuration = maxClipDurationStr ? parseInt(maxClipDurationStr) : 60;
 
+    // Parse Cropping Options
+    const cropMode = formData.get('crop_mode') as string || 'dynamic';
+    const cropAlignment = formData.get('crop_alignment') as string || 'center';
+    const frameAnalysisIntervalStr = formData.get('frame_analysis_interval') as string;
+    const frameAnalysisInterval = frameAnalysisIntervalStr ? parseFloat(frameAnalysisIntervalStr) : 4;
+
     // --- 4. Database Record Creation (Start Transaction) ---
     const processingJob = await prisma.$transaction(async (tx) => {
       const video = await tx.video.create({
@@ -174,7 +180,10 @@ export async function POST(request: NextRequest) {
           withCaptions: autoCaption,
           templateId: templateId,
           minClipDuration: minClipDuration,
-          maxClipDuration: maxClipDuration
+          maxClipDuration: maxClipDuration,
+          cropMode: cropMode,
+          cropAlignment: cropAlignment,
+          frameAnalysisInterval: frameAnalysisInterval
         }
       });
 

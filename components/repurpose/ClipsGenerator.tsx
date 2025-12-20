@@ -49,6 +49,11 @@ export default function ClipsGenerator() {
   const [minClipDuration, setMinClipDuration] = useState("15");
   const [maxClipDuration, setMaxClipDuration] = useState("60");
 
+  // Cropping Settings
+  const [cropMode, setCropMode] = useState<'static' | 'dynamic'>('dynamic');
+  const [cropAlignment, setCropAlignment] = useState<'left' | 'center' | 'right'>('center');
+  const [frameInterval, setFrameInterval] = useState("4"); // seconds between YOLO analyses
+
   // State for upload
   const [isFileUploading, setIsFileUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);       // For file upload (0-100)
@@ -176,6 +181,14 @@ export default function ClipsGenerator() {
     // Clip duration preferences
     formData.append("min_clip_duration", minClipDuration);
     formData.append("max_clip_duration", maxClipDuration);
+
+    // Cropping options
+    formData.append("crop_mode", cropMode);
+    if (cropMode === 'static') {
+      formData.append("crop_alignment", cropAlignment);
+    } else {
+      formData.append("frame_analysis_interval", frameInterval);
+    }
 
     const xhr = new XMLHttpRequest();
 
@@ -484,6 +497,86 @@ export default function ClipsGenerator() {
                       </Select>
                     </div>
                   </div>
+                </div>
+
+                {/* Smart Cropping */}
+                <div className="space-y-4 pt-4 border-t border-white/10">
+                  <div className="space-y-0.5">
+                    <Label className="text-base text-gray-200">Smart Cropping</Label>
+                    <div className="text-sm text-gray-400">Choose how to crop landscape videos to 9:16</div>
+                  </div>
+
+                  {/* Mode Selector */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCropMode('static')}
+                      className={`p-3 rounded-lg border text-sm ${cropMode === 'static'
+                          ? 'border-purple-500 bg-purple-500/20 text-white'
+                          : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
+                        }`}
+                      disabled={isFileUploading}
+                    >
+                      <div className="font-medium">Static Crop</div>
+                      <div className="text-xs mt-0.5 opacity-70">Fixed position (faster)</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCropMode('dynamic')}
+                      className={`p-3 rounded-lg border text-sm ${cropMode === 'dynamic'
+                          ? 'border-purple-500 bg-purple-500/20 text-white'
+                          : 'border-white/10 bg-[#130720] text-gray-400 hover:border-white/30'
+                        }`}
+                      disabled={isFileUploading}
+                    >
+                      <div className="font-medium">Dynamic Crop</div>
+                      <div className="text-xs mt-0.5 opacity-70">AI face tracking</div>
+                    </button>
+                  </div>
+
+                  {/* Static Mode: Alignment */}
+                  {cropMode === 'static' && (
+                    <div className="space-y-2 animate-in fade-in">
+                      <Label className="text-xs text-gray-400">Alignment</Label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(['left', 'center', 'right'] as const).map(align => (
+                          <button
+                            key={align}
+                            type="button"
+                            onClick={() => setCropAlignment(align)}
+                            className={`p-2 rounded-lg border text-xs capitalize ${cropAlignment === align
+                                ? 'border-purple-500 bg-purple-500/20 text-white'
+                                : 'border-white/10 bg-[#130720] text-gray-400'
+                              }`}
+                            disabled={isFileUploading}
+                          >
+                            {align === 'left' && '◀ '}
+                            {align}
+                            {align === 'right' && ' ▶'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Dynamic Mode: Frame Interval */}
+                  {cropMode === 'dynamic' && (
+                    <div className="space-y-2 animate-in fade-in">
+                      <Label className="text-xs text-gray-400">Re-analyze interval</Label>
+                      <Select value={frameInterval} onValueChange={setFrameInterval} disabled={isFileUploading}>
+                        <SelectTrigger className="bg-[#130720] border-white/20 text-white h-9">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="0">Every keyframe (smoothest)</SelectItem>
+                          <SelectItem value="2">Every 2 seconds</SelectItem>
+                          <SelectItem value="4">Every 4 seconds (recommended)</SelectItem>
+                          <SelectItem value="10">Every 10 seconds (faster)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-gray-500">Lower intervals = smoother but uses more credits</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Noise Reduction */}

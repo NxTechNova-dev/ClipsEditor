@@ -331,6 +331,18 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     pythonArgs.push('--aspect-ratio', video.aspectRatio);
                 }
 
+                // Cropping options
+                const cropMode = video.cropMode || 'dynamic';
+                pythonArgs.push('--crop-mode', cropMode);
+
+                if (cropMode === 'static' && video.cropAlignment) {
+                    pythonArgs.push('--crop-alignment', video.cropAlignment);
+                }
+
+                if (cropMode === 'dynamic' && video.frameAnalysisInterval) {
+                    pythonArgs.push('--frame-interval', video.frameAnalysisInterval.toString());
+                }
+
                 console.log("[Orchestrator] Spawning Python Worker:", pythonArgs.join(' '));
 
                 const pythonProcess = spawn('python3', pythonArgs);

@@ -14,6 +14,8 @@ export const FeatureKey = {
   priority_support: 'priority_support',
   face_training: 'face_training',
   voice_cloning: 'voice_cloning',
+  smart_cropping: 'smart_cropping',
+  auto_captions: 'auto_captions',
 } as const;
 
 export type FeatureKey = (typeof FeatureKey)[keyof typeof FeatureKey];
@@ -25,6 +27,9 @@ export interface FeatureDefinition {
   category: string;
   isExperimental?: boolean;
   navPath?: string;
+  creditCost?: number;         // Base credits per use
+  isGpuIntensive?: boolean;    // Requires GPU processing
+  tooltip?: string;            // Short help text
 }
 
 export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
@@ -123,6 +128,27 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     description: 'Clone voices for text-to-speech generation.',
     category: 'Creation',
     navPath: '/dashboard/generate/training',
+    creditCost: 50,
+    isGpuIntensive: true,
+    tooltip: 'Create AI voice clones from audio samples',
+  },
+  {
+    key: FeatureKey.smart_cropping,
+    name: 'Smart Cropping',
+    description: 'AI-powered face tracking for optimal 9:16 framing.',
+    category: 'Enhancement',
+    creditCost: 10,
+    isGpuIntensive: true,
+    tooltip: 'Uses AI to keep faces centered in frame',
+  },
+  {
+    key: FeatureKey.auto_captions,
+    name: 'Auto Captions',
+    description: 'Automatically generate styled subtitles.',
+    category: 'Enhancement',
+    creditCost: 5,
+    isGpuIntensive: false,
+    tooltip: 'AI transcription with stylized captions',
   },
 ];
 

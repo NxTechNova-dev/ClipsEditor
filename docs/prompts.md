@@ -51,3 +51,14 @@ ALSO TELL ME IF YOU CAN RECOMMEND ME SOME OTHER PROVIDERS
 FOR EVERYTHING GIVE ME SUGGESTIONS IN THE AREAS THAT I CAN IMPROVE AND WHERE CAN I DEPLOY OR WHICH PARTS SHOULD I RUN ON GPUs RATHER THAN CPUs AND IF RUN THAT ON GPUs WHAT WILL WE NEED TO CHANGE - WHAT WILL BE EASY AND WHAT WILL BE HARD 
 TELL ME EVERYTHING
 
+# Controlling Features
+admin can choose to remove a functionality or GPU heavy feature (so that the process will cost less credits or give away that feature for free)
+
+
+example - Cropping: 
+
+for now system uses opencv/yolov8 along with ffmpeg so that for each frame it system will identify the face and crop the in the middle (9:16) but this is not only very resource consuming but also shaky for example each second the the person move head, and it reframe the video this seems very shaky and feels like the camera is moving every second, the quality is compromised so we can along with the currently implememted dynamic Cropping/alignment user can also select Static Crop give following options, controls:
+- Introduce a feature/option alignment, user can select from dynamic Cropping and static alignment
+- to tackle the cost and shakky feel further even in dynamic alignment, we will implement options to Analyse each frame after how much seconds or milliseconds e.g. user can select to see if we need re-alignment or re-frame after each 4 seconds
+- default for each video will be the original FPS for example if we have a 30 FPS video the system will get each frame (30 frames per second) and analyse that, but that will cost too much credits (create a system for that too, the admin must be able to implement that credit cost and change it from admin panel)
+Create a feasible plan for implementing this and give me out of the box solutions and suggestions
