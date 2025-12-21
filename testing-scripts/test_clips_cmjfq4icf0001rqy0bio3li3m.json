@@ -1,0 +1,23 @@
+[
+  {
+    "title": "Test Clip 1 - PRESERVE_FRAME",
+    "start": 0,
+    "end": 15,
+    "reason": "Testing preserve frame mode clip 1",
+    "filename": "test_clip_1.mp4"
+  },
+  {
+    "title": "Test Clip 2 - PRESERVE_FRAME",
+    "start": 15,
+    "end": 30,
+    "reason": "Testing preserve frame mode clip 2",
+    "filename": "test_clip_2.mp4"
+  },
+  {
+    "title": "Test Clip 3 - PRESERVE_FRAME",
+    "start": 30,
+    "end": 45,
+    "reason": "Testing preserve frame mode clip 3",
+    "filename": "test_clip_3.mp4"
+  }
+]
