@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Video, Download, Edit, Loader2 } from "lucide-react";
+import { Video, Download, Edit, Loader2, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +26,7 @@ export function ClipsList() {
     const [clips, setClips] = useState<Clip[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
 
     const fetchClips = async () => {
         try {
@@ -40,6 +41,31 @@ export function ClipsList() {
             setError("Failed to load your clips.");
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const handleDelete = async (clipId: string, clipTitle: string) => {
+        if (!confirm(`Are you sure you want to delete "${clipTitle}"? This action cannot be undone.`)) {
+            return;
+        }
+
+        setDeletingClipId(clipId);
+        try {
+            const response = await fetch(`/api/clips/${clipId}`, {
+                method: 'DELETE',
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to delete clip');
+            }
+
+            // Remove clip from UI
+            setClips(prevClips => prevClips.filter(clip => clip.id !== clipId));
+        } catch (err) {
+            console.error('Error deleting clip:', err);
+            alert('Failed to delete clip. Please try again.');
+        } finally {
+            setDeletingClipId(null);
         }
     };
 
@@ -90,6 +116,20 @@ export function ClipsList() {
                     <Card key={clip.id} className="bg-[#1f1035] border-white/5 hover:border-purple-500/50 transition-all group overflow-hidden flex flex-col">
                         {/* Video Preview - Vertical 9:16 */}
                         <div className="aspect-[9/16] bg-black relative flex-shrink-0 group-hover:opacity-90 transition-opacity">
+                            {/* Delete Button - Top Right */}
+                            <button
+                                onClick={() => handleDelete(clip.id, clip.title || `Clip ${clip.id}`)}
+                                disabled={deletingClipId === clip.id}
+                                className="absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-black/70 hover:bg-red-600 text-white/70 hover:text-white transition-all opacity-0 group-hover:opacity-100 disabled:opacity-50"
+                                title="Delete clip"
+                            >
+                                {deletingClipId === clip.id ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <Trash2 className="w-4 h-4" />
+                                )}
+                            </button>
+
                             <video
                                 src={clip.url}
                                 className="w-full h-full object-cover"

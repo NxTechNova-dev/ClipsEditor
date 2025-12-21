@@ -2,62 +2,48 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
-// DELETE request handler
 export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  req: NextRequest,
+  { params }: { params: { id: string } }
 ) {
   try {
-    // Get the user session
     const session = await auth();
-
-    // Check if user is authenticated
-    if (!session?.user) {
+    if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = await params;
+    const clipId = params.id;
 
-    // Check if clip exists and get its video to verify ownership
+    // Find the clip and verify ownership
     const clip = await prisma.clip.findUnique({
-      where: { id: id },
-      include: {
-        video: {
-          select: {
-            userId: true
-          }
-        }
-      }
+      where: { id: clipId },
+      include: { video: true }
     });
 
     if (!clip) {
-      return NextResponse.json(
-        { error: "Clip not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Clip not found" }, { status: 404 });
     }
 
-    // Check if user owns the video that the clip belongs to or is an admin
-    if (clip.video.userId !== session.user.id && session.user.role !== "ADMIN") {
-      return NextResponse.json(
-        { error: "You don't have permission to delete this clip" },
-        { status: 403 }
-      );
+    if (clip.video.userId !== session.user.id) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // Delete the clip
+    // Delete the clip (renditions will be cascade deleted)
     await prisma.clip.delete({
-      where: { id },
+      where: { id: clipId }
     });
 
+    console.log(`[API] Deleted clip: ${clipId} by user: ${session.user.id}`);
+
+    return NextResponse.json({
+      success: true,
+      message: "Clip deleted successfully"
+    });
+
+  } catch (error: any) {
+    console.error("[API] Error deleting clip:", error);
     return NextResponse.json(
-      { message: "Clip deleted successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error deleting clip:", error);
-    return NextResponse.json(
-      { error: "An error occurred while deleting the clip" },
+      { error: "Failed to delete clip" },
       { status: 500 }
     );
   }
