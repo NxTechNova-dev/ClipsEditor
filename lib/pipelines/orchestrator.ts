@@ -473,42 +473,55 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const clipReason = sanitizeString(meta.reason);
                     const clipTitle = sanitizeString(meta.title) || `Clip ${processed.id}`;
 
-                    await prisma.clip.create({
-                        data: {
-                            videoId: videoId,
-                            title: clipTitle,
-                            url: publicUrl,
-                            trimmedUrl: trimmedUrl,
-                            startTime: meta.start || 0,
-                            endTime: meta.end || 0,
-                            duration: (meta.end - meta.start) || 0,
-                            filename: processed.filename,
-                            reason: clipReason,
-                            processingId: video.externalJobId,
-                            // @ts-ignore
-                            renditions: {
-                                create: [
-                                    // 1. Framed Rendition (The main output)
-                                    {
-                                        type: 'FRAMED',
-                                        url: publicUrl,
-                                        framingMode: processed.framing_mode || 'AUTO_CROP',
-                                        detectedMode: processed.detected_mode,
-                                        width: clipWidth,
-                                        height: clipHeight
-                                    },
-                                    // 2. Base Trim Rendition (If available)
-                                    ...(processed.base_filename ? [{
-                                        type: 'BASE_TRIM',
-                                        url: trimmedUrl!,
-                                        framingMode: 'NONE',
-                                        width: clipWidth,
-                                        height: clipHeight
-                                    }] : [])
-                                ]
+                    try {
+                        await prisma.clip.create({
+                            data: {
+                                videoId: videoId,
+                                title: clipTitle,
+                                url: publicUrl,
+                                trimmedUrl: trimmedUrl,
+                                startTime: meta.start || 0,
+                                endTime: meta.end || 0,
+                                duration: (meta.end - meta.start) || 0,
+                                filename: processed.filename,
+                                reason: clipReason,
+                                processingId: video.externalJobId,
+                                // @ts-ignore
+                                renditions: {
+                                    create: [
+                                        // 1. Framed Rendition (The main output)
+                                        {
+                                            type: 'FRAMED',
+                                            url: publicUrl,
+                                            framingMode: processed.framing_mode || 'AUTO_CROP',
+                                            detectedMode: processed.detected_mode || null,
+                                            width: clipWidth,
+                                            height: clipHeight
+                                        },
+                                        // 2. Base Trim Rendition (If available)
+                                        ...(processed.base_filename ? [{
+                                            type: 'BASE_TRIM',
+                                            url: trimmedUrl!,
+                                            framingMode: 'NONE',
+                                            width: clipWidth,
+                                            height: clipHeight
+                                        }] : [])
+                                    ]
+                                }
                             }
-                        }
-                    });
+                        });
+                    } catch (dbError: any) {
+                        console.error('=== FULL DATABASE ERROR ===');
+                        console.error('Error message:', dbError.message);
+                        console.error('Error code:', dbError.code);
+                        console.error('Error meta:', JSON.stringify(dbError.meta, null, 2));
+                        console.error('Data attempted:', JSON.stringify({
+                            videoId, title: clipTitle, url: publicUrl,
+                            framingMode: processed.framing_mode,
+                            width: clipWidth, height: clipHeight
+                        }, null, 2));
+                        throw dbError; // Re-throw to maintain original behavior
+                    }
 
                     // Verify file exists on disk
                     const fullPath = path.join(outputDir, processed.filename);
