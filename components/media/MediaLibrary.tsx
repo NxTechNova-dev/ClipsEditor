@@ -482,11 +482,8 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                         className={`h-8 px-3 text-xs ${isCompleted ? "bg-green-600 hover:bg-green-700" : "bg-purple-600 hover:bg-purple-700"} text-white border-0`}
                         title={isCompleted ? "View Generated Clips" : "Generate Short Clips"}
                         onClick={() => {
-                            if (isCompleted) {
-                                window.location.href = `/dashboard/results/${video.id}`;
-                            } else {
-                                window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`;
-                            }
+                            // Always go to clips page - if completed, it will show the clips list
+                            window.location.href = `/dashboard/repurpose/clips?videoId=${video.id}`;
                         }}
                     >
                         {isCompleted ? "View Clips" : "Create Clips"}
