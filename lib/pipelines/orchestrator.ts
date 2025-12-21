@@ -474,7 +474,8 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const clipTitle = sanitizeString(meta.title) || `Clip ${processed.id}`;
 
                     try {
-                        await prisma.clip.create({
+                        // Step 1: Create the Clip first (without nested renditions)
+                        const newClip = await prisma.clip.create({
                             data: {
                                 videoId: videoId,
                                 title: clipTitle,
@@ -485,31 +486,41 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                                 duration: (meta.end - meta.start) || 0,
                                 filename: processed.filename,
                                 reason: clipReason,
-                                processingId: video.externalJobId,
-                                // @ts-ignore
-                                renditions: {
-                                    create: [
-                                        // 1. Framed Rendition (The main output)
-                                        {
-                                            type: 'FRAMED',
-                                            url: publicUrl,
-                                            framingMode: processed.framing_mode || 'AUTO_CROP',
-                                            detectedMode: processed.detected_mode || null,
-                                            width: clipWidth,
-                                            height: clipHeight
-                                        },
-                                        // 2. Base Trim Rendition (If available)
-                                        ...(processed.base_filename ? [{
-                                            type: 'BASE_TRIM',
-                                            url: trimmedUrl!,
-                                            framingMode: 'NONE',
-                                            width: clipWidth,
-                                            height: clipHeight
-                                        }] : [])
-                                    ]
-                                }
+                                processingId: video.externalJobId || undefined
                             }
                         });
+
+                        console.log(`[Orchestrator] Created clip ID: ${newClip.id}`);
+
+                        // Step 2: Create renditions separately
+                        await prisma.clipRendition.create({
+                            data: {
+                                clipId: newClip.id,
+                                type: 'FRAMED',
+                                url: publicUrl,
+                                framingMode: processed.framing_mode || 'AUTO_CROP',
+                                detectedMode: processed.detected_mode || null,
+                                width: clipWidth,
+                                height: clipHeight
+                            }
+                        });
+
+                        // Create base trim rendition if available
+                        if (processed.base_filename && trimmedUrl) {
+                            await prisma.clipRendition.create({
+                                data: {
+                                    clipId: newClip.id,
+                                    type: 'BASE_TRIM',
+                                    url: trimmedUrl,
+                                    framingMode: 'NONE',
+                                    width: clipWidth,
+                                    height: clipHeight
+                                }
+                            });
+                        }
+
+                        console.log(`[Orchestrator] Created renditions for clip: ${newClip.id}`);
+
                     } catch (dbError: any) {
                         console.error('=== FULL DATABASE ERROR ===');
                         console.error('Error message:', dbError.message);
