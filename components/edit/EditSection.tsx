@@ -474,7 +474,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
   };
 
   // ... (Keep handleCustomPresetChange)
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditMode] = useState(true); // Start with edit mode enabled
   const [customPresets, setCustomPresets] = useState<CaptionPreset[]>([]);
 
   // Load custom presets from local storage on mount
