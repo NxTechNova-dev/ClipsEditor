@@ -201,37 +201,46 @@ function VideoEditorContent() {
   };
 
   // Load and parse the word timestamps JSON file
+  const loadWordTimestamps = async () => {
+    if (!wordTimestampsUrl) {
+      console.log("No wordTimestampsUrl provided");
+      return;
+    }
+
+    try {
+      const decodedUrl = decodeURIComponent(wordTimestampsUrl);
+      console.log("Attempting to fetch word timestamps from:", decodedUrl);
+
+      const response = await fetch(decodedUrl);
+      console.log("Word timestamps response status:", response.status);
+
+      const jsonData = await response.json();
+      console.log("Received word timestamps data:", jsonData);
+
+      // Store the original word timestamps data
+      setWordTimestampsData(jsonData);
+
+      // Parse word timestamps to the subtitle format using the selected preset
+      const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
+      console.log("Parsed subtitles from word timestamps:", parsedSubtitles);
+      setSubtitles(parsedSubtitles);
+    } catch (error) {
+      console.error("Error loading word timestamps:", error);
+    }
+  };
+
   useEffect(() => {
-    const loadWordTimestamps = async () => {
-      if (!wordTimestampsUrl) {
-        console.log("No wordTimestampsUrl provided");
-        return;
-      }
-
-      try {
-        const decodedUrl = decodeURIComponent(wordTimestampsUrl);
-        console.log("Attempting to fetch word timestamps from:", decodedUrl);
-
-        const response = await fetch(decodedUrl);
-        console.log("Word timestamps response status:", response.status);
-
-        const jsonData = await response.json();
-        console.log("Received word timestamps data:", jsonData);
-
-        // Store the original word timestamps data
-        setWordTimestampsData(jsonData);
-
-        // Parse word timestamps to the subtitle format using the selected preset
-        const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
-        console.log("Parsed subtitles from word timestamps:", parsedSubtitles);
-        setSubtitles(parsedSubtitles);
-      } catch (error) {
-        console.error("Error loading word timestamps:", error);
-      }
-    };
-
     loadWordTimestamps();
   }, [wordTimestampsUrl, selectedPreset]);
+
+  // Also load captions when caption tab is selected
+  useEffect(() => {
+    if (selectedTool === 'caption' && subtitles.length === 0 && wordTimestampsUrl) {
+      console.log("Caption tab selected - loading captions");
+      loadWordTimestamps();
+    }
+  }, [selectedTool]);
+
 
   // Handle editing of subtitle text
   const handleSubtitleEdit = (index: number, newText: string) => {
@@ -525,6 +534,7 @@ function VideoEditorContent() {
               <CaptionSection
                 subtitles={subtitles}
                 onSubtitleEdit={handleSubtitleEdit}
+                onReload={loadWordTimestamps}
               />
             )}
             {selectedTool === "style" && <EditSection onPresetChange={handlePresetChange} />}

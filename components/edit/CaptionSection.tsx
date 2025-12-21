@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Card, CardContent } from '../ui/card'
 import { Button } from '../ui/button'
-import { Edit2, Check } from 'lucide-react'
+import { Edit2, Check, RefreshCw } from 'lucide-react'
 import { Input } from '../ui/input'
 
 interface Subtitle {
@@ -13,12 +13,14 @@ interface Subtitle {
 interface CaptionSectionProps {
   subtitles: Subtitle[];
   onSubtitleEdit?: (index: number, newText: string) => void;
+  onReload?: () => void;
 }
 
-const CaptionSection = ({ subtitles, onSubtitleEdit }: CaptionSectionProps) => {
+const CaptionSection = ({ subtitles, onSubtitleEdit, onReload }: CaptionSectionProps) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editingText, setEditingText] = useState<string>('');
   const [localSubtitles, setLocalSubtitles] = useState<Subtitle[]>([]);
+  const [isReloading, setIsReloading] = useState(false);
 
   // Update local subtitles when prop changes
   useEffect(() => {
@@ -64,6 +66,14 @@ const CaptionSection = ({ subtitles, onSubtitleEdit }: CaptionSectionProps) => {
       }
     }
     setEditingIndex(null);
+  };
+
+  const handleReload = async () => {
+    if (onReload) {
+      setIsReloading(true);
+      await onReload();
+      setTimeout(() => setIsReloading(false), 1000);
+    }
   };
 
   return (
@@ -125,13 +135,34 @@ const CaptionSection = ({ subtitles, onSubtitleEdit }: CaptionSectionProps) => {
           ))
         ) : (
           <div>
-            <Card>
-              <CardContent className="p-4">
-                <p className="text-center py-2">Loading captions...</p>
+            <Card className="border border-white/10 bg-[#1f1035]/50 backdrop-blur-sm">
+              <CardContent className="p-6 text-center">
+                <p className="text-gray-300 mb-4">Loading captions...</p>
+                {onReload && (
+                  <Button
+                    onClick={handleReload}
+                    disabled={isReloading}
+                    className="bg-purple-600 hover:bg-purple-700 text-white"
+                  >
+                    {isReloading ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                        Reloading...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Reload Captions
+                      </>
+                    )}
+                  </Button>
+                )}
               </CardContent>
             </Card>
             <div className="mt-4">
-              <p className="text-sm text-gray-500 text-center">If captions don't load, try refreshing the page.</p>
+              <p className="text-sm text-gray-500 text-center">
+                If captions don't load automatically, click the reload button above.
+              </p>
             </div>
           </div>
         )}
