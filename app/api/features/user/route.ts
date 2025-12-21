@@ -12,6 +12,12 @@ export async function GET(req: NextRequest) {
 
     const userId = session.user.id;
 
+    // Check for admin role
+    const userRecord = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true }
+    });
+
     // Get active subscription
     const subscription = await prisma.subscription.findFirst({
       where: {
@@ -39,6 +45,20 @@ export async function GET(req: NextRequest) {
         }
       }
     });
+
+    // Super Admin / Lifetime Access Check
+    const isAdmin = userRecord?.role === 'ADMIN';
+    const isLifetime = subscription?.subscriptionPlan?.id === 'lifetime';
+
+    if (isAdmin || isLifetime) {
+      // Fetch all available features and return them as enabled
+      const allFeatures = await prisma.feature.findMany();
+      const features = allFeatures.map(f => ({
+        key: f.key as FeatureKey,
+        enabled: true
+      }));
+      return NextResponse.json({ features });
+    }
 
     if (!subscription) {
       return NextResponse.json({ features: [] });

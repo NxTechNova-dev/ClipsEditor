@@ -289,6 +289,25 @@ export const PRESET_OPTIONS: CaptionPreset[] = [
     wordsPerLine: 3,
     scale: 1.0, // Default scale
     highlightScale: 1.3 // Scale up highlighted words by 30%
+  },
+  {
+    id: "hormozi",
+    name: "Hormozi",
+    fontFamily: "Montserrat, sans-serif",
+    fontSize: 42,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+    bgColor: "transparent",
+    bgOpacity: 0,
+    textShadow: false,
+    animation: "highlight",
+    position: "center",
+    marginY: 0,
+    wordsPerLine: 3,
+    highlightColor: "#FFFFFF",
+    highlightBgColor: "#8B5CF6",
+    highlightBgOpacity: 1,
+    textOutline: false
   }
 ];
 
@@ -758,9 +777,8 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
             </div>
 
             {/* Highlight Background Color */}
-            {/* Commented out for now as feature is incomplete
             <div>
-              <Label>Highlight BG Color</Label>
+              <Label className="text-gray-300">Highlight BG Color</Label>
               <div className="flex items-center gap-2">
                 <ColorPicker
                   value={customPreset.highlightBgColor || 'transparent'}
@@ -768,29 +786,27 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 />
               </div>
             </div>
-            */}
 
             {/* Highlight Background Opacity (Only show if highlightBgColor is set) */}
-            {/* Commented out for now as feature is incomplete
             {customPreset.highlightBgColor && customPreset.highlightBgColor !== 'transparent' && (
               <div>
-                <Label>
-                  Highlight BG Opacity: {customPreset.highlightBgOpacity !== undefined ? 
+                <Label className="text-gray-300">
+                  Highlight BG Opacity: {customPreset.highlightBgOpacity !== undefined ?
                     Math.round(customPreset.highlightBgOpacity * 100) : 100}%
                 </Label>
                 <Slider
-                  value={[customPreset.highlightBgOpacity !== undefined ? 
+                  defaultValue={[customPreset.highlightBgOpacity !== undefined ?
                     customPreset.highlightBgOpacity * 100 : 100]}
                   min={0}
                   max={100}
                   step={1}
-                  onValueChange={(value) => 
+                  onValueChange={(value) =>
                     handleCustomPresetChange('highlightBgOpacity', value[0] / 100)
                   }
+                  className="py-4"
                 />
               </div>
             )}
-            */}
 
             {/* Background Color */}
             {/* Commented out for now as feature is incomplete
