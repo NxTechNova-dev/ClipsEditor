@@ -474,6 +474,14 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const clipTitle = sanitizeString(meta.title) || `Clip ${processed.id}`;
 
                     try {
+                        // DEBUG: Log video caption data
+                        console.log(`[Orchestrator] Video caption data:`, {
+                            videoId: video.id,
+                            wordTimestampUrl: video.wordTimestampUrl,
+                            hasWordTimestamps: video.hasWordTimestamps,
+                            subtitleUrl: video.subtitleUrl
+                        });
+
                         // Step 1: Create the Clip first (without nested renditions)
                         const newClip = await prisma.clip.create({
                             data: {
