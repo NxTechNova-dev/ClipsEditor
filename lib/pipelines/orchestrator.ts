@@ -455,6 +455,13 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                         trimmedUrl = `/api/storage/outputs/${videoId}/${processed.trimmed_filename}`;
                     }
 
+                    // Ensure width and height have valid values (especially for PRESERVE_FRAME)
+                    const clipWidth = processed.width || 1080;  // Default 9:16 width
+                    const clipHeight = processed.height || 1920; // Default 9:16 height
+
+                    // Truncate reason to prevent database errors
+                    const clipReason = meta.reason ? meta.reason.substring(0, 500) : null;
+
                     await prisma.clip.create({
                         data: {
                             videoId: videoId,
@@ -465,7 +472,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                             endTime: meta.end || 0,
                             duration: (meta.end - meta.start) || 0,
                             filename: processed.filename,
-                            reason: meta.reason,
+                            reason: clipReason,
                             processingId: video.externalJobId,
                             // @ts-ignore
                             renditions: {
@@ -476,14 +483,16 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                                         url: publicUrl,
                                         framingMode: processed.framing_mode || 'AUTO_CROP',
                                         detectedMode: processed.detected_mode,
-                                        width: processed.width,
-                                        height: processed.height
+                                        width: clipWidth,
+                                        height: clipHeight
                                     },
                                     // 2. Base Trim Rendition (If available)
                                     ...(processed.base_filename ? [{
                                         type: 'BASE_TRIM',
                                         url: trimmedUrl!,
-                                        framingMode: 'NONE'
+                                        framingMode: 'NONE',
+                                        width: clipWidth,
+                                        height: clipHeight
                                     }] : [])
                                 ]
                             }
