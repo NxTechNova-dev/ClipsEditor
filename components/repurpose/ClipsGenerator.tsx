@@ -620,21 +620,128 @@ export default function ClipsGenerator() {
                     </FeatureGate>
                   </div>
 
-                  {/* Preserve Frame: Background Color */}
+                  {/* Preserve Frame: Enhanced Padding Configuration */}
                   {framingMode === 'PRESERVE_FRAME' && (
-                    <div className="space-y-2 animate-in fade-in">
-                      <Label className="text-xs text-gray-400">Background Color</Label>
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="color"
-                          value={framingBgColor}
-                          onChange={(e) => setFramingBgColor(e.target.value)}
-                          className="h-9 w-12 rounded border border-white/20 bg-[#130720] cursor-pointer"
-                          disabled={isFileUploading}
-                        />
-                        <span className="text-sm text-gray-400">{framingBgColor}</span>
+                    <div className="space-y-4 animate-in fade-in border border-white/10 rounded-lg p-4 bg-[#0a0412]">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-sm font-medium text-gray-200">Padding Configuration</Label>
+                        <span className="text-xs text-gray-500">Customize top and bottom areas</span>
                       </div>
-                      <p className="text-xs text-gray-500">Color used to fill the padding areas above and below your video</p>
+
+                      {/* Top Padding Area */}
+                      <div className="space-y-3 p-3 rounded-lg bg-[#130720] border border-white/5">
+                        <Label className="text-xs font-medium text-gray-300 flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                          Top Padding Area
+                        </Label>
+
+                        {/* Top Background Color */}
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-gray-400">Background Color</Label>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="color"
+                              value={framingBgColor}
+                              onChange={(e) => setFramingBgColor(e.target.value)}
+                              className="h-9 w-12 rounded border border-white/20 bg-[#130720] cursor-pointer"
+                              disabled={isFileUploading}
+                            />
+                            <span className="text-sm text-gray-400">{framingBgColor}</span>
+                          </div>
+                        </div>
+
+                        {/* Top Image/Logo Upload */}
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-gray-400">Background Image (Optional)</Label>
+                          <div className="flex gap-2">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              id="top-bg-image"
+                              disabled={isFileUploading}
+                            />
+                            <label
+                              htmlFor="top-bg-image"
+                              className="flex-1 px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-gray-400 hover:bg-white/5 cursor-pointer transition-colors text-center"
+                            >
+                              Choose Image/Logo
+                            </label>
+                          </div>
+                          <p className="text-xs text-gray-500">Add logo, brand image, or pattern</p>
+                        </div>
+
+                        {/* Top Text Overlay */}
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-gray-400">Text Overlay (Optional)</Label>
+                          <input
+                            type="text"
+                            placeholder="e.g., Artificial Intelligence"
+                            className="w-full px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-white placeholder:text-gray-600"
+                            disabled={isFileUploading}
+                          />
+                          <p className="text-xs text-gray-500">Add title or branding text to top area</p>
+                        </div>
+                      </div>
+
+                      {/* Bottom Padding Area */}
+                      <div className="space-y-3 p-3 rounded-lg bg-[#130720] border border-white/5">
+                        <Label className="text-xs font-medium text-gray-300 flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-purple-500"></div>
+                          Bottom Padding Area
+                        </Label>
+
+                        {/* Bottom Background Color */}
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-gray-400">Background Color</Label>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="color"
+                              defaultValue="#000000"
+                              className="h-9 w-12 rounded border border-white/20 bg-[#130720] cursor-pointer"
+                              disabled={isFileUploading}
+                            />
+                            <span className="text-sm text-gray-400">#000000</span>
+                          </div>
+                        </div>
+
+                        {/* Bottom Image/Logo Upload */}
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-gray-400">Background Image (Optional)</Label>
+                          <div className="flex gap-2">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              id="bottom-bg-image"
+                              disabled={isFileUploading}
+                            />
+                            <label
+                              htmlFor="bottom-bg-image"
+                              className="flex-1 px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-gray-400 hover:bg-white/5 cursor-pointer transition-colors text-center"
+                            >
+                              Choose Image/Logo
+                            </label>
+                          </div>
+                          <p className="text-xs text-gray-500">Add logo, brand image, or pattern</p>
+                        </div>
+
+                        {/* Bottom Text Overlay */}
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-gray-400">Text Overlay (Optional)</Label>
+                          <input
+                            type="text"
+                            placeholder="e.g., A Major threat to human?"
+                            className="w-full px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-white placeholder:text-gray-600"
+                            disabled={isFileUploading}
+                          />
+                          <p className="text-xs text-gray-500">Add subtitle or description to bottom area</p>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-gray-500 italic">
+                        💡 Tip: Use different colors for top/bottom to create visual separation, or add logos for branding
+                      </p>
                     </div>
                   )}
 
