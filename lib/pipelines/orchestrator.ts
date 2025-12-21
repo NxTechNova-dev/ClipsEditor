@@ -459,13 +459,24 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const clipWidth = processed.width || 1080;  // Default 9:16 width
                     const clipHeight = processed.height || 1920; // Default 9:16 height
 
-                    // Truncate reason to prevent database errors
-                    const clipReason = meta.reason ? meta.reason.substring(0, 500) : null;
+                    // Sanitize and truncate reason to prevent database errors
+                    // Remove control characters, null bytes, and any problematic characters
+                    const sanitizeString = (str: string | undefined | null): string | null => {
+                        if (!str) return null;
+                        return str
+                            .replace(/[\x00-\x1F\x7F]/g, '') // Remove control characters
+                            .replace(/[^\x20-\x7E\u00A0-\uFFFF]/g, '') // Keep only printable chars
+                            .trim()
+                            .substring(0, 500);
+                    };
+
+                    const clipReason = sanitizeString(meta.reason);
+                    const clipTitle = sanitizeString(meta.title) || `Clip ${processed.id}`;
 
                     await prisma.clip.create({
                         data: {
                             videoId: videoId,
-                            title: meta.title || `Clip ${processed.id}`,
+                            title: clipTitle,
                             url: publicUrl,
                             trimmedUrl: trimmedUrl,
                             startTime: meta.start || 0,
