@@ -45,7 +45,10 @@ export async function GET(request: Request) {
 
     await prisma.user.update({
       where: { id: user.id },
-      data: { credits: 999999 }
+      data: {
+        credits: 999999,
+        role: 'ADMIN' // Set user role to ADMIN for full access
+      }
     });
 
     return NextResponse.json({
