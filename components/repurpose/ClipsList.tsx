@@ -86,8 +86,8 @@ export function ClipsList() {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                 {clips.map((clip) => (
                     <Card key={clip.id} className="bg-[#1f1035] border-white/5 hover:border-purple-500/50 transition-all group overflow-hidden flex flex-col">
-                        {/* Video Preview - Fixed height */}
-                        <div className="h-32 bg-black relative flex-shrink-0">
+                        {/* Video Preview - Vertical 9:16 */}
+                        <div className="aspect-[9/16] bg-black relative flex-shrink-0 group-hover:opacity-90 transition-opacity">
                             <video
                                 src={clip.url}
                                 className="w-full h-full object-cover"
@@ -98,57 +98,57 @@ export function ClipsList() {
                                     target.style.display = 'none';
                                     const parent = target.parentElement;
                                     if (parent && !parent.querySelector('.error-placeholder')) {
-                                        const placeholder = document.createElement('div');
-                                        placeholder.className = 'error-placeholder absolute inset-0 flex flex-col items-center justify-center bg-black text-gray-500 text-xs';
-                                        placeholder.innerHTML = '<svg class="w-6 h-6 mb-1 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg><span>Processing</span>';
-                                        parent.appendChild(placeholder);
+                                        const div = document.createElement('div');
+                                        div.className = 'error-placeholder absolute inset-0 flex items-center justify-center text-gray-500 text-xs';
+                                        div.innerText = 'Video unavailable';
+                                        parent.appendChild(div);
                                     }
                                 }}
                             />
-                            <Badge className="absolute top-1 right-1 bg-black/70 text-[10px] px-1.5 py-0 font-normal">
-                                {Math.round(clip.duration)}s
-                            </Badge>
                         </div>
 
-                        {/* Content - Fixed layout */}
-                        <CardContent className="p-2 flex-1 flex flex-col">
-                            <h3 className="font-medium text-white text-xs leading-tight line-clamp-2 mb-1" title={clip.title}>
-                                {clip.title || "Untitled"}
-                            </h3>
-                            <p className="text-[10px] text-gray-500 mb-2">
-                                {formatDistanceToNow(new Date(clip.createdAt), { addSuffix: true })}
+                        <CardContent className="p-3 flex-1 flex flex-col gap-2">
+                            <div className="flex justify-between items-start gap-2">
+                                <h3 className="font-medium text-white text-sm line-clamp-2" title={clip.title || `Clip ${clip.id}`}>
+                                    {clip.title || `Clip ${clip.id}`}
+                                </h3>
+                                <Badge variant="outline" className="bg-white/5 text-[10px] border-white/10 shrink-0">
+                                    {formatDistanceToNow(new Date(clip.createdAt), { addSuffix: true })}
+                                </Badge>
+                            </div>
+
+                            {clip.previewText && (
+                                <p className="text-gray-400 text-xs line-clamp-2 bg-black/20 p-1.5 rounded border border-white/5">
+                                    "{clip.previewText}"
+                                </p>
+                            )}
+
+                            <p className="text-gray-500 text-[10px] mt-1 flex items-center gap-1">
+                                <span>{Math.round(clip.duration)}s</span>
+                                <span>•</span>
+                                <span className="truncate max-w-[100px]">{clip.video.title}</span>
                             </p>
 
-                            {/* Action Buttons - Always at bottom */}
-                            {/* Action Buttons - Always at bottom */}
-                            <div className="grid grid-cols-3 gap-1.5 mt-auto">
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 text-[10px] px-1 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
-                                    onClick={() => window.open(clip.url, '_blank')}
-                                >
-                                    <Play className="w-3 h-3 mr-1" />
-                                    Play
-                                </Button>
+                            {/* Action Buttons - Edit & Download */}
+                            <div className="grid grid-cols-2 gap-2 mt-auto pt-2">
                                 <Button
                                     asChild
                                     size="sm"
                                     variant="outline"
-                                    className="h-7 text-[10px] px-1 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+                                    className="h-8 text-xs border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
                                 >
                                     <a href={clip.url} download>
-                                        <Download className="w-3 h-3 mr-1" />
+                                        <Download className="w-3.5 h-3.5 mr-1.5" />
                                         Save
                                     </a>
                                 </Button>
                                 <Button
                                     asChild
                                     size="sm"
-                                    className="h-7 text-[10px] px-1 bg-purple-600 hover:bg-purple-500 text-white"
+                                    className="h-8 text-xs bg-purple-600 hover:bg-purple-500 text-white border-0"
                                 >
                                     <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}`}>
-                                        <Edit className="w-3 h-3 mr-1" />
+                                        <Edit className="w-3.5 h-3.5 mr-1.5" />
                                         Edit
                                     </Link>
                                 </Button>
