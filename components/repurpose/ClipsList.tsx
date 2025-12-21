@@ -13,6 +13,8 @@ interface Clip {
     title: string;
     url: string;
     duration: number;
+    startTime: number;
+    endTime: number;
     previewText?: string;
     createdAt: string;
     video: {
@@ -189,7 +191,7 @@ export function ClipsList() {
                                     size="sm"
                                     className="h-8 text-xs bg-purple-600 hover:bg-purple-500 text-white border-0"
                                 >
-                                    <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}&wordTimestampsUrl=${encodeURIComponent(clip.wordTimestampUrl || clip.subtitleUrl || '')}`}>
+                                    <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}&wordTimestampsUrl=${encodeURIComponent(clip.wordTimestampUrl || clip.subtitleUrl || '')}&clipStartTime=${clip.startTime}&clipEndTime=${clip.endTime}`}>
                                         <Edit className="w-3.5 h-3.5 mr-1.5" />
                                         Edit
                                     </Link>

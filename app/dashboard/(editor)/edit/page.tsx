@@ -54,6 +54,11 @@ function VideoEditorContent() {
   // Extract ID if possible for music adding reference
   const videoId = searchParams.get("videoId");
 
+  // Clip timing for caption offset (if editing a clip vs full video)
+  const clipStartTime = parseFloat(searchParams.get("clipStartTime") || "0");
+  const clipEndTime = parseFloat(searchParams.get("clipEndTime") || "0");
+  const isClip = clipStartTime > 0 || clipEndTime > 0;
+
   const [videoSrc, setVideoSrc] = useState<string>("");
   const [isYoutube, setIsYoutube] = useState(false);
   const [selectedTool, setSelectedTool] = useState("timeline"); // Default to timeline
@@ -167,8 +172,19 @@ function VideoEditorContent() {
             if (wordChunk.length === 0) continue;
 
             // Get start time from first word and end time from last word
-            const startTime = wordChunk[0].start;
-            const endTime = wordChunk[wordChunk.length - 1].end;
+            let startTime = wordChunk[0].start;
+            let endTime = wordChunk[wordChunk.length - 1].end;
+
+            // If editing a clip, offset timestamps and filter
+            if (isClip) {
+              // Skip captions outside the clip range
+              if (endTime < clipStartTime || startTime > clipEndTime) {
+                continue;
+              }
+              // Offset timestamps so clip starts at 0
+              startTime = Math.max(0, startTime - clipStartTime);
+              endTime = endTime - clipStartTime;
+            }
 
             // Create text by joining the words
             const text = wordChunk.map((w: any) => w.word).join(' ');
@@ -182,9 +198,23 @@ function VideoEditorContent() {
           }
         } else {
           // Fallback if words array is missing or invalid
+          let startTime = segment.start;
+          let endTime = segment.end;
+
+          // If editing a clip, offset timestamps and filter
+          if (isClip) {
+            // Skip captions outside the clip range
+            if (endTime < clipStartTime || startTime > clipEndTime) {
+              return;
+            }
+            // Offset timestamps so clip starts at 0
+            startTime = Math.max(0, startTime - clipStartTime);
+            endTime = endTime - clipStartTime;
+          }
+
           subtitles.push({
-            startTime: segment.start,
-            endTime: segment.end,
+            startTime,
+            endTime,
             text: segment.text
           });
         }
