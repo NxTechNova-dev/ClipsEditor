@@ -484,7 +484,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
       <h3 className="text-xl font-bold mb-4">Caption Styles</h3>
 
       <Tabs defaultValue="presets">
-        <TabsList className="grid grid-cols-3 mb-4">
+        <TabsList className="w-full grid grid-cols-3 mb-4">
           <TabsTrigger value="presets">Presets</TabsTrigger>
           <TabsTrigger value="templates">My Templates</TabsTrigger>
           <TabsTrigger value="custom">Customize</TabsTrigger>

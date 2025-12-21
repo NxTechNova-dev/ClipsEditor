@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Video, Download, Edit, Loader2, Play } from "lucide-react";
+import { Video, Download, Edit, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,8 @@ interface Clip {
     video: {
         title: string;
     };
+    wordTimestampUrl?: string;
+    subtitleUrl?: string;
 }
 
 export function ClipsList() {
@@ -147,7 +149,7 @@ export function ClipsList() {
                                     size="sm"
                                     className="h-8 text-xs bg-purple-600 hover:bg-purple-500 text-white border-0"
                                 >
-                                    <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}`}>
+                                    <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}&wordTimestampsUrl=${encodeURIComponent(clip.wordTimestampUrl || clip.subtitleUrl || '')}`}>
                                         <Edit className="w-3.5 h-3.5 mr-1.5" />
                                         Edit
                                     </Link>
