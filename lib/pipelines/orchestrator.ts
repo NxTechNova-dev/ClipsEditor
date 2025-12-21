@@ -486,7 +486,11 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                                 duration: (meta.end - meta.start) || 0,
                                 filename: processed.filename,
                                 reason: clipReason,
-                                processingId: video.externalJobId || undefined
+                                processingId: video.externalJobId || undefined,
+                                // Copy caption data from parent video
+                                wordTimestampUrl: video.wordTimestampUrl,
+                                hasWordTimestamps: video.hasWordTimestamps || false,
+                                subtitleUrl: video.subtitleUrl || video.wordTimestampUrl // Fallback to wordTimestamps
                             }
                         });
 
