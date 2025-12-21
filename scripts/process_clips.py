@@ -298,7 +298,9 @@ class VideoProcessor:
                         "base_path": base_path_str,
                         "base_filename": base_filename,
                         "framing_mode": framing_mode,
-                        "detected_mode": actual_mode if framing_mode == 'SMART_FRAMING' else None
+                        "detected_mode": actual_mode if framing_mode == 'SMART_FRAMING' else None,
+                        "width": target_width,
+                        "height": target_height
                     }
                     results.append(res_obj)
                     print(f"✅ Processed Clip {clip_id} ({actual_mode})")

@@ -536,7 +536,13 @@ export default function ClipsGenerator() {
                         }`}
                       disabled={isFileUploading}
                     >
-                      <div className="font-medium">Auto (Speaker Focus)</div>
+                      <div className="font-medium flex items-center gap-2">
+                        Auto (Speaker Focus)
+                        <FeatureTooltip
+                          text="Crops to keep speaker centered"
+                          imageUrl="/images/illustrations/auto_crop.png"
+                        />
+                      </div>
                       <div className="text-xs mt-1 opacity-70">Crops to keep speaker centered. Best for talking head videos.</div>
                     </button>
 
@@ -565,7 +571,13 @@ export default function ClipsGenerator() {
                           }`}
                         disabled={isFileUploading}
                       >
-                        <div className="font-medium">Preserve Frame</div>
+                        <div className="font-medium flex items-center gap-2">
+                          Preserve Frame
+                          <FeatureTooltip
+                            text="Keeps full frame with padding"
+                            imageUrl="/images/illustrations/preserve_frame.png"
+                          />
+                        </div>
                         <div className="text-xs mt-1 opacity-70">No crop. Perfect for screen recordings & tutorials.</div>
                       </button>
                     </FeatureGate>
@@ -597,6 +609,10 @@ export default function ClipsGenerator() {
                       >
                         <div className="flex items-center gap-1">
                           <div className="font-medium">Smart (Auto Detect)</div>
+                          <FeatureTooltip
+                            text="AI detected framing"
+                            imageUrl="/images/illustrations/smart_framing.png"
+                          />
                           <span className="text-[10px] px-1.5 py-0.5 bg-amber-500/20 text-amber-400 rounded">2x credits</span>
                         </div>
                         <div className="text-xs mt-1 opacity-70">AI decides per clip: crop faces, preserve screens.</div>

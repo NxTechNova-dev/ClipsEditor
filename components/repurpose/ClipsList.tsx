@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Video, Download, Edit, Loader2 } from "lucide-react";
+import { Video, Download, Edit, Loader2, Play } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -120,22 +120,32 @@ export function ClipsList() {
                             </p>
 
                             {/* Action Buttons - Always at bottom */}
-                            <div className="flex gap-1.5 mt-auto">
+                            {/* Action Buttons - Always at bottom */}
+                            <div className="grid grid-cols-3 gap-1.5 mt-auto">
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 text-[10px] px-1 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+                                    onClick={() => window.open(clip.url, '_blank')}
+                                >
+                                    <Play className="w-3 h-3 mr-1" />
+                                    Play
+                                </Button>
                                 <Button
                                     asChild
                                     size="sm"
                                     variant="outline"
-                                    className="flex-1 h-7 text-[10px] px-1 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+                                    className="h-7 text-[10px] px-1 border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
                                 >
                                     <a href={clip.url} download>
                                         <Download className="w-3 h-3 mr-1" />
-                                        Download
+                                        Save
                                     </a>
                                 </Button>
                                 <Button
                                     asChild
                                     size="sm"
-                                    className="flex-1 h-7 text-[10px] px-1 bg-purple-600 hover:bg-purple-500 text-white"
+                                    className="h-7 text-[10px] px-1 bg-purple-600 hover:bg-purple-500 text-white"
                                 >
                                     <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}`}>
                                         <Edit className="w-3 h-3 mr-1" />

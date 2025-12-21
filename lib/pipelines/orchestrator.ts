@@ -466,7 +466,27 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                             duration: (meta.end - meta.start) || 0,
                             filename: processed.filename,
                             reason: meta.reason,
-                            processingId: video.externalJobId
+                            processingId: video.externalJobId,
+                            // @ts-ignore
+                            renditions: {
+                                create: [
+                                    // 1. Framed Rendition (The main output)
+                                    {
+                                        type: 'FRAMED',
+                                        url: publicUrl,
+                                        framingMode: processed.framing_mode || 'AUTO_CROP',
+                                        detectedMode: processed.detected_mode,
+                                        width: processed.width,
+                                        height: processed.height
+                                    },
+                                    // 2. Base Trim Rendition (If available)
+                                    ...(processed.base_filename ? [{
+                                        type: 'BASE_TRIM',
+                                        url: trimmedUrl!,
+                                        framingMode: 'NONE'
+                                    }] : [])
+                                ]
+                            }
                         }
                     });
 

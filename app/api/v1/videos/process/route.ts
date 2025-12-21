@@ -116,19 +116,36 @@ export async function POST(request: NextRequest) {
     // Optimization: Could discount uploadCredits if sourceVideoId is present.
     let totalCreditsRequired = uploadCredits + clipsCredits;
 
-    // Apply cropping mode multiplier
-    // Static crop (no GPU/YOLO) = 1.0x
-    // Dynamic crop with interval = 1.5x (less GPU intensive)
-    // Dynamic crop no interval = 2.0x (full GPU usage)
+    // Apply framing/cropping mode multiplier
+    const framingModeFromForm = formData.get('framing_mode') as string || 'AUTO_CROP';
     const cropModeFromForm = formData.get('crop_mode') as string || 'dynamic';
     const frameIntervalFromForm = formData.get('frame_analysis_interval') as string;
-    const frameIntervalValue = frameIntervalFromForm ? parseFloat(frameIntervalFromForm) : 0;
+    const smartFpsFromForm = formData.get('smart_fps') as string;
 
-    let cropMultiplier = 1.0;
-    if (cropModeFromForm === 'dynamic') {
-      cropMultiplier = frameIntervalValue > 0 ? 1.5 : 2.0; // Interval reduces GPU usage
+    const frameIntervalValue = frameIntervalFromForm ? parseFloat(frameIntervalFromForm) : 0;
+    const smartFpsValue = smartFpsFromForm ? parseFloat(smartFpsFromForm) : 1.0;
+
+    let processingMultiplier = 1.0;
+
+    if (framingModeFromForm === 'PRESERVE_FRAME') {
+      // Basic FFmpeg scaling, minimal GPU
+      processingMultiplier = 1.0;
+    } else if (framingModeFromForm === 'SMART_FRAMING') {
+      // Smart detection uses YOLO sampling
+      if (smartFpsValue <= 0.2) processingMultiplier = 1.5;
+      else if (smartFpsValue <= 1.0) processingMultiplier = 2.0;
+      else processingMultiplier = 3.0; // High frequency analysis
+    } else {
+      // Default AUTO_CROP logic
+      // Static crop (no GPU/YOLO) = 1.0x
+      // Dynamic crop with interval = 1.5x (less GPU intensive)
+      // Dynamic crop no interval = 2.0x (full GPU usage)
+      if (cropModeFromForm === 'dynamic') {
+        processingMultiplier = frameIntervalValue > 0 ? 1.5 : 2.0;
+      }
     }
-    totalCreditsRequired = Math.ceil(totalCreditsRequired * cropMultiplier);
+
+    totalCreditsRequired = Math.ceil(totalCreditsRequired * processingMultiplier);
 
     if (clientData && clientData.creditBalance < totalCreditsRequired) {
       return NextResponse.json({ error: 'Insufficient credits', details: { required: totalCreditsRequired, available: clientData.creditBalance } }, { status: 402 });
@@ -216,7 +233,7 @@ export async function POST(request: NextRequest) {
           framingMode: framingMode,
           framingConfig: framingConfig,
           smartFps: smartFps
-        }
+        } as any
       });
 
       if (clientData) {

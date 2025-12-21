@@ -191,18 +191,31 @@ export function QuotaExceededPrompt({ featureKey, used, limit, onBuyCredits }: Q
 // Feature Tooltip helper
 interface FeatureTooltipProps {
     text: string;
+    imageUrl?: string;
     children?: ReactNode;
 }
 
-export function FeatureTooltip({ text, children }: FeatureTooltipProps) {
+export function FeatureTooltip({ text, imageUrl, children }: FeatureTooltipProps) {
     return (
         <TooltipProvider>
-            <Tooltip>
-                <TooltipTrigger className="cursor-help">
+            <Tooltip delayDuration={300}>
+                <TooltipTrigger className="cursor-help" onClick={(e) => e.preventDefault()}>
                     {children || <HelpCircle className="h-4 w-4 text-gray-500 hover:text-gray-400" />}
                 </TooltipTrigger>
-                <TooltipContent>
-                    <p className="max-w-xs text-sm">{text}</p>
+                <TooltipContent className="bg-gray-900 border-gray-800 p-0 overflow-hidden shadow-xl" sideOffset={5}>
+                    {imageUrl && (
+                        <div className="w-64 h-36 relative bg-black/50 overflow-hidden border-b border-white/10">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={imageUrl}
+                                alt={text}
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
+                    )}
+                    <div className="p-3">
+                        <p className="max-w-xs text-sm text-gray-200">{text}</p>
+                    </div>
                 </TooltipContent>
             </Tooltip>
         </TooltipProvider>
