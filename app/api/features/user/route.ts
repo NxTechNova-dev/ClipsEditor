@@ -12,11 +12,50 @@ export async function GET(req: NextRequest) {
 
     const userId = session.user.id;
 
-    // Check for admin role
+    // Check for admin role FIRST - this is the only check that matters for admins
     const userRecord = await prisma.user.findUnique({
       where: { id: userId },
       select: { role: true }
     });
+
+    // ===== HARDCODED ADMIN BYPASS =====
+    // If user is ADMIN, give them EVERYTHING. No database queries needed.
+    if (userRecord?.role === 'ADMIN') {
+      console.log('✅ ADMIN ROLE DETECTED - BYPASSING ALL FEATURE GATES');
+
+      // Hardcoded list of ALL features - no database dependency
+      const adminFeatures = [
+        'ai_clip_generation',
+        'short_to_short',
+        'faceless_video',
+        'direct_publishing',
+        'schedule_publishing',
+        'analytics_dashboard',
+        'templates_library',
+        'storage_management',
+        'social_accounts',
+        'auto_broll',
+        'api_access',
+        'priority_support',
+        'smart_cropping',
+        'auto_captions',
+        'framing_preserve_frame',  // YOUR LOCKED FEATURE
+        'framing_smart',            // YOUR LOCKED FEATURE
+        'framing_auto_focus',
+        'custom_branding',
+        'team_collaboration',
+        'white_label',
+        'custom_integrations'
+      ].map(key => ({
+        key: key as FeatureKey,
+        enabled: true
+      }));
+
+      console.log('✅ Returning', adminFeatures.length, 'features as enabled for ADMIN');
+      return NextResponse.json({ features: adminFeatures });
+    }
+
+    // ===== NON-ADMIN CODE BELOW =====
 
     // Get active subscription
     const subscription = await prisma.subscription.findFirst({
@@ -46,12 +85,9 @@ export async function GET(req: NextRequest) {
       }
     });
 
-    // Super Admin / Lifetime Access Check
-    const isAdmin = userRecord?.role === 'ADMIN';
+    // For lifetime plan users (non-admin)
     const isLifetime = subscription?.subscriptionPlan?.id === 'lifetime';
-
-    if (isAdmin || isLifetime) {
-      // Fetch all available features and return them as enabled
+    if (isLifetime) {
       const allFeatures = await prisma.feature.findMany();
       const features = allFeatures.map(f => ({
         key: f.key as FeatureKey,
