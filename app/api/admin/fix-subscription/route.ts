@@ -21,6 +21,13 @@ export async function GET(request: Request) {
     const user = await prisma.user.findUnique({ where: { email: session.user.email } });
     if (!user) throw new Error('User not found');
 
+    // SECURITY: Only allow existing admins to fix their subscription
+    if (user.role !== 'ADMIN') {
+      return NextResponse.json({
+        error: 'Access Denied: This endpoint is only for admin users'
+      }, { status: 403 });
+    }
+
     const sub = await prisma.subscription.upsert({
       where: { userId: user.id },
       create: {
