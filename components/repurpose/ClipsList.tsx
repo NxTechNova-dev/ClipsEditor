@@ -7,6 +7,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { useToast } from "@/hooks/use-toast";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Clip {
     id: string;
@@ -25,10 +36,13 @@ interface Clip {
 }
 
 export function ClipsList() {
+    const { toast } = useToast();
     const [clips, setClips] = useState<Clip[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [clipToDelete, setClipToDelete] = useState<{ id: string; title: string } | null>(null);
 
     const fetchClips = async () => {
         try {
@@ -46,14 +60,19 @@ export function ClipsList() {
         }
     };
 
-    const handleDelete = async (clipId: string, clipTitle: string) => {
-        if (!confirm(`Are you sure you want to delete "${clipTitle}"? This action cannot be undone.`)) {
-            return;
-        }
+    const handleDeleteClick = (clipId: string, clipTitle: string) => {
+        setClipToDelete({ id: clipId, title: clipTitle });
+        setDeleteDialogOpen(true);
+    };
 
-        setDeletingClipId(clipId);
+    const confirmDelete = async () => {
+        if (!clipToDelete) return;
+
+        setDeletingClipId(clipToDelete.id);
+        setDeleteDialogOpen(false);
+
         try {
-            const response = await fetch(`/api/clips/${clipId}`, {
+            const response = await fetch(`/api/clips/${clipToDelete.id}`, {
                 method: 'DELETE',
             });
 
@@ -62,12 +81,21 @@ export function ClipsList() {
             }
 
             // Remove clip from UI
-            setClips(prevClips => prevClips.filter(clip => clip.id !== clipId));
+            setClips(prevClips => prevClips.filter(clip => clip.id !== clipToDelete.id));
+            toast({
+                title: "Clip Deleted",
+                description: `"${clipToDelete.title}" has been deleted successfully.`
+            });
         } catch (err) {
             console.error('Error deleting clip:', err);
-            alert('Failed to delete clip. Please try again.');
+            toast({
+                title: "Delete Failed",
+                description: "Could not delete clip. Please try again.",
+                variant: "destructive"
+            });
         } finally {
             setDeletingClipId(null);
+            setClipToDelete(null);
         }
     };
 
@@ -120,7 +148,7 @@ export function ClipsList() {
                         <div className="aspect-[9/16] bg-black relative flex-shrink-0 group-hover:opacity-90 transition-opacity">
                             {/* Delete Button - Top Right */}
                             <button
-                                onClick={() => handleDelete(clip.id, clip.title || `Clip ${clip.id}`)}
+                                onClick={() => handleDeleteClick(clip.id, clip.title || `Clip ${clip.id}`)}
                                 disabled={deletingClipId === clip.id}
                                 className="absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-black/70 hover:bg-red-600 text-white/70 hover:text-white transition-all opacity-0 group-hover:opacity-100 disabled:opacity-50"
                                 title="Delete clip"
@@ -201,6 +229,29 @@ export function ClipsList() {
                     </Card>
                 ))}
             </div>
+
+            {/* Delete Confirmation Dialog */}
+            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent className="bg-[#1a1a1a] border-white/10">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-white">Delete Clip?</AlertDialogTitle>
+                        <AlertDialogDescription className="text-gray-400">
+                            Are you sure you want to delete &quot;{clipToDelete?.title}&quot;? This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className="bg-transparent border-white/10 text-gray-300 hover:bg-white/5">
+                            Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={confirmDelete}
+                            className="bg-red-600 hover:bg-red-700 text-white"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

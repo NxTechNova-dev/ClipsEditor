@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Check, Save } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import { ColorPicker } from "../ui/color-picker";
+import { useToast } from "@/hooks/use-toast";
 // import { generateASS } from '@/utils/subtitleUtils'; (Unused)
 
 // Font options
@@ -319,6 +320,8 @@ interface EditSectionProps {
 }
 
 export default function EditSection({ onPresetChange, initialPreset }: EditSectionProps) {
+  const { toast } = useToast();
+
   // Initialize with a default preset or provided initial preset
   const [selectedPreset, setSelectedPreset] = useState<CaptionPreset>(() => {
     // If initialPreset is provided, use it
@@ -429,12 +432,18 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
           isPublic: false
         };
         setDbTemplates([mappedNew, ...dbTemplates]);
-        // toast({ title: "Template Saved", description: "Your style has been saved to templates." });
-        alert("Template Saved!"); // Fallback if toast not avail here
+        toast({
+          title: "Template Saved",
+          description: "Your caption style has been saved successfully!"
+        });
       }
     } catch (e) {
       console.error("Error saving template", e);
-      alert("Failed to save template");
+      toast({
+        title: "Save Failed",
+        description: "Could not save template. Please try again.",
+        variant: "destructive"
+      });
     } finally {
       setIsSavingTemplate(false);
     }
