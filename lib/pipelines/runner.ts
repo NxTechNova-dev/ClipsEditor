@@ -77,17 +77,23 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                 // Detect Webhook URL
                 const webhookUrl = process.env.REPLICATE_WEBHOOK_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/api/webhooks/replicate` : undefined);
 
-                const prediction = await replicate.predictions.create({
+                const predictionParams: any = {
                     version: version,
                     input: {
                         audio_file: input.audioUrl,
                         batch_size: 64,
                         align_output: true, // Vital for word timestamps
                         debug: false
-                    },
-                    webhook: webhookUrl,
-                    webhook_events_filter: ['completed'] // Only notify on completion
-                });
+                    }
+                };
+
+                // Only attach webhook if it exists to avoid 422 error
+                if (webhookUrl) {
+                    predictionParams.webhook = webhookUrl;
+                    predictionParams.webhook_events_filter = ['completed'];
+                }
+
+                const prediction = await replicate.predictions.create(predictionParams);
 
                 return {
                     request_id: prediction.id,
@@ -108,6 +114,13 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                 const maxDur = input.maxDuration || 60;
                 systemPrompt = `You are an expert video editor. Extract viral clips (${minDur}-${maxDur}s) from the transcript.
 CRITICAL: Ensure clips start and end at complete sentence boundaries.
+
+### 1 - Hook:
+Something that grabs attention: concerning / curiosity generating line, alarming, amazing, etc.
+
+### 2 - Highlights:
+Some viral/important points ideally 4-8 words per line. It could be insights, concerning, or a curiosity generating line.
+
 ### Output Format:
 Schema (JSON Array): 
 [{
@@ -115,6 +128,8 @@ Schema (JSON Array):
   "end": float, 
   "title": string, // Catchy Title With Spaces (e.g. "The Future of AI")
   "filename": string, // safe_filename_with_underscores (e.g. "the_future_of_ai")
+  "hook": string, // The attention grabbing hook text
+  "highlights": string, // Viral points summary (max 10 words)
   "reason": string, 
   "virality_score": int
 }]`;
@@ -236,6 +251,8 @@ Schema:
   "end": number,   // end time in seconds (float)
   "title": string, // Catchy Title With Spaces (e.g. "Mind Blowing Fact")
   "filename": string, // safe_filename_with_underscores (e.g. "mind_blowing_fact")
+  "hook": string, // Something that grabs attention (concerning/curiosity/alarming)
+  "highlights": string, // Viral/important points (4-8 words)
   "reason": string, // Why this is viral
   "virality_score": number // 1-100
 }]

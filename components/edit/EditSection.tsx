@@ -87,6 +87,13 @@ export interface CaptionPreset {
   wordSpacing?: number; // Extra space between words in pixels
   highlightRadius?: number; // Corner radius for highlight background
   renderQuality?: 'STANDARD' | 'HIGH';
+
+  // Padding & Text Overlay
+  topPaddingColor?: string;
+  topPaddingText?: string;
+  bottomPaddingColor?: string;
+  bottomPaddingText?: string;
+  overlayTextColor?: string;
 }
 
 // Predefined caption presets

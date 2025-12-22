@@ -28,6 +28,11 @@ interface CaptionRendererProps {
   preset: CaptionPreset;
   wordsPerLine?: number;
   timestampOffset?: number;
+  metadata?: {
+    title?: string;
+    hook?: string;
+    highlights?: string;
+  };
 }
 
 const CaptionRenderer: React.FC<CaptionRendererProps> = ({
@@ -35,9 +40,19 @@ const CaptionRenderer: React.FC<CaptionRendererProps> = ({
   wordTimestamps,
   preset,
   wordsPerLine = 4,
-  timestampOffset = 0
+  timestampOffset = 0,
+  metadata
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Helper to replace template variables
+  const replaceVariables = (text: string): string => {
+    if (!text || !metadata) return text || '';
+    return text
+      .replace(/{title}/g, metadata.title || '')
+      .replace(/{hook}/g, metadata.hook || '')
+      .replace(/{highlights}/g, metadata.highlights || '');
+  };
   const animationFrameRef = useRef<number | null>(null);
   const previousChunkRef = useRef<string>('');
   const lastUpdateTimeRef = useRef<number>(0);
@@ -132,6 +147,30 @@ const CaptionRenderer: React.FC<CaptionRendererProps> = ({
 
     // Clear the canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Render Text Overlays
+    if (preset.topPaddingText || preset.bottomPaddingText) {
+      ctx.save();
+      // Use slightly smaller font for overlay or same? Let's use same for now but handle coloring
+      ctx.font = `${preset.fontWeight} ${scaledFontSize}px ${preset.fontFamily}`;
+      ctx.fillStyle = preset.overlayTextColor || preset.color || '#FFFFFF';
+      ctx.textAlign = 'center';
+
+      if (preset.topPaddingText) {
+        const text = replaceVariables(preset.topPaddingText);
+        ctx.textBaseline = 'top';
+        // 5% from top
+        ctx.fillText(text, canvas.width / 2, canvas.height * 0.05);
+      }
+
+      if (preset.bottomPaddingText) {
+        const text = replaceVariables(preset.bottomPaddingText);
+        ctx.textBaseline = 'bottom';
+        // 5% from bottom
+        ctx.fillText(text, canvas.width / 2, canvas.height * 0.95);
+      }
+      ctx.restore();
+    }
 
     const videoTime = video.currentTime;
     const currentTime = performance.now();

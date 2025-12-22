@@ -281,9 +281,9 @@ export async function POST(req: NextRequest) {
     const meta = await getVideoMetadata(inputPath, ffmpegInfo.path);
     console.log(`📏 Video Dimensions: ${meta.width}x${meta.height}`);
 
-    // Generate ASS subtitle file with correct resolution
+    // Generate ASS subtitle file with correct resolution and metadata
     console.log(`📝 Generating subtitles...`);
-    const assContent = generateASS(wordTimestamps, preset, meta.width, meta.height);
+    const assContent = generateASS(wordTimestamps, preset, meta.width, meta.height, data.metadata);
     fs.writeFileSync(assPath, assContent);
     console.log(`✅ Subtitles saved: ${fs.statSync(assPath).size} bytes`);
 

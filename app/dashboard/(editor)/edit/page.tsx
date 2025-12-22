@@ -83,6 +83,12 @@ function VideoEditorContent() {
 
   const [isLoading, setIsLoading] = useState(false);
 
+  const [videoMetadata, setVideoMetadata] = useState<{
+    title?: string;
+    hook?: string;
+    highlights?: string;
+  }>({});
+
   useEffect(() => {
     const loadVideoByUrl = () => {
       if (videoUrl) {
@@ -107,6 +113,11 @@ function VideoEditorContent() {
             // Set clip start time if available
             if (data.clipStartTime) {
               setClipStartTime(data.clipStartTime);
+            }
+
+            // Set metadata (hook, highlights)
+            if (data.metadata) {
+              setVideoMetadata(data.metadata);
             }
 
             // Set timestamp URL to trigger effect loading
@@ -593,6 +604,7 @@ function VideoEditorContent() {
             musicTrim={musicTrim}
             musicOffset={musicOffset}
             videoVolume={videoVolume}
+            metadata={videoMetadata}
           />
         </div>
 

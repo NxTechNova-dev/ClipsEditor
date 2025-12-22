@@ -41,6 +41,11 @@ interface VideoPreviewProps {
   musicOffset?: number;
   videoVolume?: number;
   timestampOffset?: number;
+  metadata?: {
+    title?: string;
+    hook?: string;
+    highlights?: string;
+  };
 }
 
 const VideoPreview: React.FC<VideoPreviewProps> = ({
@@ -51,6 +56,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
   videoSrc,
   isYoutube,
   videoRef: externalVideoRef,
+  metadata,
   ...props // Capture rest of props
 }) => {
   const internalVideoRef = useRef<HTMLVideoElement>(null);
@@ -183,6 +189,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
               preset={selectedPreset}
               wordsPerLine={selectedPreset.wordsPerLine || 4}
               timestampOffset={props.timestampOffset}
+              metadata={metadata}
             />
           )}
         </div>

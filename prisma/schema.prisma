@@ -228,6 +228,8 @@ model Clip {
   fileSize            String?
   previewText         String?
   processingId        String?
+  hook                String?   // AI-generated hook
+  highlights          String?   // AI-generated viral highlights
   creditsDeducted     Int       @default(0)
   video               Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
   renditions          ClipRendition[]

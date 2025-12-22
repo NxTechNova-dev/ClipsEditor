@@ -43,17 +43,37 @@ export async function GET(
 
     // If video has a clipId, fetch the clip to get start time for caption syncing
     let clipStartTime = 0;
+    let hook: string | null = null;
+    let highlights: string | null = null;
+    let clipTitle: string | null = null;
+
     if (video.clipId) {
       const clip = await prisma.clip.findUnique({
         where: { id: video.clipId },
-        select: { startTime: true }
+        select: {
+          startTime: true,
+          hook: true,
+          highlights: true,
+          title: true
+        }
       });
       if (clip) {
         clipStartTime = clip.startTime;
+        hook = clip.hook;
+        highlights = clip.highlights;
+        clipTitle = clip.title;
       }
     }
 
-    return NextResponse.json({ ...video, clipStartTime }, { status: 200 });
+    return NextResponse.json({
+      ...video,
+      clipStartTime,
+      metadata: {
+        title: clipTitle || video.title || 'Untitled',
+        hook: hook || '',
+        highlights: highlights || ''
+      }
+    }, { status: 200 });
   } catch (error) {
     console.error("Error fetching video:", error);
     return NextResponse.json(

@@ -62,7 +62,28 @@ function calculateVerticalPosition(marginY: number, videoHeight: number): number
     return Math.round(center + (marginY / 100) * maxOffset);
 }
 
-export function generateASS(wordTimestamps: WordTimestamps, preset: CaptionPreset, width: number = 1080, height: number = 1920): string {
+// Helper to replace template variables
+function replaceVariables(text: string, metadata?: ClipMetadata): string {
+    if (!text || !metadata) return text || '';
+    return text
+        .replace(/{title}/g, metadata.title || '')
+        .replace(/{hook}/g, metadata.hook || '')
+        .replace(/{highlights}/g, metadata.highlights || '');
+}
+
+export interface ClipMetadata {
+    title?: string;
+    hook?: string;
+    highlights?: string;
+}
+
+export function generateASS(
+    wordTimestamps: WordTimestamps,
+    preset: CaptionPreset,
+    width: number = 1080,
+    height: number = 1920,
+    metadata?: ClipMetadata
+): string {
     // Extract font name
     const fontName = preset.fontFamily.split(',')[0].trim();
     const isHighQuality = preset.renderQuality === 'HIGH';
@@ -138,6 +159,29 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
     ass += `\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
 
     if (!wordTimestamps?.segments) return ass;
+
+    // Calculate duration for static overlays
+    const lastSegment = wordTimestamps.segments[wordTimestamps.segments.length - 1];
+    const totalDuration = lastSegment ? lastSegment.end + 1 : 10;
+    const endTimeStr = formatAssTime(totalDuration);
+
+    // Render Text Overlays
+    if (preset.topPaddingText) {
+        const text = replaceVariables(preset.topPaddingText, metadata);
+        // Position at top center
+        // Use Alignment 8 (Top Center) or manual \pos
+        // MarginV determines how far from top
+        const topMargin = 50; // default padding from top
+        ass += `Dialogue: 0,0:00:00.00,${endTimeStr},Default,,0,0,0,,{\\pos(${width / 2},${topMargin})}{\\an8}${text}\n`;
+    }
+
+    if (preset.bottomPaddingText) {
+        const text = replaceVariables(preset.bottomPaddingText, metadata);
+        // Position at bottom center
+        // Use Alignment 2 (Bottom Center)
+        const bottomMargin = 50;
+        ass += `Dialogue: 0,0:00:00.00,${endTimeStr},Default,,0,0,0,,{\\pos(${width / 2},${height - bottomMargin})}{\\an2}${text}\n`;
+    }
 
     const wordsPerLine = preset.wordsPerLine || 4;
     const centerX = width / 2;

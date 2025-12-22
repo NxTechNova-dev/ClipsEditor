@@ -499,7 +499,9 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                                 duration: (meta.end - meta.start) || 0,
                                 filename: processed.filename,
                                 reason: clipReason,
-                                fileSize: fileSize,
+                                fileSize: String(fileSize),
+                                hook: meta.hook || null,
+                                highlights: meta.highlights || null,
                                 processingId: video.externalJobId || undefined,
                                 // Copy caption data from parent video
                                 wordTimestampUrl: video.wordTimestampUrl,
