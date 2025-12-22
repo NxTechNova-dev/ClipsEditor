@@ -725,7 +725,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 value={customPreset.fontFamily}
                 onChange={(e) => handleCustomPresetChange('fontFamily', e.target.value)}
                 className="w-full p-2 border border-white/10 bg-[#130720] text-white rounded focus:ring-purple-500 focus:border-purple-500 transition-colors"
-                disabled={!editMode}
+
               >
                 {FONT_FAMILIES.map((font) => (
                   <option key={font} value={font} style={{ fontFamily: font }}>
@@ -744,7 +744,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 max={72}
                 step={1}
                 onValueChange={(value) => handleCustomPresetChange('fontSize', value[0])}
-                disabled={!editMode}
+
                 className="py-4"
               />
               <div className="flex justify-between text-xs text-gray-500">
@@ -760,7 +760,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
               <RadioGroup
                 value={customPreset.fontWeight}
                 onValueChange={(value) => handleCustomPresetChange('fontWeight', value)}
-                disabled={!editMode}
+
                 className="flex gap-4"
               >
                 {FONT_WEIGHTS.map((weight) => (
@@ -780,7 +780,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
               <ColorPicker
                 value={customPreset.color}
                 onChange={(value) => handleCustomPresetChange('color', value)}
-                disabled={!editMode}
+
               />
             </div>
 
@@ -853,7 +853,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 step={0.01}
                 value={[customPreset.bgOpacity]}
                 onValueChange={(value) => handleCustomPresetChange('bgOpacity', value[0])}
-                disabled={!editMode}
+
               />
             </div>
             */}
@@ -865,7 +865,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 id="text-shadow"
                 checked={customPreset.textShadow}
                 onCheckedChange={(value) => handleCustomPresetChange('textShadow', value)}
-                disabled={!editMode}
+
               />
             </div>
 
@@ -877,7 +877,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                   id="text-outline"
                   checked={customPreset.textOutline || false}
                   onCheckedChange={(value) => handleCustomPresetChange('textOutline', value)}
-                  disabled={!editMode}
+
                 />
               </div>
 
@@ -890,7 +890,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                     <ColorPicker
                       value={customPreset.outlineColor || '#000000'}
                       onChange={(value) => handleCustomPresetChange('outlineColor', value)}
-                      disabled={!editMode}
+
                     />
                   </div>
 
@@ -908,7 +908,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                       max={3}
                       step={0.5}
                       onValueChange={(value) => handleCustomPresetChange('outlineWidth', value[0])}
-                      disabled={!editMode}
+
                     />
                   </div>
                 </div>
@@ -930,7 +930,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 step={10}
                 value={[customPreset.marginY]}
                 onValueChange={(value) => handleCustomPresetChange('marginY', value[0])}
-                disabled={!editMode}
+
               />
               <div className="flex justify-between text-xs text-gray-500">
                 <span>Top</span>
@@ -945,7 +945,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
               <RadioGroup
                 value={customPreset.animation}
                 onValueChange={(value) => handleCustomPresetChange('animation', value)}
-                disabled={!editMode}
+
                 className="grid grid-cols-2 gap-2"
               >
                 {ANIMATION_OPTIONS.map((animation) => (
@@ -971,7 +971,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 max={2.0}
                 step={0.1}
                 onValueChange={(value) => handleCustomPresetChange('scale', value[0])}
-                disabled={!editMode}
+
               />
               <div className="flex justify-between text-xs">
                 <span>0.5x</span>
@@ -990,7 +990,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                   max={1.5}
                   step={0.1}
                   onValueChange={(value) => handleCustomPresetChange('highlightScale', value[0])}
-                  disabled={!editMode}
+
                 />
                 <div className="flex justify-between text-xs">
                   <span>1.0x</span>
@@ -1009,7 +1009,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 max={10}
                 step={0.5}
                 onValueChange={(value) => handleCustomPresetChange('letterSpacing', value[0])}
-                disabled={!editMode}
+
               />
               <div className="flex justify-between text-xs">
                 <span>Tight</span>
@@ -1027,7 +1027,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 max={20}
                 step={1}
                 onValueChange={(value) => handleCustomPresetChange('wordSpacing', value[0])}
-                disabled={!editMode}
+
               />
               <div className="flex justify-between text-xs">
                 <span>Normal</span>
@@ -1045,7 +1045,7 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 max={8}
                 step={1}
                 onValueChange={(value) => handleCustomPresetChange('wordsPerLine', value[0])}
-                disabled={!editMode}
+
               />
               <div className="flex justify-between text-xs">
                 <span>2</span>
