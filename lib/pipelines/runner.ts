@@ -163,7 +163,15 @@ Schema (JSON Array):
                         // Extract JSON
                         const jsonMatch = textOutput.match(/\[[\s\S]*\]/);
                         const jsonStr = jsonMatch ? jsonMatch[0] : textOutput;
-                        const clips = JSON.parse(jsonStr);
+                        let clips = JSON.parse(jsonStr);
+
+                        // Validate and slice clips
+                        if (Array.isArray(clips)) {
+                            const requestedCount = input.numClips || 3;
+                            console.log(`[Replicate] Generated ${clips.length} clips. Requested: ${requestedCount}. Slicing...`);
+                            clips = clips.slice(0, requestedCount);
+                        }
+
                         return { cls: "ClipSelection", clips: clips, raw: output };
                     } catch (e) {
                         console.error("Failed to parse Replicate LLM JSON", e);
@@ -291,10 +299,21 @@ Return at least 3 clips if possible.`;
         try {
             const content = data.choices[0]?.message?.content || "[]";
             const cleanContent = content.replace(/```json/g, '').replace(/```/g, '').trim();
-            const clips = JSON.parse(cleanContent);
+            console.log(`[OpenRouter] Raw LLM Response:`, cleanContent.substring(0, 500) + "...");
+
+            let clips = JSON.parse(cleanContent);
+
+            // Validate and slice clips
+            if (Array.isArray(clips)) {
+                const requestedCount = input.numClips || 3;
+                console.log(`[OpenRouter] Generated ${clips.length} clips. Requested: ${requestedCount}. Slicing...`);
+                clips = clips.slice(0, requestedCount);
+            }
+
             return { cls: "ClipSelection", clips: clips, raw: data };
         } catch (e) {
             console.error("Failed to parse clip selection JSON", e);
+            console.error("Full Response:", JSON.stringify(data, null, 2));
             return { error: "Failed to parse clips", raw: data };
         }
     }

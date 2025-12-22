@@ -65,6 +65,13 @@ export async function GET(
       }
     }
 
+    // Debug Log
+    console.log(`[API] Video Detail ${id}:`);
+    console.log(` - withCaptions: ${video.withCaptions}`);
+    console.log(` - wordTimestampUrl: ${video.wordTimestampUrl}`);
+    console.log(` - status: ${video.status}`);
+    console.log(` - clipId: ${video.clipId} (Start: ${clipStartTime})`);
+
     return NextResponse.json({
       ...video,
       clipStartTime,

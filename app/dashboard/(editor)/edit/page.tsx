@@ -107,6 +107,7 @@ function VideoEditorContent() {
         const res = await fetch(`/api/videos/${videoId}`);
         if (res.ok) {
           const data = await res.json();
+          console.log("[Editor] Loaded Video Data:", data);
           if (data.originalUrl) {
             setVideoSrc(data.originalUrl);
             setIsYoutube(data.originalUrl.includes("youtube.com") || data.originalUrl.includes("youtu.be"));

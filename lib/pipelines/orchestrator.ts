@@ -236,7 +236,9 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             where: { id: videoId },
             data: {
                 wordTimestampUrl: jsonUrl,
-                hasWordTimestamps: true
+                hasWordTimestamps: true,
+                withCaptions: true,
+                subtitleUrl: jsonUrl // Start with JSON, vtt can be generated/referenced if needed
             }
         });
 
@@ -246,7 +248,8 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
         const result = await executePipelineStep('LONG_TO_SHORT', 'clip_selection', {
             transcript: formattedTranscript,
             minDuration: video.minClipDuration || 15,
-            maxDuration: video.maxClipDuration || 60
+            maxDuration: video.maxClipDuration || 60,
+            numClips: video.numClipsRequested || 3
         });
 
         if (result && result.clips && Array.isArray(result.clips) && result.clips.length > 0) {
