@@ -8,6 +8,10 @@ import Timeline from "@/components/edit/Timeline";
 import VideoControls from "@/components/edit/VideoControls";
 import VideoPreview from "@/components/edit/VideoPreview";
 import RightPanel from "@/components/edit/RightPanel";
+import LeftPanel from "@/components/edit/LeftPanel";
+import TrimSplitPanel from "@/components/edit/panels/TrimSplitPanel";
+import AdjustPanel from "@/components/edit/panels/AdjustPanel";
+import TextOverlayPanel from "@/components/edit/panels/TextOverlayPanel";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, RefObject, Suspense } from "react";
 import AudioSection from "@/components/edit/AudioSection";
@@ -62,6 +66,7 @@ function VideoEditorContent() {
   const [videoSrc, setVideoSrc] = useState<string>("");
   const [isYoutube, setIsYoutube] = useState(false);
   const [selectedTool, setSelectedTool] = useState("timeline"); // Default to timeline
+  const [leftPanelTool, setLeftPanelTool] = useState("trim"); // Left panel tool selection
 
   // Audio State
   const [videoVolume, setVideoVolume] = useState(1.0);
