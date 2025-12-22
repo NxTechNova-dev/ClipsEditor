@@ -574,14 +574,14 @@ function VideoEditorContent() {
                 setMusicTrim={setMusicTrim}
                 musicOffset={musicOffset}
                 setMusicOffset={setMusicOffset}
-                videoDuration={videoRef.current?.duration || 60}
+                videoDuration={60}
               />
             )}
 
             {/* New Left Panel Tools */}
             {leftPanelTool === "trim" && (
               <TrimSplitPanel
-                videoDuration={videoRef.current?.duration || 0}
+                videoDuration={0}
               />
             )}
             {leftPanelTool === "adjust" && <AdjustPanel />}
