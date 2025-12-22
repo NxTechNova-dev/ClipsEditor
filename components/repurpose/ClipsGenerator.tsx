@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video, HelpCircle, Lock } from "lucide-react";
+import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video, HelpCircle, Lock, Coins, Sparkles } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import VideoStatusCard from "./VideoStatusCard";
@@ -269,6 +269,53 @@ export default function ClipsGenerator() {
 
     xhr.open("POST", "/api/v1/videos/process");
     xhr.send(formData);
+  };
+
+  const calculateEstimatedCredits = () => {
+    // 1. Estimate Duration
+    let duration = 60; // Default 1 min if unknown
+    if (videoMetadata?.duration) {
+      duration = videoMetadata.duration;
+    } else if (selectedMedia?.duration) {
+      duration = selectedMedia.duration;
+    } else if (file) {
+      // Estimate based on size if duration unknown: ~10MB/min seems safe as a fallback
+      // Backend uses: Math.max(60, fileSize / (1024 * 1024)) - we should match that roughly
+      // But file.size is in bytes. 1 min ~ 10-20MB.
+      // Let's use a safe fallback of 60s
+      duration = 60;
+    }
+
+    const minutes = Math.ceil(duration / 60);
+
+    // 2. Base Credits Calculation (Matches Backend Logic)
+    // VIDEO_UPLOAD_PER_MINUTE = 10
+    // CLIP_GENERATION_PER_MINUTE = 3
+    const clipsCount = parseInt(numClips) || 3;
+    const uploadCredits = minutes * 10;
+    const clipsCredits = clipsCount * minutes * 3;
+    let total = uploadCredits + clipsCredits;
+
+    // 3. Multipliers
+    let multiplier = 1.0;
+
+    if (framingMode === 'SMART_FRAMING') {
+      const fps = parseFloat(smartFps);
+      if (fps <= 0.2) multiplier = 1.5;
+      else if (fps <= 1.0) multiplier = 2.0;
+      else multiplier = 3.0;
+    } else if (framingMode === 'AUTO_CROP') {
+      if (cropMode === 'dynamic') {
+        const interval = parseFloat(frameInterval);
+        multiplier = interval > 0 ? 1.5 : 2.0;
+      }
+    }
+
+    if (renderQuality === 'HIGH') {
+      multiplier *= 2.0; // Estimate for high quality
+    }
+
+    return Math.ceil(total * multiplier);
   };
 
   return (
@@ -960,10 +1007,9 @@ export default function ClipsGenerator() {
               </div>
             )}
 
-            {/* Submit Button */}
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white h-12 text-lg font-medium shadow-lg shadow-purple-900/20"
+              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white h-14 text-lg font-medium shadow-lg shadow-purple-900/20 relative overflow-hidden group transition-all duration-300 transform hover:scale-[1.01]"
               disabled={isFileUploading || (!file && !selectedMedia)}
             >
               {isFileUploading ? (
@@ -972,7 +1018,18 @@ export default function ClipsGenerator() {
                   Uploading...
                 </>
               ) : (
-                "Generate Clips"
+                <div className="flex flex-col items-center justify-center leading-none py-1">
+                  <div className="flex items-center gap-2 text-lg">
+                    <Sparkles className="w-5 h-5 text-yellow-300" />
+                    <span>Generate {numClips} Clips</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-1.5 bg-black/30 px-3 py-0.5 rounded-full border border-white/10">
+                    <Coins className="w-3 h-3 text-amber-400" />
+                    <span className="text-[11px] font-semibold text-amber-100 tracking-wide">
+                      {calculateEstimatedCredits()} Credits
+                    </span>
+                  </div>
+                </div>
               )}
             </Button>
 
