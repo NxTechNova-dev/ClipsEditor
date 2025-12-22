@@ -405,12 +405,6 @@ export default function Navbar({
             <Captions size={20} /> <span className="hidden md:inline ml-2">Captions</span>
           </ToggleGroupItem>
           <ToggleGroupItem
-            value="style"
-            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
-          >
-            <Edit size={20} /> <span className="hidden md:inline ml-2">Style</span>
-          </ToggleGroupItem>
-          <ToggleGroupItem
             value="translate"
             className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
           >

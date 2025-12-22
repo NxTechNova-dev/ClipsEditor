@@ -559,12 +559,6 @@ function VideoEditorContent() {
                 onReload={loadWordTimestamps}
               />
             )}
-            {selectedTool === "style" && (
-              <EditSection
-                onPresetChange={handlePresetChange}
-                initialPreset={selectedPreset || undefined}
-              />
-            )}
             {selectedTool === "translate" && <AutoTranslateSection />}
             {selectedTool === "timeline" && <TimelineSection />}
             {selectedTool === "audio" && (
@@ -615,9 +609,11 @@ function VideoEditorContent() {
 
         {/* RIGHT: Dynamic Properties Panel */}
         <div className="w-0 md:w-72 bg-[#130720] border-l border-white/10 shadow-sm flex-shrink-0 z-20 hidden md:block">
-          {/* Logic to determine selected type (video/caption/audio) would go here. Defaulting to caption for now since that's the primary tool. 
-                Ideally need a 'selectedElement' state. */}
-          <RightPanel selectedType={selectedTool === 'caption' ? 'caption' : 'video'} />
+          <RightPanel
+            selectedType={selectedTool === 'caption' ? 'caption' : 'video'}
+            onPresetChange={handlePresetChange}
+            selectedPreset={selectedPreset}
+          />
         </div>
       </div>
 

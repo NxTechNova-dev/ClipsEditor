@@ -5,6 +5,7 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import EditSection, { CaptionPreset } from "@/components/edit/EditSection";
 import {
     Scissors,
     Zap,
@@ -38,9 +39,15 @@ WhiteSlider.displayName = SliderPrimitive.Root.displayName
 
 interface RightPanelProps {
     selectedType: 'video' | 'caption' | 'audio' | null;
+    onPresetChange?: (preset: CaptionPreset) => void;
+    selectedPreset?: CaptionPreset | null;
 }
 
-export default function RightPanel({ selectedType = 'video' }: RightPanelProps) {
+export default function RightPanel({
+    selectedType = 'video',
+    onPresetChange,
+    selectedPreset
+}: RightPanelProps) {
     const [speed, setSpeed] = useState([1]); // Default speed 1.0x
 
     if (!selectedType) {
@@ -52,9 +59,9 @@ export default function RightPanel({ selectedType = 'video' }: RightPanelProps) 
     }
 
     return (
-        <div className="h-full bg-transparent border-l border-white/10 p-4 overflow-y-auto">
+        <div className="h-full bg-transparent border-l border-white/10 overflow-y-auto">
             {selectedType === 'video' && (
-                <div className="space-y-6">
+                <div className="space-y-6 p-4">
                     <div className="flex items-center gap-2 font-semibold text-lg border-b pb-2">
                         <Scissors className="w-5 h-5" /> Video Properties
                     </div>
@@ -101,44 +108,18 @@ export default function RightPanel({ selectedType = 'video' }: RightPanelProps) 
                 </div>
             )}
 
-            {selectedType === 'caption' && (
-                <div className="space-y-6">
-                    <div className="flex items-center gap-2 font-semibold text-lg border-b pb-2">
-                        <Type className="w-5 h-5" /> Caption Style
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>Font</Label>
-                        <select className="w-full bg-background border rounded px-3 py-2 text-sm">
-                            <option>Inter</option>
-                            <option>Roboto</option>
-                            <option>The Bold Font</option>
-                        </select>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>Animation</Label>
-                        <div className="grid grid-cols-2 gap-2">
-                            <Button variant="secondary" size="sm">Fade</Button>
-                            <Button variant="outline" size="sm">Pop</Button>
-                            <Button variant="outline" size="sm">Typewriter</Button>
-                            <Button variant="outline" size="sm">Karaoke</Button>
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>Color</Label>
-                        <div className="flex gap-2">
-                            {['#ffffff', '#ffff00', '#ff0000', '#00ff00'].map(c => (
-                                <div key={c} className="w-8 h-8 rounded-full border cursor-pointer" style={{ backgroundColor: c }} />
-                            ))}
-                        </div>
-                    </div>
+            {selectedType === 'caption' && onPresetChange && (
+                <div className="h-full">
+                    {/* Full caption styling controls */}
+                    <EditSection
+                        onPresetChange={onPresetChange}
+                        initialPreset={selectedPreset || undefined}
+                    />
                 </div>
             )}
 
             {selectedType === 'audio' && (
-                <div className="space-y-6">
+                <div className="space-y-6 p-4">
                     <div className="flex items-center gap-2 font-semibold text-lg border-b pb-2">
                         <Music className="w-5 h-5" /> Audio
                     </div>
