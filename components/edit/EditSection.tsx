@@ -493,9 +493,8 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
   const handleCustomPresetChange = (key: keyof CaptionPreset, value: any) => {
     setCustomPreset((prev) => {
       const updated = { ...prev, [key]: value };
-      // If we change font/color etc, we are editing.
-      // But we don't necessarily want to toggle editMode just by typing name.
-      // editMode is mostly for "Apply" button logic vs auto-apply
+      // Auto-apply changes instantly to preview
+      onPresetChange(updated);
       return updated;
     });
     setEditMode(true);
