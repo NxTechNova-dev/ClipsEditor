@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Slider } from '@/components/ui/slider';
@@ -349,6 +351,12 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
   // State for DB templates
   const [dbTemplates, setDbTemplates] = useState<CaptionPreset[]>([]);
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Prevent hydration mismatch
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Fetch templates from API
   useEffect(() => {
@@ -384,11 +392,14 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
           setDbTemplates(mapped);
         }
       } catch (error) {
-        console.error("Failed to fetch templates", error);
+        console.error('Error fetching templates:', error);
       }
     };
-    fetchTemplates();
-  }, []);
+
+    if (isMounted) {
+      fetchTemplates();
+    }
+  }, [isMounted]);
 
   // Save current custom preset to DB
   const saveTemplateToDb = async () => {
