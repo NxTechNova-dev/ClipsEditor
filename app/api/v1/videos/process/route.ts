@@ -380,8 +380,13 @@ export async function POST(request: NextRequest) {
               console.log(`[Pipeline] Data URI prepared (Length: ${audioInput.length})`);
             } else {
               console.warn(`[Pipeline] Could not find local file at ${audioPath}`);
+              console.warn(`[Pipeline] CWD: ${process.cwd()}, Relative: ${relativePath}`);
+              throw new Error(`Local audio file not found at ${audioPath}. Upload failed or path mismatch.`);
             }
-          } catch (e) { console.error("Data URI conversion failed", e); }
+          } catch (e) {
+            console.error("Data URI conversion failed", e);
+            throw e; // Re-throw to stop pipeline
+          }
         }
 
         const result = await executePipelineStep('LONG_TO_SHORT', 'transcription', { audioUrl: audioInput });
@@ -408,9 +413,15 @@ export async function POST(request: NextRequest) {
           await prisma.video.update({ where: { id: processingJob.id }, data: { status: 'FAILED' } });
         }
 
-      } catch (err) {
+      } catch (err: any) {
         console.error("Background Processing Failed:", err);
-        await prisma.video.update({ where: { id: processingJob.id }, data: { status: 'FAILED' } });
+        await prisma.video.update({
+          where: { id: processingJob.id },
+          data: {
+            status: 'FAILED',
+            error: err.message || 'Unknown processing error'
+          }
+        });
       }
     })();
 
