@@ -373,7 +373,8 @@ const CaptionRenderer: React.FC<CaptionRendererProps> = ({
 
             // Draw the word background with more rounded corners
             // Increase border radius for a more rounded appearance
-            const borderRadius = Math.min(8, textHeight * 0.4); // Increased from 4 to 8 and 0.2 to 0.4
+            // Use preset radius or fall back to default calculation
+            const borderRadius = preset.highlightRadius !== undefined ? preset.highlightRadius : Math.min(8, textHeight * 0.4);
 
             // Try to use the built-in roundRect if available, otherwise use our helper
             if (typeof ctx.roundRect === 'function') {

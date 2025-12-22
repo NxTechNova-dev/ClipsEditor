@@ -55,10 +55,11 @@ function VideoEditorContent() {
   const videoId = searchParams.get("videoId");
 
   // Clip timing for caption offset (if editing a clip vs full video)
-  const clipStartTime = parseFloat(searchParams.get("clipStartTime") || "0");
-  const clipEndTime = parseFloat(searchParams.get("clipEndTime") || "0");
+  const [clipStartTime, setClipStartTime] = useState(parseFloat(searchParams.get("clipStartTime") || "0"));
+  const [clipEndTime, setClipEndTime] = useState(parseFloat(searchParams.get("clipEndTime") || "0"));
   const isClip = clipStartTime > 0 || clipEndTime > 0;
 
+  const [videoTitle, setVideoTitle] = useState(searchParams.get("videoName") || "Untitled Video");
   const [videoSrc, setVideoSrc] = useState<string>("");
   const [isYoutube, setIsYoutube] = useState(false);
   const [selectedTool, setSelectedTool] = useState("timeline"); // Default to timeline
@@ -98,9 +99,7 @@ function VideoEditorContent() {
           if (data.originalUrl) {
             setVideoSrc(data.originalUrl);
             setIsYoutube(data.originalUrl.includes("youtube.com") || data.originalUrl.includes("youtu.be"));
-            // Also set title if available and not already set
-            // Note: Navbar takes videoName from props, which comes from searchParams. 
-            // Ideally we should update the URL or pass it down, but for now getting the src is key.
+            if (data.title) setVideoTitle(data.title);
 
             // Load timestamps from API record if not provided in URL
             if (data.wordTimestampUrl && !wordTimestampsUrl) {
@@ -110,7 +109,15 @@ function VideoEditorContent() {
                 if (tsRes.ok) {
                   const tsData = await tsRes.json();
                   setWordTimestampsData(tsData);
-                  const parsed = parseWordTimestamps(tsData, selectedPreset);
+
+                  // Set clip start time if available
+                  const cStartTime = data.clipStartTime || 0;
+                  if (data.clipStartTime) {
+                    setClipStartTime(data.clipStartTime);
+                  }
+
+                  // Pass cStartTime explicitly to parseWordTimestamps to avoid async state issues
+                  const parsed = parseWordTimestamps(tsData, selectedPreset, cStartTime);
                   setSubtitles(parsed);
                 }
               } catch (e) {
@@ -150,7 +157,7 @@ function VideoEditorContent() {
   console.log("word timestamps in edit page: ", wordTimestampsUrl);
 
   // Parse word timestamps JSON into the subtitle format needed by the UI
-  const parseWordTimestamps = (data: any, preset?: CaptionPreset | null): Subtitle[] => {
+  const parseWordTimestamps = (data: any, preset?: CaptionPreset | null, customClipStart?: number): Subtitle[] => {
     try {
       if (!data.segments || !Array.isArray(data.segments)) {
         console.error("Invalid word timestamps format: missing segments array");
@@ -159,6 +166,11 @@ function VideoEditorContent() {
 
       const subtitles: Subtitle[] = [];
       const wordsPerLine = preset?.wordsPerLine || 4; // Use preset setting or default to 4
+
+      // Determine effective clip timing
+      const effectiveClipStart = customClipStart !== undefined ? customClipStart : clipStartTime;
+      const effectiveClipEnd = clipEndTime;
+      const effectiveIsClip = effectiveClipStart > 0 || effectiveClipEnd > 0;
 
       // Process each segment
       data.segments.forEach((segment: any) => {
@@ -180,14 +192,14 @@ function VideoEditorContent() {
             if (isNaN(endTime)) endTime = startTime + 0.5;
 
             // If editing a clip, offset timestamps and filter
-            if (isClip) {
+            if (effectiveIsClip) {
               // Skip captions outside the clip range
-              if (endTime < clipStartTime || startTime > clipEndTime) {
+              if ((effectiveClipEnd > 0 && endTime < effectiveClipStart) || (effectiveClipEnd > 0 && startTime > effectiveClipEnd)) {
                 continue;
               }
               // Offset timestamps so clip starts at 0
-              startTime = Math.max(0, startTime - clipStartTime);
-              endTime = endTime - clipStartTime;
+              startTime = Math.max(0, startTime - effectiveClipStart);
+              endTime = endTime - effectiveClipStart;
             }
 
             // Create text by joining the words
@@ -208,10 +220,10 @@ function VideoEditorContent() {
           if (isNaN(start)) start = 0;
           if (isNaN(end)) end = start + 2.0;
 
-          if (isClip) {
-            if (end < clipStartTime || start > clipEndTime) return;
-            start = Math.max(0, start - clipStartTime);
-            end = end - clipStartTime;
+          if (effectiveIsClip) {
+            if ((effectiveClipEnd > 0 && end < effectiveClipStart) || (effectiveClipEnd > 0 && start > effectiveClipEnd)) return;
+            start = Math.max(0, start - effectiveClipStart);
+            end = end - effectiveClipStart;
           }
 
           subtitles.push({
@@ -521,7 +533,7 @@ function VideoEditorContent() {
       <Navbar
         selectedTool={selectedTool}
         setSelectedTool={setSelectedTool}
-        videoTitle={videoName || "Untitled Video"}
+        videoTitle={videoTitle}
         videoSrc={videoSrc}
         wordTimestampsUrl={wordTimestampsUrl ? decodeURIComponent(wordTimestampsUrl) : undefined}
         selectedPreset={selectedPreset}

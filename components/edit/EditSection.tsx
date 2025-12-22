@@ -85,6 +85,7 @@ export interface CaptionPreset {
   highlightScale?: number; // Scale factor specifically for highlighted words
   letterSpacing?: number; // Space between characters in pixels
   wordSpacing?: number; // Extra space between words in pixels
+  highlightRadius?: number; // Corner radius for highlight background
 }
 
 // Predefined caption presets
@@ -702,7 +703,9 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
             }}>
               This is <span style={{
                 color: customPreset.highlightColor,
-                padding: customPreset.id === 'Highlight-Box' ? '0 4px' : 0,
+                backgroundColor: customPreset.highlightBgColor,
+                borderRadius: `${customPreset.highlightRadius !== undefined ? customPreset.highlightRadius : 4}px`,
+                padding: customPreset.id === 'Highlight-Box' ? '0 4px' : '0 4px', // Force padding if background exists
                 textShadow: customPreset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
                   customPreset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
                 // Apply special scaling for New Amsterdam preset
@@ -808,22 +811,41 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
 
             {/* Highlight Background Opacity (Only show if highlightBgColor is set) */}
             {customPreset.highlightBgColor && customPreset.highlightBgColor !== 'transparent' && (
-              <div>
-                <Label className="text-gray-300">
-                  Highlight BG Opacity: {customPreset.highlightBgOpacity !== undefined ?
-                    Math.round(customPreset.highlightBgOpacity * 100) : 100}%
-                </Label>
-                <Slider
-                  defaultValue={[customPreset.highlightBgOpacity !== undefined ?
-                    customPreset.highlightBgOpacity * 100 : 100]}
-                  min={0}
-                  max={100}
-                  step={1}
-                  onValueChange={(value) =>
-                    handleCustomPresetChange('highlightBgOpacity', value[0] / 100)
-                  }
-                  className="py-4"
-                />
+              <div className="space-y-4">
+                <div>
+                  <Label className="text-gray-300">
+                    Highlight BG Opacity: {customPreset.highlightBgOpacity !== undefined ?
+                      Math.round(customPreset.highlightBgOpacity * 100) : 100}%
+                  </Label>
+                  <Slider
+                    defaultValue={[customPreset.highlightBgOpacity !== undefined ?
+                      customPreset.highlightBgOpacity * 100 : 100]}
+                    min={0}
+                    max={100}
+                    step={1}
+                    onValueChange={(value) =>
+                      handleCustomPresetChange('highlightBgOpacity', value[0] / 100)
+                    }
+                    className="py-4"
+                  />
+                </div>
+
+                {/* Highlight Radius */}
+                <div>
+                  <Label className="text-gray-300">
+                    Corner Rounding: {customPreset.highlightRadius !== undefined ? customPreset.highlightRadius : 8}px
+                  </Label>
+                  <Slider
+                    defaultValue={[customPreset.highlightRadius !== undefined ? customPreset.highlightRadius : 8]}
+                    min={0}
+                    max={20}
+                    step={1}
+                    onValueChange={(value) =>
+                      handleCustomPresetChange('highlightRadius', value[0])
+                    }
+                    className="py-4"
+                  />
+                </div>
               </div>
             )}
 
