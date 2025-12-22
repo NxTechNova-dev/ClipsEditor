@@ -534,29 +534,16 @@ function VideoEditorContent() {
       {/* Main Workspace (Middle Section) */}
       <div className="flex flex-1 overflow-hidden relative">
 
-        {/* LEFT: Tools Sidebar - Mobile Overlay / Desktop Fixed */}
-        <div className={`
-          fixed md:relative inset-0 z-50 md:z-20 
-          w-full md:w-80 bg-[#130720] border-r border-white/10 shadow-sm flex flex-col 
-          transition-transform duration-300 ease-in-out
-          ${selectedTool && selectedTool !== 'timeline' ? 'translate-y-0' : 'translate-y-full md:translate-y-0'}
-          ${/* Hide on mobile if no relevant tool selected, but keep layout for desktop */ ''}
-          md:translate-y-0
-        `}>
-          {/* Mobile Header with Close Button */}
-          <div className="flex md:hidden items-center justify-between p-4 border-b border-white/10">
-            <h3 className="font-semibold text-lg capitalize">{selectedTool}</h3>
-            <button
-              onClick={() => setSelectedTool("timeline")}
-              className="p-2 bg-white/5 rounded-full hover:bg-white/10"
-            >
-              <span className="sr-only">Close</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
-            </button>
-          </div>
+        {/* LEFT: Navigation Panel */}
+        <LeftPanel
+          selectedTool={leftPanelTool}
+          onToolSelect={setLeftPanelTool}
+        />
 
-          {/* Tool selection logic */}
-          <div className="flex-1 overflow-y-auto p-4">
+        {/* LEFT: Tool Content Panel */}
+        <div className="w-80 bg-[#130720] border-r border-white/10 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-y-auto">
+            {/* Conditional rendering based on selected top nav tool and left panel tool */}
             {selectedTool === "crop" && <CropSection />}
             {selectedTool === "library" && (
               <LibrarySection
@@ -572,10 +559,14 @@ function VideoEditorContent() {
                 onReload={loadWordTimestamps}
               />
             )}
-            {selectedTool === "style" && <EditSection onPresetChange={handlePresetChange} />}
+            {selectedTool === "style" && (
+              <EditSection
+                onPresetChange={handlePresetChange}
+                initialPreset={selectedPreset || undefined}
+              />
+            )}
             {selectedTool === "translate" && <AutoTranslateSection />}
-            {selectedTool === "timeline" && <div className="p-4 text-center text-gray-400 md:hidden">Use the bottom timeline to edit.</div>}
-            {selectedTool === "timeline" && <div className="hidden md:block"><TimelineSection /></div>}
+            {selectedTool === "timeline" && <TimelineSection />}
             {selectedTool === "audio" && (
               <AudioSection
                 videoVolume={videoVolume}
@@ -592,6 +583,16 @@ function VideoEditorContent() {
                 videoDuration={videoRef.current?.duration || 60}
               />
             )}
+
+            {/* New Left Panel Tools */}
+            {leftPanelTool === "trim" && (
+              <TrimSplitPanel
+                videoDuration={videoRef.current?.duration || 0}
+              />
+            )}
+            {leftPanelTool === "adjust" && <AdjustPanel />}
+            {leftPanelTool === "text" && <TextOverlayPanel />}
+            {/* Add more tool panels as we build them */}
           </div>
         </div>
 
