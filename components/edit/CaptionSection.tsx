@@ -14,9 +14,11 @@ interface CaptionSectionProps {
   subtitles: Subtitle[];
   onSubtitleEdit?: (index: number, newText: string) => void;
   onReload?: () => void;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
-const CaptionSection = ({ subtitles, onSubtitleEdit, onReload }: CaptionSectionProps) => {
+const CaptionSection = ({ subtitles, onSubtitleEdit, onReload, isLoading = false, error = null }: CaptionSectionProps) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editingText, setEditingText] = useState<string>('');
   const [localSubtitles, setLocalSubtitles] = useState<Subtitle[]>([]);
@@ -137,7 +139,15 @@ const CaptionSection = ({ subtitles, onSubtitleEdit, onReload }: CaptionSectionP
           <div>
             <Card className="border border-white/10 bg-[#1f1035]/50 backdrop-blur-sm">
               <CardContent className="p-6 text-center">
-                <p className="text-gray-300 mb-4">Loading captions...</p>
+                {error ? (
+                  <>
+                    <div className="text-red-400 mb-2 font-medium">Failed to load captions</div>
+                    <p className="text-sm text-gray-500 mb-4">{error}</p>
+                  </>
+                ) : (
+                  <p className="text-gray-300 mb-4">{isLoading ? "Loading captions..." : "No captions found"}</p>
+                )}
+
                 {onReload && (
                   <Button
                     onClick={handleReload}

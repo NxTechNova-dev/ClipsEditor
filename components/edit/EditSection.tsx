@@ -13,6 +13,14 @@ import { ColorPicker } from "../ui/color-picker";
 import { useToast } from "@/hooks/use-toast";
 // import { generateASS } from '@/utils/subtitleUtils'; (Unused)
 
+import {
+  Select as UiSelect,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 // Font options
 const FONT_FAMILIES = [
   'Inter, sans-serif',
@@ -689,42 +697,49 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
           {/* ... (Rest of Custom Form) ... */}
 
 
-          {/* Preview of custom style */}
-          <div
-            className="h-16 mb-4 rounded flex items-center justify-center text-center p-2"
-            style={{
-              backgroundColor: '#49556c',
-              color: customPreset.color,
-              fontFamily: customPreset.fontFamily,
-              fontSize: `${(customPreset.fontSize / 2) * (customPreset.scale || 1.0)}px`,
-              fontWeight: customPreset.fontWeight,
-              textShadow: customPreset.textShadow ? '1px 1px 2px rgba(0,0,0,0.8)' : 'none',
-              position: 'relative',
-              overflow: 'hidden',
-              WebkitTextStroke: customPreset.textOutline ?
-                `${customPreset.outlineWidth || 1}px ${customPreset.outlineColor || '#000000'}` : 'inherit'
-            }}
-          >
-            <span style={{
-              textTransform: customPreset.id.includes('word') || customPreset.id === 'mirage' || customPreset.id === 'iman' ? 'uppercase' : 'none',
-              fontWeight: customPreset.fontWeight
-            }}>
-              This is <span style={{
-                color: customPreset.highlightColor,
-                backgroundColor: customPreset.highlightBgColor,
-                borderRadius: `${customPreset.highlightRadius !== undefined ? customPreset.highlightRadius : 4}px`,
-                padding: customPreset.id === 'Highlight-Box' ? '0 4px' : '0 4px', // Force padding if background exists
-                textShadow: customPreset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
-                  customPreset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
-                // Apply special scaling for New Amsterdam preset
-                transform: customPreset.id === 'new-amsterdam' && customPreset.highlightScale ?
-                  `scale(${customPreset.highlightScale})` : 'none',
-                display: 'inline-block', // Required for transform to work properly
-                transformOrigin: 'center', // Scale from center
+          {/* Preview of custom style - Sticky Header */}
+          <div className="sticky top-0 z-50 bg-[#130720] pb-4 pt-2 border-b border-white/5 mb-4 shadow-xl">
+            <Label className="text-gray-400 text-xs mb-2 block">Live Preview</Label>
+            <div
+              className="h-24 rounded-lg flex items-center justify-center text-center p-4 transition-all duration-300"
+              style={{
+                backgroundColor: '#49556c',
+                backgroundImage: 'linear-gradient(45deg, #374151 25%, transparent 25%), linear-gradient(-45deg, #374151 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #374151 75%), linear-gradient(-45deg, transparent 75%, #374151 75%)',
+                backgroundSize: '20px 20px',
+                backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
+                color: customPreset.color,
+                fontFamily: customPreset.fontFamily,
+                fontSize: `${(customPreset.fontSize / 2) * (customPreset.scale || 1.0)}px`,
+                fontWeight: customPreset.fontWeight,
+                textShadow: customPreset.textShadow ? '1px 1px 2px rgba(0,0,0,0.8)' : 'none',
+                position: 'relative',
+                overflow: 'hidden',
                 WebkitTextStroke: customPreset.textOutline ?
-                  `${customPreset.outlineWidth || 1}px ${customPreset.outlineColor || '#000000'}` : 'inherit'
-              }}>how</span> the subtitles look
-            </span>
+                  `${customPreset.outlineWidth || 1}px ${customPreset.outlineColor || '#000000'}` : 'inherit',
+                boxShadow: 'inset 0 0 20px rgba(0,0,0,0.5)'
+              }}
+            >
+              <span style={{
+                textTransform: customPreset.id.includes('word') || customPreset.id === 'mirage' || customPreset.id === 'iman' ? 'uppercase' : 'none',
+                fontWeight: customPreset.fontWeight
+              }}>
+                This is <span style={{
+                  color: customPreset.highlightColor,
+                  backgroundColor: customPreset.highlightBgColor,
+                  borderRadius: `${customPreset.highlightRadius !== undefined ? customPreset.highlightRadius : 4}px`,
+                  padding: customPreset.id === 'Highlight-Box' ? '0 4px' : '0 4px', // Force padding if background exists
+                  textShadow: customPreset.id === 'mirage' ? '0 0 8px #ffffff, 0 0 12px rgba(255,255,255,0.8)' :
+                    customPreset.id === 'iman' ? '0 0 10px rgba(255,255,255,0.9)' : 'inherit',
+                  // Apply special scaling for New Amsterdam preset
+                  transform: customPreset.id === 'new-amsterdam' && customPreset.highlightScale ?
+                    `scale(${customPreset.highlightScale})` : 'none',
+                  display: 'inline-block', // Required for transform to work properly
+                  transformOrigin: 'center', // Scale from center
+                  WebkitTextStroke: customPreset.textOutline ?
+                    `${customPreset.outlineWidth || 1}px ${customPreset.outlineColor || '#000000'}` : 'inherit'
+                }}>how</span> the subtitles look
+              </span>
+            </div>
           </div>
 
           {/* Customization Controls */}
@@ -737,17 +752,28 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
               {/* Font Family */}
               <div className="space-y-2">
                 <Label className="text-gray-200">Font Family</Label>
-                <select
-                  value={customPreset.fontFamily}
-                  onChange={(e) => handleCustomPresetChange('fontFamily', e.target.value)}
-                  className="w-full p-2 border border-white/10 bg-[#130720] text-white rounded focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                <UiSelect
+                  value={customPreset.fontFamily.split(',')[0]} // Handle potential suffix
+                  onValueChange={(val) => {
+                    // Find full font string
+                    const fullFont = FONT_FAMILIES.find(f => f.startsWith(val)) || val;
+                    handleCustomPresetChange('fontFamily', fullFont);
+                  }}
                 >
-                  {FONT_FAMILIES.map((font) => (
-                    <option key={font} value={font} style={{ fontFamily: font }}>
-                      {font.split(',')[0]}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full bg-[#1f1035] border-white/20 text-white h-10">
+                    <SelectValue placeholder="Select Font" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#1f1035] border-white/20 text-white max-h-60">
+                    {FONT_FAMILIES.map((font) => {
+                      const familyName = font.split(',')[0];
+                      return (
+                        <SelectItem key={font} value={familyName} style={{ fontFamily: font, fontSize: '16px' }}>
+                          {familyName}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </UiSelect>
               </div>
 
               {/* Font Weight */}

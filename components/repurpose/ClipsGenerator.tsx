@@ -774,11 +774,12 @@ export default function ClipsGenerator() {
                           <div className="flex items-center gap-3">
                             <input
                               type="color"
-                              defaultValue="#000000"
+                              value={framingBgColor}
+                              onChange={(e) => setFramingBgColor(e.target.value)}
                               className="h-9 w-12 rounded border border-white/20 bg-[#130720] cursor-pointer"
                               disabled={isFileUploading}
                             />
-                            <span className="text-sm text-gray-400">#000000</span>
+                            <span className="text-sm text-gray-400">{framingBgColor}</span>
                           </div>
                         </div>
 
@@ -1018,14 +1019,14 @@ export default function ClipsGenerator() {
                   Uploading...
                 </>
               ) : (
-                <div className="flex flex-col items-center justify-center leading-none py-1">
+                <div className="flex items-center justify-center gap-4 py-1">
                   <div className="flex items-center gap-2 text-lg">
                     <Sparkles className="w-5 h-5 text-yellow-300" />
                     <span>Generate {numClips} Clips</span>
                   </div>
-                  <div className="flex items-center gap-1.5 mt-1.5 bg-black/30 px-3 py-0.5 rounded-full border border-white/10">
-                    <Coins className="w-3 h-3 text-amber-400" />
-                    <span className="text-[11px] font-semibold text-amber-100 tracking-wide">
+                  <div className="flex items-center gap-1.5 bg-black/30 px-3 py-1 rounded-full border border-white/10">
+                    <Coins className="w-4 h-4 text-amber-400" />
+                    <span className="text-sm font-semibold text-amber-100 tracking-wide">
                       {calculateEstimatedCredits()} Credits
                     </span>
                   </div>

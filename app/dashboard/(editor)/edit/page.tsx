@@ -82,6 +82,8 @@ function VideoEditorContent() {
   const videoRef = useRef<HTMLVideoElement>(null) as RefObject<HTMLVideoElement>;
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isCaptionsLoading, setIsCaptionsLoading] = useState(false);
+  const [captionsError, setCaptionsError] = useState<string | null>(null);
 
   const [videoMetadata, setVideoMetadata] = useState<{
     title?: string;
@@ -247,6 +249,8 @@ function VideoEditorContent() {
 
   // Load and parse the word timestamps JSON file
   const loadWordTimestamps = async () => {
+    setCaptionsError(null);
+
     // If we have data but logic/preset changed, just re-parse
     if (wordTimestampsData && activeTimestampsUrl) {
       console.log("Re-parsing existing timestamp data with preset:", selectedPreset?.id);
@@ -256,10 +260,19 @@ function VideoEditorContent() {
     }
 
     if (!activeTimestampsUrl) {
+      // If we're on the edit page and expected captions but don't have URL, maybe it's still processing?
+      // We can't do much without a URL from the DB.
+      // However, we shouldn't leave it loading if we know it's missing.
+      // But 'activeTimestampsUrl' depends on 'fetchedWordTimestampsUrl' which is set in 'loadVideoById'.
+      // If 'isLoading' is false (video loaded) and 'fetchedWordTimestampsUrl' is null, then no captions exist.
+      if (!isLoading && videoId && !fetchedWordTimestampsUrl) {
+        setCaptionsError("No captions generated for this video.");
+      }
       return;
     }
 
     try {
+      setIsCaptionsLoading(true);
       const decodedUrl = decodeURIComponent(activeTimestampsUrl);
       console.log("Attempting to fetch word timestamps from:", decodedUrl);
 
@@ -275,8 +288,11 @@ function VideoEditorContent() {
       // Parse word timestamps to the subtitle format using the selected preset
       const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
       setSubtitles(parsedSubtitles);
-    } catch (error) {
+      setIsCaptionsLoading(false);
+    } catch (error: any) {
       console.error("Error loading word timestamps:", error);
+      setCaptionsError(error.message || "Failed to load captions");
+      setIsCaptionsLoading(false);
     }
   };
 
@@ -566,6 +582,8 @@ function VideoEditorContent() {
                 subtitles={subtitles}
                 onSubtitleEdit={handleSubtitleEdit}
                 onReload={loadWordTimestamps}
+                isLoading={isCaptionsLoading}
+                error={captionsError}
               />
             )}
             {selectedTool === "translate" && <AutoTranslateSection />}
