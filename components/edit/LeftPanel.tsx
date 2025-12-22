@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import {
     Scissors,
@@ -5,7 +7,7 @@ import {
     Volume2,
     Type,
     Crop,
-    AspectRatio,
+    Ratio,
     Sparkles,
     SlidersHorizontal,
     ChevronRight
@@ -24,7 +26,7 @@ const TOOLS = [
     { id: 'audio', label: 'Audio', icon: Volume2 },
     { id: 'text', label: 'Text', icon: Type },
     { id: 'crop', label: 'Crop', icon: Crop },
-    { id: 'aspect-ratio', label: 'Aspect Ratio', icon: AspectRatio },
+    { id: 'aspect-ratio', label: 'Aspect Ratio', icon: Ratio },
     { id: 'effects', label: 'Effects', icon: Sparkles },
     { id: 'adjust', label: 'Adjust', icon: SlidersHorizontal },
 ];
