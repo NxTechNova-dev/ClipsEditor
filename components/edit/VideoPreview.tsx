@@ -40,6 +40,7 @@ interface VideoPreviewProps {
   musicTrim?: [number, number];
   musicOffset?: number;
   videoVolume?: number;
+  timestampOffset?: number;
 }
 
 const VideoPreview: React.FC<VideoPreviewProps> = ({
@@ -181,6 +182,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
               wordTimestamps={wordTimestamps}
               preset={selectedPreset}
               wordsPerLine={selectedPreset.wordsPerLine || 4}
+              timestampOffset={props.timestampOffset}
             />
           )}
         </div>

@@ -20,6 +20,7 @@ import { MediaPicker } from "@/components/media/MediaPicker";
 import VideoStatusCard from "./VideoStatusCard";
 import { TemplatesList } from "./TemplatesList";
 import { FeatureGate, FeatureTooltip } from "@/components/feature-gate";
+import { CounterInput } from "@/components/ui/counter-input";
 
 interface MediaItem {
   id: string;
@@ -40,7 +41,9 @@ export default function ClipsGenerator() {
   const [targetFps, setTargetFps] = useState("original");
   const [targetRes, setTargetRes] = useState("original");
   const [autoCaption, setAutoCaption] = useState(false);
+
   const [templateId, setTemplateId] = useState("hormozi");
+  const [renderQuality, setRenderQuality] = useState("STANDARD"); // STANDARD | HIGH
 
   // State for Advanced Options
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -175,6 +178,7 @@ export default function ClipsGenerator() {
     formData.append("quality_preset", qualityPreset);
     formData.append("target_fps", targetFps);
     formData.append("target_res", targetRes);
+    formData.append("render_quality", renderQuality);
 
     formData.append("auto_caption", autoCaption.toString());
     formData.append("template_id", templateId);
@@ -351,17 +355,17 @@ export default function ClipsGenerator() {
               {/* Number of Clips */}
               <div className="space-y-2">
                 <Label htmlFor="num-clips" className="text-gray-200">Number of Clips</Label>
-                <Select value={numClips} onValueChange={setNumClips} disabled={isFileUploading}>
-                  <SelectTrigger id="num-clips" className="bg-[#130720] border-white/20 text-white hover:border-white/40">
-                    <SelectValue placeholder="Select count" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                    <SelectItem value="1">1 Clip</SelectItem>
-                    <SelectItem value="3">3 Clips (Recommended)</SelectItem>
-                    <SelectItem value="5">5 Clips</SelectItem>
-                    <SelectItem value="10">10 Clips</SelectItem>
-                  </SelectContent>
-                </Select>
+                <div className="pt-1">
+                  <CounterInput
+                    value={parseInt(numClips)}
+                    onChange={(val) => setNumClips(val.toString())}
+                    min={1}
+                    max={10}
+                    disabled={isFileUploading}
+                    suffix="Clips"
+                  />
+                  <p className="text-xs text-gray-500 mt-2">Recommended: 3-5 clips</p>
+                </div>
               </div>
 
               {/* Aspect Ratio */}
@@ -423,7 +427,7 @@ export default function ClipsGenerator() {
                 {/* Quality Settings */}
                 <div className="space-y-4">
                   <Label className="text-base text-gray-200">Video Quality Controls</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Quality Priority */}
                     <div className="space-y-2">
                       <Label htmlFor="quality-preset" className="text-xs text-gray-400">Quality Priority</Label>
@@ -472,6 +476,24 @@ export default function ClipsGenerator() {
                         </SelectContent>
                       </Select>
                     </div>
+
+                    {/* Caption Render Quality */}
+                    <div className="space-y-2">
+                      <Label htmlFor="render-quality" className="text-xs text-gray-400">Caption Render Quality</Label>
+                      <Select value={renderQuality} onValueChange={setRenderQuality} disabled={isFileUploading}>
+                        <SelectTrigger id="render-quality" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Quality" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="STANDARD">Standard (Fast)</SelectItem>
+                          <SelectItem value="HIGH">
+                            <div className="flex items-center gap-2">
+                              High Quality <span className="text-[10px] px-1 bg-amber-500/20 text-amber-400 rounded">2x</span>
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
 
@@ -481,35 +503,43 @@ export default function ClipsGenerator() {
                     <Label className="text-base text-gray-200">Clip Duration (seconds)</Label>
                     <div className="text-sm text-gray-400">Set ideal duration range for generated clips</div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <Label htmlFor="min-duration" className="text-xs text-gray-400">Minimum</Label>
-                      <Select value={minClipDuration} onValueChange={setMinClipDuration} disabled={isFileUploading}>
-                        <SelectTrigger id="min-duration" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
-                          <SelectValue placeholder="Min" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                          <SelectItem value="10">10 seconds</SelectItem>
-                          <SelectItem value="15">15 seconds</SelectItem>
-                          <SelectItem value="20">20 seconds</SelectItem>
-                          <SelectItem value="30">30 seconds</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <Label className="text-xs text-gray-400">Minimum Duration</Label>
+                      <CounterInput
+                        value={parseInt(minClipDuration)}
+                        onChange={(val) => {
+                          setMinClipDuration(val.toString());
+                          // Auto-adjust max if needed to maintain +15s gap
+                          const currentMax = parseInt(maxClipDuration);
+                          if (val + 15 > currentMax) {
+                            setMaxClipDuration((val + 15).toString());
+                          }
+                        }}
+                        min={15}
+                        max={120}
+                        step={5}
+                        disabled={isFileUploading}
+                        suffix="s"
+                      />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="max-duration" className="text-xs text-gray-400">Maximum</Label>
-                      <Select value={maxClipDuration} onValueChange={setMaxClipDuration} disabled={isFileUploading}>
-                        <SelectTrigger id="max-duration" className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
-                          <SelectValue placeholder="Max" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
-                          <SelectItem value="30">30 seconds</SelectItem>
-                          <SelectItem value="45">45 seconds</SelectItem>
-                          <SelectItem value="60">60 seconds</SelectItem>
-                          <SelectItem value="90">90 seconds</SelectItem>
-                          <SelectItem value="120">2 minutes</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <Label className="text-xs text-gray-400">Maximum Duration</Label>
+                      <CounterInput
+                        value={parseInt(maxClipDuration)}
+                        onChange={(val) => {
+                          const currentMin = parseInt(minClipDuration);
+                          // Enforce +15s gap
+                          if (val >= currentMin + 15) {
+                            setMaxClipDuration(val.toString());
+                          }
+                        }}
+                        min={30}
+                        max={300}
+                        step={5}
+                        disabled={isFileUploading}
+                        suffix="s"
+                      />
                     </div>
                   </div>
                 </div>

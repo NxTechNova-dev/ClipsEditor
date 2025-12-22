@@ -71,6 +71,9 @@ function VideoEditorContent() {
   const [musicTrim, setMusicTrim] = useState<[number, number]>([0, 100]); // Percentage
   const [musicOffset, setMusicOffset] = useState(0); // Seconds
 
+  const [fetchedWordTimestampsUrl, setFetchedWordTimestampsUrl] = useState<string | null>(null);
+  const activeTimestampsUrl = wordTimestampsUrl || fetchedWordTimestampsUrl;
+
   const [subtitles, setSubtitles] = useState<Subtitle[]>([]);
   const [wordTimestampsData, setWordTimestampsData] = useState<any>(null);
   const [selectedPreset, setSelectedPreset] = useState<CaptionPreset | null>(
@@ -101,28 +104,15 @@ function VideoEditorContent() {
             setIsYoutube(data.originalUrl.includes("youtube.com") || data.originalUrl.includes("youtu.be"));
             if (data.title) setVideoTitle(data.title);
 
-            // Load timestamps from API record if not provided in URL
-            if (data.wordTimestampUrl && !wordTimestampsUrl) {
+            // Set clip start time if available
+            if (data.clipStartTime) {
+              setClipStartTime(data.clipStartTime);
+            }
+
+            // Set timestamp URL to trigger effect loading
+            if (data.wordTimestampUrl) {
               console.log("Found timestamps in API data:", data.wordTimestampUrl);
-              try {
-                const tsRes = await fetch(data.wordTimestampUrl);
-                if (tsRes.ok) {
-                  const tsData = await tsRes.json();
-                  setWordTimestampsData(tsData);
-
-                  // Set clip start time if available
-                  const cStartTime = data.clipStartTime || 0;
-                  if (data.clipStartTime) {
-                    setClipStartTime(data.clipStartTime);
-                  }
-
-                  // Pass cStartTime explicitly to parseWordTimestamps to avoid async state issues
-                  const parsed = parseWordTimestamps(tsData, selectedPreset, cStartTime);
-                  setSubtitles(parsed);
-                }
-              } catch (e) {
-                console.error("Failed to load timestamps from API url", e);
-              }
+              setFetchedWordTimestampsUrl(data.wordTimestampUrl);
             }
           }
         } else {
@@ -154,7 +144,7 @@ function VideoEditorContent() {
     }
   }, [searchParams]);
 
-  console.log("word timestamps in edit page: ", wordTimestampsUrl);
+  console.log("active timestamps url:", activeTimestampsUrl);
 
   // Parse word timestamps JSON into the subtitle format needed by the UI
   const parseWordTimestamps = (data: any, preset?: CaptionPreset | null, customClipStart?: number): Subtitle[] => {
@@ -246,27 +236,33 @@ function VideoEditorContent() {
 
   // Load and parse the word timestamps JSON file
   const loadWordTimestamps = async () => {
-    if (!wordTimestampsUrl) {
-      console.log("No wordTimestampsUrl provided");
+    // If we have data but logic/preset changed, just re-parse
+    if (wordTimestampsData && activeTimestampsUrl) {
+      console.log("Re-parsing existing timestamp data with preset:", selectedPreset?.id);
+      const parsedSubtitles = parseWordTimestamps(wordTimestampsData, selectedPreset);
+      setSubtitles(parsedSubtitles);
+      return;
+    }
+
+    if (!activeTimestampsUrl) {
       return;
     }
 
     try {
-      const decodedUrl = decodeURIComponent(wordTimestampsUrl);
+      const decodedUrl = decodeURIComponent(activeTimestampsUrl);
       console.log("Attempting to fetch word timestamps from:", decodedUrl);
 
       const response = await fetch(decodedUrl);
-      console.log("Word timestamps response status:", response.status);
+      if (!response.ok) throw new Error(`Status ${response.status}`);
 
       const jsonData = await response.json();
-      console.log("Received word timestamps data:", jsonData);
+      console.log("Received word timestamps data segments:", jsonData.segments?.length);
 
       // Store the original word timestamps data
       setWordTimestampsData(jsonData);
 
       // Parse word timestamps to the subtitle format using the selected preset
       const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
-      console.log("Parsed subtitles from word timestamps:", parsedSubtitles);
       setSubtitles(parsedSubtitles);
     } catch (error) {
       console.error("Error loading word timestamps:", error);
@@ -275,15 +271,14 @@ function VideoEditorContent() {
 
   useEffect(() => {
     loadWordTimestamps();
-  }, [wordTimestampsUrl, selectedPreset]);
+  }, [activeTimestampsUrl, selectedPreset, clipStartTime]); // Added clipStartTime dependence
 
-  // Also load captions when caption tab is selected
+  // Also load captions when caption tab is selected (redundant but safe)
   useEffect(() => {
-    if (selectedTool === 'caption' && subtitles.length === 0 && wordTimestampsUrl) {
-      console.log("Caption tab selected - loading captions");
+    if (selectedTool === 'caption' && subtitles.length === 0 && activeTimestampsUrl) {
       loadWordTimestamps();
     }
-  }, [selectedTool]);
+  }, [selectedTool, activeTimestampsUrl]);
 
 
   // Handle editing of subtitle text
@@ -588,9 +583,10 @@ function VideoEditorContent() {
           <VideoPreview
             videoUrl={videoSrc}
             selectedPreset={selectedPreset || PRESET_OPTIONS.find((p: CaptionPreset) => p.id === 'basic')!}
-            wordTimestampsUrl={wordTimestampsUrl ? decodeURIComponent(wordTimestampsUrl) : undefined}
+            wordTimestampsUrl={activeTimestampsUrl ? decodeURIComponent(activeTimestampsUrl) : undefined}
             videoRef={videoRef}
             wordTimestampsData={wordTimestampsData}
+            timestampOffset={clipStartTime}
             // Music Props
             musicTrack={musicTrack}
             musicVolume={musicVolume}
@@ -601,7 +597,7 @@ function VideoEditorContent() {
         </div>
 
         {/* RIGHT: Dynamic Properties Panel */}
-        <div className="w-0 md:w-72 bg-[#130720] border-l border-white/10 shadow-sm flex-shrink-0 z-20 hidden md:block">
+        <div className="w-0 md:w-96 bg-[#130720] border-l border-white/10 shadow-sm flex-shrink-0 z-20 hidden md:block">
           <RightPanel
             selectedType={selectedTool === 'caption' ? 'caption' : 'video'}
             onPresetChange={handlePresetChange}

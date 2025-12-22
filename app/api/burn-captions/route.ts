@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { exec } from 'child_process';
 import util from 'util';
-import { generateASS } from '@/utils/subtitleUtils';
+import { generateASS } from '@/lib/media/caption-generator';
 
 const execPromise = util.promisify(exec);
 

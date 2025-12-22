@@ -116,37 +116,98 @@ export async function POST(request: NextRequest) {
     // Optimization: Could discount uploadCredits if sourceVideoId is present.
     let totalCreditsRequired = uploadCredits + clipsCredits;
 
-    // Apply framing/cropping mode multiplier
-    const framingModeFromForm = formData.get('framing_mode') as string || 'AUTO_CROP';
-    const cropModeFromForm = formData.get('crop_mode') as string || 'dynamic';
-    const frameIntervalFromForm = formData.get('frame_analysis_interval') as string;
-    const smartFpsFromForm = formData.get('smart_fps') as string;
+    // --- 3a. Parameter Parsing (Consolidated) ---
+    // Framing & Cropping
+    const framingMode = formData.get('framing_mode') as string || 'AUTO_CROP';
+    const cropMode = formData.get('crop_mode') as string || 'dynamic';
+    const cropAlignment = formData.get('crop_alignment') as string || 'center';
+    const frameAnalysisIntervalStr = formData.get('frame_analysis_interval') as string;
+    const smartFpsStr = formData.get('smart_fps') as string;
+    const framingConfigStr = formData.get('framing_config') as string;
 
-    const frameIntervalValue = frameIntervalFromForm ? parseFloat(frameIntervalFromForm) : 0;
-    const smartFpsValue = smartFpsFromForm ? parseFloat(smartFpsFromForm) : 1.0;
+    // Quality & Rendering
+    const renderQuality = formData.get('render_quality') as string || 'STANDARD'; // 'STANDARD' | 'HIGH'
+    const qualityPreset = formData.get('quality_preset') as string;
+    const targetFpsStr = formData.get('target_fps') as string;
+    const targetResStr = formData.get('target_res') as string;
+    const autoCaptionStr = formData.get('auto_caption') as string;
+    const autoCaption = autoCaptionStr === 'true';
+    const templateId = formData.get('template_id') as string;
 
+    // Clip Durations
+    const minClipDurationStr = formData.get('min_clip_duration') as string;
+    const maxClipDurationStr = formData.get('max_clip_duration') as string;
+    const minClipDuration = minClipDurationStr ? parseInt(minClipDurationStr) : 15;
+    const maxClipDuration = maxClipDurationStr ? parseInt(maxClipDurationStr) : 300;
+
+    // Derived Values
+    const frameAnalysisInterval = frameAnalysisIntervalStr ? parseFloat(frameAnalysisIntervalStr) : 4;
+    const smartFps = smartFpsStr ? parseFloat(smartFpsStr) : 1.0;
+
+    let framingConfig = null;
+    if (framingConfigStr) {
+      try {
+        framingConfig = JSON.parse(framingConfigStr);
+      } catch (e) {
+        console.warn('Invalid framing_config JSON, using default');
+      }
+    }
+
+    let crf = 18; // Default Quality
+    if (qualityPreset === 'fast') crf = 28;
+    else if (qualityPreset === 'balanced') crf = 23;
+
+    const targetFps = (targetFpsStr && targetFpsStr !== 'original') ? parseInt(targetFpsStr) : null;
+    const targetHeight = (targetResStr && targetResStr !== 'original') ? parseInt(targetResStr) : null;
+
+    // --- 3b. Credit Calculation ---
+    // Base Multiplier from Framing
     let processingMultiplier = 1.0;
 
-    if (framingModeFromForm === 'PRESERVE_FRAME') {
-      // Basic FFmpeg scaling, minimal GPU
+    if (framingMode === 'PRESERVE_FRAME') {
       processingMultiplier = 1.0;
-    } else if (framingModeFromForm === 'SMART_FRAMING') {
-      // Smart detection uses YOLO sampling
-      if (smartFpsValue <= 0.2) processingMultiplier = 1.5;
-      else if (smartFpsValue <= 1.0) processingMultiplier = 2.0;
-      else processingMultiplier = 3.0; // High frequency analysis
+    } else if (framingMode === 'SMART_FRAMING') {
+      if (smartFps <= 0.2) processingMultiplier = 1.5;
+      else if (smartFps <= 1.0) processingMultiplier = 2.0;
+      else processingMultiplier = 3.0;
     } else {
-      // Default AUTO_CROP logic
-      // Static crop (no GPU/YOLO) = 1.0x
-      // Dynamic crop with interval = 1.5x (less GPU intensive)
-      // Dynamic crop no interval = 2.0x (full GPU usage)
-      if (cropModeFromForm === 'dynamic') {
-        processingMultiplier = frameIntervalValue > 0 ? 1.5 : 2.0;
+      // AUTO_CROP
+      if (cropMode === 'dynamic') {
+        processingMultiplier = frameAnalysisInterval > 0 ? 1.5 : 2.0;
       }
+    }
+
+    // Apply High Quality Multiplier
+    if (renderQuality === 'HIGH') {
+      // Fetch dynamic multiplier from Feature Registry
+      const hqFeature = await prisma.feature.findUnique({
+        where: { key: 'high_quality_captions' },
+        include: { planFeatures: { where: { planId: userWithLimits.subscription?.planId ?? undefined } } }
+
+      });
+
+      let hqMultiplier = 2.0; // Default fallback
+
+      const planFeature = hqFeature?.planFeatures[0];
+
+      if (!planFeature || !planFeature.enabled) {
+        return NextResponse.json({ error: 'Feature Restricted', details: 'High Quality Captions require a higher tier plan.' }, { status: 403 });
+      }
+
+      if (planFeature && planFeature.config && typeof planFeature.config === 'object') {
+        // @ts-ignore
+        if (planFeature.config.creditMultiplier) {
+          // @ts-ignore
+          hqMultiplier = parseFloat(planFeature.config.creditMultiplier);
+        }
+      }
+
+      processingMultiplier *= hqMultiplier;
     }
 
     totalCreditsRequired = Math.ceil(totalCreditsRequired * processingMultiplier);
 
+    // Check Balance
     if (clientData && clientData.creditBalance < totalCreditsRequired) {
       return NextResponse.json({ error: 'Insufficient credits', details: { required: totalCreditsRequired, available: clientData.creditBalance } }, { status: 402 });
     }
@@ -163,47 +224,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Concurrent limit reached' }, { status: 429 });
     }
 
-    // Parse Quality Settings
-    const qualityPreset = formData.get('quality_preset') as string;
-    const targetFpsStr = formData.get('target_fps') as string;
-    const targetResStr = formData.get('target_res') as string;
-    const autoCaptionStr = formData.get('auto_caption') as string;
-    const autoCaption = autoCaptionStr === 'true';
-    const templateId = formData.get('template_id') as string;
-
-    let crf = 18; // Default Quality
-    if (qualityPreset === 'fast') crf = 28;
-    else if (qualityPreset === 'balanced') crf = 23;
-
-    const targetFps = (targetFpsStr && targetFpsStr !== 'original') ? parseInt(targetFpsStr) : null;
-    const targetHeight = (targetResStr && targetResStr !== 'original') ? parseInt(targetResStr) : null;
-
-    // Parse Clip Duration Preferences
-    const minClipDurationStr = formData.get('min_clip_duration') as string;
-    const maxClipDurationStr = formData.get('max_clip_duration') as string;
-    const minClipDuration = minClipDurationStr ? parseInt(minClipDurationStr) : 15;
-    const maxClipDuration = maxClipDurationStr ? parseInt(maxClipDurationStr) : 60;
-
-    // Parse Cropping Options
-    const cropMode = formData.get('crop_mode') as string || 'dynamic';
-    const cropAlignment = formData.get('crop_alignment') as string || 'center';
-    const frameAnalysisIntervalStr = formData.get('frame_analysis_interval') as string;
-    const frameAnalysisInterval = frameAnalysisIntervalStr ? parseFloat(frameAnalysisIntervalStr) : 4;
-
-    // Parse Framing Options
-    const framingMode = formData.get('framing_mode') as string || 'AUTO_CROP';
-    const framingConfigStr = formData.get('framing_config') as string;
-    const smartFpsStr = formData.get('smart_fps') as string;
-
-    let framingConfig = null;
-    if (framingConfigStr) {
-      try {
-        framingConfig = JSON.parse(framingConfigStr);
-      } catch (e) {
-        console.warn('Invalid framing_config JSON, using default');
-      }
-    }
-    const smartFps = smartFpsStr ? parseFloat(smartFpsStr) : 1.0;
+    // ... (Existing parsing logic for Quality Settings - moved up or kept, but carefully merged)
+    // Note: I am replacing a huge chunk, so correct context is vital.
 
     // --- 4. Database Record Creation (Start Transaction) ---
     const processingJob = await prisma.$transaction(async (tx) => {
@@ -232,7 +254,8 @@ export async function POST(request: NextRequest) {
           frameAnalysisInterval: frameAnalysisInterval,
           framingMode: framingMode,
           framingConfig: framingConfig,
-          smartFps: smartFps
+          smartFps: smartFps,
+          renderQuality: renderQuality
         } as any
       });
 

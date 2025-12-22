@@ -55,10 +55,80 @@ TELL ME EVERYTHING
 admin can choose to remove a functionality or GPU heavy feature (so that the process will cost less credits or give away that feature for free)
 
 
-example - Cropping: 
+## Example - Cropping: 
 
 for now system uses opencv/yolov8 along with ffmpeg so that for each frame it system will identify the face and crop the in the middle (9:16) but this is not only very resource consuming but also shaky for example each second the the person move head, and it reframe the video this seems very shaky and feels like the camera is moving every second, the quality is compromised so we can along with the currently implememted dynamic Cropping/alignment user can also select Static Crop give following options, controls:
 - Introduce a feature/option alignment, user can select from dynamic Cropping and static alignment
 - to tackle the cost and shakky feel further even in dynamic alignment, we will implement options to Analyse each frame after how much seconds or milliseconds e.g. user can select to see if we need re-alignment or re-frame after each 4 seconds
 - default for each video will be the original FPS for example if we have a 30 FPS video the system will get each frame (30 frames per second) and analyse that, but that will cost too much credits (create a system for that too, the admin must be able to implement that credit cost and change it from admin panel)
 Create a feasible plan for implementing this and give me out of the box solutions and suggestions
+improve this page too as number of clips should be a counter not dropdown
+Same for the minimum / maximum
+(but make sure maximum is at least 15s ahead of the maximum)
+
+
+## Example: Autocaptions
+Enable user to select between Standard and High-Quality captions burning
+
+For high-quality captions burning with rounded corners features, we have 2 options:
+
+Solution A (still ASS, works for burn-in): draw your own rounded rectangle with ASS “drawing mode”
+
+ASS supports vector drawing commands via \p (“draw text tag”). You can literally draw a rounded rectangle using Bezier curves and place it behind the text as a separate subtitle event/layer. This is widely used for typesetting effects and is the main ASS-native workaround. 
+
+A Video.SE answer states the only way to get rounded corners is using the draw tag, and even provides a rounded-rectangle path example. 
+
+How it’s implemented in practice (burning):
+
+Measure the rendered text width/height (per line or per chunk).
+
+Generate a rounded-rect path (Bezier) sized to that box + padding.
+
+Emit two ASS events:
+
+Event 1 (lower layer): \p1 ... drawing = rounded background
+
+Event 2 (upper layer): actual text
+
+Burn with FFmpeg’s subtitles filter (libass renderer). 
+
+Caveat: If you distribute the .ass as soft subs, different players can render slightly differently. But if you’re burning with FFmpeg/libass, you control the renderer, so it’s consistent. 
+
+Solution B (what many “Hermozi caption” apps really do): don’t depend on ASS styling at all
+
+They use ASS/SRT only for timings, but render captions with a graphics engine (Skia/Cairo/CoreGraphics/Pillow) into overlays (transparent frames or per-caption PNGs) and composite them onto the video with FFmpeg overlay filters.
+
+This is often the best route for “Hermozi style” because it needs:
+
+rounded rectangles/pills
+
+per-word highlighting synced to word timestamps
+
+scale/“pop” animations
+
+consistent layout/wrapping rules
+
+ASS can approximate some of this, but it gets fragile fast (especially word-by-word pill backgrounds).
+
+What I recommend for Editur (pragmatic)
+
+If you want fast shipping and you already burn via FFmpeg/libass: implement rounded backgrounds using ASS \p drawing for the “phrase box” (one box per caption chunk), and keep word highlighting simpler initially. 
+
+If you want true Hermozi-level quality (pills per word, smooth animations, perfect wrapping): implement a custom caption renderer (graphics → overlay) and treat ASS as timing interchange only.
+
+
+So make sure to create a separate detailed document for rounded corners in export and make sure this flow:
+
+
+
+The background color option should be disabled by default and all the options should only appear when the user enable it via toggle button
+
+When user click on background color it show the user 2 options (download the standard way (lower credits, compromised quality) or download High-Quality 2x credits or whatever the multiplier is set by the admin (it should have true Hermozi-level quality (pills per word, smooth animations, perfect wrapping): implement a custom caption renderer (graphics → overlay) and treat ASS as timing interchange only.
+
+Follow 
+fg.md
+ properly and register it properly so that we create plans accordingly
+
+Also make sure the admin have the cost multiplier feaure properly implmented for everything especially for high-quality captions burning 
+
+Also it will show the credits a video will consume (it will show before processing as per the features selected) and the credits it will increase/decrease as per the features selected implement the Credit consumption preview properly and make sure its minused from the the remaining credits once the video is processed

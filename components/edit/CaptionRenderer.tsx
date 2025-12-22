@@ -27,13 +27,15 @@ interface CaptionRendererProps {
   wordTimestamps: WordTimestamps | null;
   preset: CaptionPreset;
   wordsPerLine?: number;
+  timestampOffset?: number;
 }
 
 const CaptionRenderer: React.FC<CaptionRendererProps> = ({
   videoRef,
   wordTimestamps,
   preset,
-  wordsPerLine = 4
+  wordsPerLine = 4,
+  timestampOffset = 0
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -143,8 +145,9 @@ const CaptionRenderer: React.FC<CaptionRendererProps> = ({
     // Update previous preset reference
     previousPresetRef.current = { ...preset };
 
-    // Find active captions and words at current time
-    const { activeSubtitle, activeWords, activeWordIndices } = getActiveCaptionAndWords(videoTime, wordTimestamps.segments, effectiveWordsPerLine);
+    // Find active captions and words at current time (adjusted by offset)
+    const effectiveTime = videoTime + timestampOffset;
+    const { activeSubtitle, activeWords, activeWordIndices } = getActiveCaptionAndWords(effectiveTime, wordTimestamps.segments, effectiveWordsPerLine);
 
     if (!activeSubtitle) return;
 
@@ -964,6 +967,15 @@ const CaptionRenderer: React.FC<CaptionRendererProps> = ({
 
     if (!activeSegment) {
       return { activeSubtitle: null, activeWords: [], activeWordIndices: [] };
+    }
+
+    // Check if segment has words, otherwise fallback to segment text
+    if (!activeSegment.words || activeSegment.words.length === 0) {
+      return {
+        activeSubtitle: { text: activeSegment.text },
+        activeWords: [],
+        activeWordIndices: []
+      };
     }
 
     // Find active words in the segment

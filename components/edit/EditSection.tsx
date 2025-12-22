@@ -86,6 +86,7 @@ export interface CaptionPreset {
   letterSpacing?: number; // Space between characters in pixels
   wordSpacing?: number; // Extra space between words in pixels
   highlightRadius?: number; // Corner radius for highlight background
+  renderQuality?: 'STANDARD' | 'HIGH';
 }
 
 // Predefined caption presets
@@ -523,9 +524,9 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
       <h3 className="text-xl font-bold mb-4">Caption Styles</h3>
 
       <Tabs defaultValue="presets">
-        <TabsList className="w-full grid grid-cols-3 mb-4">
+        <TabsList className="w-full grid grid-cols-3 mb-4 bg-white/5">
           <TabsTrigger value="presets">Presets</TabsTrigger>
-          <TabsTrigger value="templates">My Templates</TabsTrigger>
+          <TabsTrigger value="templates">Templates</TabsTrigger>
           <TabsTrigger value="custom">Customize</TabsTrigger>
         </TabsList>
 
@@ -798,9 +799,24 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
               </div>
             </div>
 
+            {/* High Quality Render Toggle */}
+            <div className="flex items-center justify-between pt-4 border-t border-white/10 mt-4">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Label className="text-gray-200">High Quality Render</Label>
+                  <span className="text-[10px] bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded border border-purple-500/30">2x Credits</span>
+                </div>
+                <div className="text-xs text-gray-500">Enable perfect rounded corners in export</div>
+              </div>
+              <Switch
+                checked={customPreset.renderQuality === 'HIGH'}
+                onCheckedChange={(checked) => handleCustomPresetChange('renderQuality', checked ? 'HIGH' : 'STANDARD')}
+              />
+            </div>
+
             {/* Highlight Background Color */}
-            <div>
-              <Label className="text-gray-300">Highlight BG Color</Label>
+            <div className="space-y-2 pt-4">
+              <Label className="text-gray-300">Highlight Background</Label>
               <div className="flex items-center gap-2">
                 <ColorPicker
                   value={customPreset.highlightBgColor || 'transparent'}
@@ -832,17 +848,29 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
 
                 {/* Highlight Radius */}
                 <div>
-                  <Label className="text-gray-300">
-                    Corner Rounding: {customPreset.highlightRadius !== undefined ? customPreset.highlightRadius : 8}px
-                  </Label>
+                  <div className="flex justify-between">
+                    <Label className="text-gray-300">
+                      Corner Rounding
+                    </Label>
+                    <span className="text-xs text-gray-400">{customPreset.highlightRadius || 0}px</span>
+                  </div>
                   <Slider
-                    defaultValue={[customPreset.highlightRadius !== undefined ? customPreset.highlightRadius : 8]}
+                    value={[customPreset.highlightRadius || 0]}
                     min={0}
                     max={20}
                     step={1}
-                    onValueChange={(value) =>
-                      handleCustomPresetChange('highlightRadius', value[0])
-                    }
+                    onValueChange={(value) => {
+                      const radius = value[0];
+                      handleCustomPresetChange('highlightRadius', radius);
+                      // Auto-enable High Quality if radius > 0 and currently Standard
+                      if (radius > 0 && customPreset.renderQuality !== 'HIGH') {
+                        handleCustomPresetChange('renderQuality', 'HIGH');
+                        toast({
+                          title: "High Quality Enabled",
+                          description: "Rounded corners require High Quality rendering (2x credits).",
+                        });
+                      }
+                    }}
                     className="py-4"
                   />
                 </div>

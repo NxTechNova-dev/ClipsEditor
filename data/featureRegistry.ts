@@ -18,6 +18,7 @@ export const FeatureKey = {
   auto_captions: 'auto_captions',
   framing_preserve_frame: 'framing_preserve_frame',
   framing_smart: 'framing_smart',
+  high_quality_captions: 'high_quality_captions',
 } as const;
 
 export type FeatureKey = (typeof FeatureKey)[keyof typeof FeatureKey];
@@ -169,6 +170,15 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     creditCost: 20,
     isGpuIntensive: true,
     tooltip: 'Analyzes each clip to decide between cropping (faces) or preserving (screens).',
+  },
+  {
+    key: FeatureKey.high_quality_captions,
+    name: 'High Quality Captions',
+    description: 'Vector-based caption rendering with perfect rounded corners and advanced styling.',
+    category: 'Enhancement',
+    creditCost: 0, // Multiplier based
+    isGpuIntensive: false,
+    tooltip: 'Enables Hormozi-style rounded corners and advanced animations in export.',
   },
 ];
 

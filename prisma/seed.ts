@@ -133,6 +133,7 @@ async function main() {
       { key: 'auto_captions', enabled: true },
       { key: 'framing_preserve_frame', enabled: true }, // Pro: Preserve frame mode
       { key: 'framing_smart', enabled: false }, // Upgrade to Agency for Smart
+      { key: 'high_quality_captions', enabled: true, config: { creditMultiplier: 2.0 } }, // Pro: High Quality
     ]
   )
 
@@ -176,6 +177,7 @@ async function main() {
       { key: 'auto_captions', enabled: true },
       { key: 'framing_preserve_frame', enabled: true }, // Agency: Preserve frame
       { key: 'framing_smart', enabled: true, config: { maxFps: 2 } }, // Agency: Smart framing
+      { key: 'high_quality_captions', enabled: true, config: { creditMultiplier: 2.0 } }, // Agency: High Quality
     ]
   )
 

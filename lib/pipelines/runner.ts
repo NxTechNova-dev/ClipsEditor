@@ -74,6 +74,9 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                 // Extract version ID if present "author/name:version"
                 const version = modelId.split(':')[1] || "1395a1d7aa48a01094887250475f384d4bae08fd0616f9c405bb81d4174597ea";
 
+                // Detect Webhook URL
+                const webhookUrl = process.env.REPLICATE_WEBHOOK_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/api/webhooks/replicate` : undefined);
+
                 const prediction = await replicate.predictions.create({
                     version: version,
                     input: {
@@ -81,8 +84,9 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                         batch_size: 64,
                         align_output: true, // Vital for word timestamps
                         debug: false
-                    }
-                    // webhook_events_filter requires a webhook URL, which we don't are not using here (we poll).
+                    },
+                    webhook: webhookUrl,
+                    webhook_events_filter: ['completed'] // Only notify on completion
                 });
 
                 return {

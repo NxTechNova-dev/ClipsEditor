@@ -5,7 +5,7 @@ import { Crop, Edit, Grid, Languages, Save, User, ChevronLeft, Sparkles, Edit2, 
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { CaptionPreset } from "./EditSection";
-import { generateASS } from "@/utils/subtitleUtils";
+
 import { toast } from "@/hooks/use-toast";
 import { saveEditedVideoToDatabase } from "@/lib/api";
 import { useRouter } from "next/navigation";

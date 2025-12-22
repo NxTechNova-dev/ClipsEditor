@@ -473,6 +473,11 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const clipReason = sanitizeString(meta.reason);
                     const clipTitle = sanitizeString(meta.title) || `Clip ${processed.id}`;
 
+                    // Calculate file size before DB insertion
+                    const fullPath = path.join(outputDir, processed.filename);
+                    const fileExists = fs.existsSync(fullPath);
+                    const fileSize = fileExists ? fs.statSync(fullPath).size : 0; // Int (bytes)
+
                     try {
                         // DEBUG: Log video caption data
                         console.log(`[Orchestrator] Video caption data:`, {
@@ -494,6 +499,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                                 duration: (meta.end - meta.start) || 0,
                                 filename: processed.filename,
                                 reason: clipReason,
+                                fileSize: fileSize,
                                 processingId: video.externalJobId || undefined,
                                 // Copy caption data from parent video
                                 wordTimestampUrl: video.wordTimestampUrl,
@@ -547,9 +553,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     }
 
                     // Verify file exists on disk
-                    const fullPath = path.join(outputDir, processed.filename);
-                    const fileExists = fs.existsSync(fullPath);
-                    const fileSize = fileExists ? fs.statSync(fullPath).size : 0;
+                    // Verify confirmation log
                     console.log(`[Orchestrator] Saved clip: ${meta.title} | File: ${fileExists ? 'EXISTS' : 'MISSING'} | Size: ${(fileSize / 1024 / 1024).toFixed(2)}MB`);
                 }
 

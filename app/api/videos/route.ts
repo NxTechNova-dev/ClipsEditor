@@ -23,7 +23,10 @@ export async function GET(req: NextRequest) {
 
     const url = new URL(req.url);
     const page = parseInt(url.searchParams.get("page") || "1");
-    const limit = parseInt(url.searchParams.get("limit") || "10");
+    let limit = parseInt(url.searchParams.get("limit") || "10");
+    // Security: Enforce hard limit to prevent DoS
+    if (limit > 50) limit = 50;
+    if (limit < 1) limit = 10;
     const status = url.searchParams.get("status");
     const skipStatusCheck = url.searchParams.get("skipStatusCheck") === "true";
 
