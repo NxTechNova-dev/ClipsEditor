@@ -90,7 +90,7 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
                 // Only attach webhook if it exists to avoid 422 error
                 if (webhookUrl) {
                     predictionParams.webhook = webhookUrl;
-                    predictionParams.webhook_events_filter = ['completed'];
+                    predictionParams.webhook_events_filter = ['start', 'completed'];
                 }
 
                 const prediction = await replicate.predictions.create(predictionParams);
@@ -181,7 +181,7 @@ Schema (JSON Array):
         }
 
         if (providerSlug.includes('openrouter') || providerIdUpper === 'OPENROUTER') {
-            return executeOpenRouterStep(stepId, modelId, input);
+            return executeOpenRouterStep(stepId, modelId, input, apiKey);
         }
 
         if (providerIdUpper === 'ELEVENLABS') {
@@ -220,8 +220,8 @@ async function executeFalStep(stepId: string, modelId: string, input: PipelineIn
 /**
  * Execute OpenRouter Logic (LLM)
  */
-async function executeOpenRouterStep(stepId: string, modelId: string, input: PipelineInput) {
-    const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY;
+async function executeOpenRouterStep(stepId: string, modelId: string, input: PipelineInput, apiKey?: string) {
+    const OPENROUTER_KEY = apiKey || process.env.OPENROUTER_API_KEY;
     if (!OPENROUTER_KEY) throw new Error("Missing OPENROUTER_API_KEY");
 
     let messages = [];

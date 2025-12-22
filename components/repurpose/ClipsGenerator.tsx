@@ -61,7 +61,8 @@ export default function ClipsGenerator() {
   // Framing Settings (Advanced)
   const [framingMode, setFramingMode] = useState<'AUTO_CROP' | 'PRESERVE_FRAME' | 'SMART_FRAMING'>('AUTO_CROP');
   const [smartFps, setSmartFps] = useState("1.0"); // Analysis FPS for Smart mode
-  const [framingBgColor, setFramingBgColor] = useState("#000000");
+  const [framingBgColor, setFramingBgColor] = useState("#000000"); // Top Padding
+  const [bottomPaddingColor, setBottomPaddingColor] = useState("#000000"); // Bottom Padding
 
   // State for upload
   const [isFileUploading, setIsFileUploading] = useState(false);
@@ -774,12 +775,12 @@ export default function ClipsGenerator() {
                           <div className="flex items-center gap-3">
                             <input
                               type="color"
-                              value={framingBgColor}
-                              onChange={(e) => setFramingBgColor(e.target.value)}
+                              value={bottomPaddingColor}
+                              onChange={(e) => setBottomPaddingColor(e.target.value)}
                               className="h-9 w-12 rounded border border-white/20 bg-[#130720] cursor-pointer"
                               disabled={isFileUploading}
                             />
-                            <span className="text-sm text-gray-400">{framingBgColor}</span>
+                            <span className="text-sm text-gray-400">{bottomPaddingColor}</span>
                           </div>
                         </div>
 
