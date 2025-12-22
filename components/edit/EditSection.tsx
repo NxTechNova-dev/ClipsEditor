@@ -949,12 +949,16 @@ export default function EditSection({ onPresetChange, initialPreset }: EditSecti
                 className="grid grid-cols-2 gap-2"
               >
                 {ANIMATION_OPTIONS.map((animation) => (
-                  <div key={animation.id} className="flex items-center space-x-2">
+                  <div key={animation.id} className="flex items-center space-x-2 relative cursor-pointer z-10">
                     <RadioGroupItem
                       value={animation.id}
                       id={`animation-${animation.id}`}
+                      className="cursor-pointer"
                     />
-                    <Label htmlFor={`animation-${animation.id}`} className="text-gray-200">
+                    <Label
+                      htmlFor={`animation-${animation.id}`}
+                      className="text-gray-200 cursor-pointer w-full py-1"
+                    >
                       {animation.label}
                     </Label>
                   </div>

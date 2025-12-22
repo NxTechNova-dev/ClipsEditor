@@ -172,8 +172,12 @@ function VideoEditorContent() {
             if (wordChunk.length === 0) continue;
 
             // Get start time from first word and end time from last word
-            let startTime = wordChunk[0].start;
-            let endTime = wordChunk[wordChunk.length - 1].end;
+            let startTime = Number(wordChunk[0].start);
+            let endTime = Number(wordChunk[wordChunk.length - 1].end);
+
+            // Validate timestamps
+            if (isNaN(startTime)) startTime = 0;
+            if (isNaN(endTime)) endTime = startTime + 0.5;
 
             // If editing a clip, offset timestamps and filter
             if (isClip) {
@@ -198,24 +202,22 @@ function VideoEditorContent() {
           }
         } else {
           // Fallback if words array is missing or invalid
-          let startTime = segment.start;
-          let endTime = segment.end;
+          let start = Number(segment.start);
+          let end = Number(segment.end);
 
-          // If editing a clip, offset timestamps and filter
+          if (isNaN(start)) start = 0;
+          if (isNaN(end)) end = start + 2.0;
+
           if (isClip) {
-            // Skip captions outside the clip range
-            if (endTime < clipStartTime || startTime > clipEndTime) {
-              return;
-            }
-            // Offset timestamps so clip starts at 0
-            startTime = Math.max(0, startTime - clipStartTime);
-            endTime = endTime - clipStartTime;
+            if (end < clipStartTime || start > clipEndTime) return;
+            start = Math.max(0, start - clipStartTime);
+            end = end - clipStartTime;
           }
 
           subtitles.push({
-            startTime,
-            endTime,
-            text: segment.text
+            startTime: start,
+            endTime: end,
+            text: segment.text || ""
           });
         }
       });
