@@ -51,7 +51,8 @@ const CaptionRenderer: React.FC<CaptionRendererProps> = ({
 
     // Apply marginY adjustment (negative values move up, positive move down)
     // Scale the marginY based on canvas height to make it proportional
-    const marginAdjustment = (marginY / 100) * (canvasHeight / 2);
+    // Use 0.45 factor to match backend (safe area)
+    const marginAdjustment = (marginY / 100) * (canvasHeight * 0.45);
 
     return centerPosition + marginAdjustment;
   };
@@ -215,35 +216,9 @@ const CaptionRenderer: React.FC<CaptionRendererProps> = ({
 
     // If the text needs to be wrapped, split it into multiple lines
     const lines: string[] = [];
-    if (needsWrapping) {
-      const words = activeSubtitle.text.split(' ');
-      let currentLine = '';
-
-      words.forEach(word => {
-        // Check if adding this word would exceed max width
-        const testLine = currentLine + (currentLine ? ' ' : '') + word;
-        const testWidth = ctx.measureText(testLine).width;
-
-        if (testWidth > maxWidth) {
-          // This word would make the line too wide, start a new line
-          if (currentLine) {
-            lines.push(currentLine);
-          }
-          currentLine = word;
-        } else {
-          // This word fits on the current line
-          currentLine = testLine;
-        }
-      });
-
-      // Add the last line
-      if (currentLine) {
-        lines.push(currentLine);
-      }
-    } else {
-      // No wrapping needed
-      lines.push(activeSubtitle.text);
-    }
+    // Do not wrap lines automatically - strict adherence to wordsPerLine/chunking from backend
+    // This ensures WYSIWYG - if it overflows here, it overflows in export.
+    lines.push(activeSubtitle.text);
 
     // Calculate the offset for vertical positioning based on position
     let verticalOffset = 0;

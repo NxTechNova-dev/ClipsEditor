@@ -25,10 +25,10 @@ const mimeTypes: Record<string, string> = {
 
 export async function GET(
     request: NextRequest,
-    { params }: { params: { path: string[] } }
+    { params }: { params: Promise<{ path: string[] }> }
 ) {
     try {
-        const pathSegments = params.path;
+        const { path: pathSegments } = await params;
         if (!pathSegments || pathSegments.length === 0) {
             return NextResponse.json({ error: 'No path specified' }, { status: 400 });
         }

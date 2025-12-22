@@ -205,6 +205,31 @@ function escapeFFmpegPath(filePath: string): string {
   return escaped;
 }
 
+
+async function getVideoMetadata(filePath: string, ffmpegPath: string): Promise<{ width: number; height: number }> {
+  try {
+    // Attempt to use ffprobe from same location or path
+    let ffprobePath = 'ffprobe';
+    if (ffmpegPath.includes('/')) {
+      ffprobePath = ffmpegPath.replace('ffmpeg', 'ffprobe');
+    }
+
+    const cmd = `${ffprobePath} -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "${filePath}"`;
+    const { stdout } = await execPromise(cmd);
+    const [width, height] = stdout.trim().split('x').map(Number);
+
+    if (isNaN(width) || isNaN(height)) {
+      throw new Error('Invalid dimensions parsed');
+    }
+
+    return { width, height };
+  } catch (e) {
+    console.warn(`⚠️ Failed to get metadata via ffprobe, assuming 1080x1920 (Vertical): ${e}`);
+    // Check if we can determine from resolution param
+    return { width: 1080, height: 1920 };
+  }
+}
+
 export async function POST(req: NextRequest) {
   const timestamp = Date.now();
   const inputPath = path.join(tempDir, `input-${timestamp}.mp4`);
@@ -246,9 +271,19 @@ export async function POST(req: NextRequest) {
     fs.writeFileSync(inputPath, Buffer.from(videoBuffer));
     console.log(`✅ Video saved: ${fs.statSync(inputPath).size} bytes`);
 
-    // Generate ASS subtitle file
+    // Find FFmpeg (Moved up so we can use it for metadata)
+    const ffmpegInfo = await findFFmpeg();
+    console.log(`🎬 Using FFmpeg: ${ffmpegInfo.path}`);
+    console.log(`   Version: ${ffmpegInfo.version}`);
+    console.log(`   libass: ${ffmpegInfo.hasLibass ? '✅' : '❌'}`);
+
+    // Get Video Metadata
+    const meta = await getVideoMetadata(inputPath, ffmpegInfo.path);
+    console.log(`📏 Video Dimensions: ${meta.width}x${meta.height}`);
+
+    // Generate ASS subtitle file with correct resolution
     console.log(`📝 Generating subtitles...`);
-    const assContent = generateASS(wordTimestamps, preset);
+    const assContent = generateASS(wordTimestamps, preset, meta.width, meta.height);
     fs.writeFileSync(assPath, assContent);
     console.log(`✅ Subtitles saved: ${fs.statSync(assPath).size} bytes`);
 
@@ -258,12 +293,6 @@ export async function POST(req: NextRequest) {
       throw new Error(`Invalid ASS file: ${assValidation.error}`);
     }
     console.log(`📋 ASS file validated: ${assValidation.dialogueCount} dialogue lines`);
-
-    // Find FFmpeg with libass support
-    const ffmpegInfo = await findFFmpeg();
-    console.log(`🎬 Using FFmpeg: ${ffmpegInfo.path}`);
-    console.log(`   Version: ${ffmpegInfo.version}`);
-    console.log(`   libass: ${ffmpegInfo.hasLibass ? '✅' : '❌'}`);
 
     // Prepare file paths for FFmpeg
     // For the subtitles filter, we need proper path escaping

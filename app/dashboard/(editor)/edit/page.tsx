@@ -597,7 +597,7 @@ function VideoEditorContent() {
         </div>
 
         {/* RIGHT: Dynamic Properties Panel */}
-        <div className="w-0 md:w-96 bg-[#130720] border-l border-white/10 shadow-sm flex-shrink-0 z-20 hidden md:block">
+        <div className="w-0 md:w-[420px] bg-[#130720] border-l border-white/10 shadow-sm flex-shrink-0 z-20 hidden md:block">
           <RightPanel
             selectedType={selectedTool === 'caption' ? 'caption' : 'video'}
             onPresetChange={handlePresetChange}

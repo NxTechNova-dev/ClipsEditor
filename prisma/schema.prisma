@@ -225,7 +225,7 @@ model Clip {
   wordTimestampUrl    String?
   templateId          String?
   clipId              String?
-  fileSize            Int?
+  fileSize            String?
   previewText         String?
   processingId        String?
   creditsDeducted     Int       @default(0)
