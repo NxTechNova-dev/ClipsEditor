@@ -8,10 +8,6 @@ import Timeline from "@/components/edit/Timeline";
 import VideoControls from "@/components/edit/VideoControls";
 import VideoPreview from "@/components/edit/VideoPreview";
 import RightPanel from "@/components/edit/RightPanel";
-import LeftPanel from "@/components/edit/LeftPanel";
-import TrimSplitPanel from "@/components/edit/panels/TrimSplitPanel";
-import AdjustPanel from "@/components/edit/panels/AdjustPanel";
-import TextOverlayPanel from "@/components/edit/panels/TextOverlayPanel";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, RefObject, Suspense } from "react";
 import AudioSection from "@/components/edit/AudioSection";
@@ -66,7 +62,6 @@ function VideoEditorContent() {
   const [videoSrc, setVideoSrc] = useState<string>("");
   const [isYoutube, setIsYoutube] = useState(false);
   const [selectedTool, setSelectedTool] = useState("timeline"); // Default to timeline
-  const [leftPanelTool, setLeftPanelTool] = useState("trim"); // Left panel tool selection
 
   // Audio State
   const [videoVolume, setVideoVolume] = useState(1.0);
@@ -534,16 +529,10 @@ function VideoEditorContent() {
       {/* Main Workspace (Middle Section) */}
       <div className="flex flex-1 overflow-hidden relative">
 
-        {/* LEFT: Navigation Panel */}
-        <LeftPanel
-          selectedTool={leftPanelTool}
-          onToolSelect={setLeftPanelTool}
-        />
-
         {/* LEFT: Tool Content Panel */}
         <div className="w-80 bg-[#130720] border-r border-white/10 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto">
-            {/* Conditional rendering based on selected top nav tool and left panel tool */}
+            {/* Conditional rendering based on selected top nav tool */}
             {selectedTool === "crop" && <CropSection />}
             {selectedTool === "library" && (
               <LibrarySection
@@ -577,16 +566,6 @@ function VideoEditorContent() {
                 videoDuration={60}
               />
             )}
-
-            {/* New Left Panel Tools */}
-            {leftPanelTool === "trim" && (
-              <TrimSplitPanel
-                videoDuration={0}
-              />
-            )}
-            {leftPanelTool === "adjust" && <AdjustPanel />}
-            {leftPanelTool === "text" && <TextOverlayPanel />}
-            {/* Add more tool panels as we build them */}
           </div>
         </div>
 
