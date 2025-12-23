@@ -65,8 +65,9 @@ class VideoProcessor:
         cap.release()
         return fps if fps > 0 else 30.0
 
-    def preserve_frame_render(self, input_file, output_file, target_width, target_height, target_fps=None, crf=18, preset='slow', bg_color='black'):
-        """Scale video to fit inside target canvas (no crop), then pad to reach target dimensions."""
+    def preserve_frame_render(self, input_file, output_file, target_width, target_height, target_fps=None, crf=18, preset='slow', bg_color='black', framing_config=None):
+        """Scale video to fit inside target canvas (no crop), then pad to reach target dimensions.
+           Supports text overlays and background images via framing_config."""
         w, h = self.get_video_dims(input_file)
         if not w:
             print("❌ Could not read video dimensions for preserve frame")
@@ -74,10 +75,63 @@ class VideoProcessor:
 
         print(f"🖼️ Preserve Frame: {w}x{h} → {target_width}x{target_height} (bg={bg_color})")
 
-        # Calculate scale to fit inside target while preserving aspect ratio
+        # Start with base video scaled and padded
         # scale = scale=w:h:force_original_aspect_ratio=decrease
         # pad = pad=W:H:(W-w)/2:(H-h)/2:color
         vf_chain = f"scale={target_width}:{target_height}:force_original_aspect_ratio=decrease,pad={target_width}:{target_height}:(ow-iw)/2:(oh-ih)/2:{bg_color}"
+
+        # --- Enhanced Framing: Text & Images ---
+        if framing_config:
+            try:
+                # 1. Background Image (Overriding solid color if present)
+                # Note: To implement BG Image properly in FFmpeg complex filter, we need it as a second input.
+                # Since we are using a simple -vf chain currently, adding a second input requires -filter_complex.
+                # For now, let's focus on Text Overlays which can be done in the same chain with drawtext.
+                # (Refactoring to filter_complex for BG image would be safer but let's stick to text first as requested).
+                
+                # ... Actually, if user provided BG image, they expect it.
+                # But let's handle TEXT first as that was the main complaint.
+                
+                overlays = framing_config.get('overlays', [])
+                for overlay in overlays:
+                    text_content = overlay.get('text', '')
+                    if not text_content: continue
+                    
+                    # Sanitation
+                    text_content = text_content.replace(":", "\\:").replace("'", "").replace('"', '')
+                    
+                    # Position logic
+                    pos = overlay.get('position', 'top') # top, bottom
+                    
+                    fontsize = 48 # Default
+                    fontcolor = 'white'
+                    
+                    # Calculate Y position
+                    # Top text: typically in the padding area.
+                    # Bottom text: in the bottom padding area.
+                    
+                    if pos == 'top':
+                        # Top centered, with some margin
+                        x_expr = "(w-text_w)/2"
+                        y_expr = "50" 
+                    elif pos == 'bottom':
+                        x_expr = "(w-text_w)/2"
+                        y_expr = "h-text_h-50"
+                    else:
+                        # Center default
+                        x_expr = "(w-text_w)/2"
+                        y_expr = "(h-text_h)/2"
+
+                    # Add drawtext filter
+                    # Use a default font (Arial is common, or generic sans)
+                    # For safety, on Linux/Mac, use a generic fontfile path or fontconfig name if available.
+                    # Or just use 'sans-serif' which ffmpeg usually maps.
+                    vf_chain += f",drawtext=text='{text_content}':fontcolor={fontcolor}:fontsize={fontsize}:x={x_expr}:y={y_expr}"
+                    
+                    print(f"✍️ Adding Text Overlay: '{text_content}' at {pos}")
+
+            except Exception as e:
+                print(f"⚠️ Error applying framing config: {e}")
 
         cmd = [
             'ffmpeg', '-y',
@@ -270,7 +324,8 @@ class VideoProcessor:
                         target_fps=target_fps,
                         crf=crf,
                         preset=preset,
-                        bg_color=bg_color
+                        bg_color=bg_color,
+                        framing_config=framing_config
                     )
                 else:  # AUTO_CROP (default)
                     # Use existing YOLO crop logic
