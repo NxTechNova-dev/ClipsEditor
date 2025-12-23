@@ -509,6 +509,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                                 // Copy caption data from parent video
                                 wordTimestampUrl: video.wordTimestampUrl,
                                 hasWordTimestamps: video.hasWordTimestamps || false,
+                                withCaptions: true, // Auto-generated clips have captions if parent has them
                                 subtitleUrl: video.subtitleUrl || video.wordTimestampUrl // Fallback to wordTimestamps
                             }
                         });

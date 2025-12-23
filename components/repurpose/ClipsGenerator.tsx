@@ -40,7 +40,7 @@ export default function ClipsGenerator() {
   const [qualityPreset, setQualityPreset] = useState("quality");
   const [targetFps, setTargetFps] = useState("original");
   const [targetRes, setTargetRes] = useState("original");
-  const [autoCaption, setAutoCaption] = useState(false);
+  const [autoCaption, setAutoCaption] = useState(true); // Always true
 
   const [templateId, setTemplateId] = useState("hormozi");
   const [renderQuality, setRenderQuality] = useState("STANDARD"); // STANDARD | HIGH
@@ -432,7 +432,7 @@ export default function ClipsGenerator() {
               </div>
             </div>
 
-            {/* Auto Captioning */}
+            {/* Auto Captioning (Always Enable) 
             <div className="space-y-4 pt-4 border-t border-white/10">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
@@ -454,6 +454,18 @@ export default function ClipsGenerator() {
                   />
                 </div>
               )}
+            </div>
+            */}
+            {/* Always show template list since autoCaption is forced */}
+            <div className="space-y-4 pt-4 border-t border-white/10">
+              <div className="space-y-0.5 mb-3">
+                <Label className="text-base text-gray-200">Caption Style</Label>
+                <div className="text-sm text-gray-400">Select a template for your captions</div>
+              </div>
+              <TemplatesList
+                selectedId={templateId}
+                onSelect={setTemplateId}
+              />
             </div>
 
             {/* Advanced Options Toggle */}
