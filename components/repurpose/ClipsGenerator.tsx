@@ -61,8 +61,10 @@ export default function ClipsGenerator() {
   // Framing Settings (Advanced)
   const [framingMode, setFramingMode] = useState<'AUTO_CROP' | 'PRESERVE_FRAME' | 'SMART_FRAMING'>('AUTO_CROP');
   const [smartFps, setSmartFps] = useState("1.0"); // Analysis FPS for Smart mode
-  const [framingBgColor, setFramingBgColor] = useState("#000000"); // Top Padding
-  const [bottomPaddingColor, setBottomPaddingColor] = useState("#000000"); // Bottom Padding
+  const [framingBgColor, setFramingBgColor] = useState("#000000"); // Top Padding Color
+  const [bottomPaddingColor, setBottomPaddingColor] = useState("#000000"); // Bottom Padding Color
+  const [topPaddingText, setTopPaddingText] = useState(""); // Top Padding Text Overlay
+  const [bottomPaddingText, setBottomPaddingText] = useState(""); // Bottom Padding Text Overlay
 
   // State for upload
   const [isFileUploading, setIsFileUploading] = useState(false);
@@ -204,9 +206,21 @@ export default function ClipsGenerator() {
     // Framing options (Advanced)
     formData.append("framing_mode", framingMode);
     formData.append("smart_fps", smartFps);
-    if (framingMode === 'PRESERVE_FRAME' && framingBgColor) {
+    if (framingMode === 'PRESERVE_FRAME') {
+      // Build complete framing config with top/bottom colors and text overlays
+      const overlays: any[] = [];
+      if (topPaddingText.trim()) {
+        overlays.push({ text: topPaddingText.trim(), position: 'top' });
+      }
+      if (bottomPaddingText.trim()) {
+        overlays.push({ text: bottomPaddingText.trim(), position: 'bottom' });
+      }
+
       formData.append("framing_config", JSON.stringify({
-        background: { type: 'color', value: framingBgColor }
+        background: { type: 'color', value: framingBgColor },
+        topColor: framingBgColor,
+        bottomColor: bottomPaddingColor,
+        overlays: overlays
       }));
     }
 
@@ -770,6 +784,8 @@ export default function ClipsGenerator() {
                             placeholder="e.g., Artificial Intelligence"
                             className="w-full px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-white placeholder:text-gray-600"
                             disabled={isFileUploading}
+                            value={topPaddingText}
+                            onChange={(e) => setTopPaddingText(e.target.value)}
                           />
                           <p className="text-xs text-gray-500">Add title or branding text to top area</p>
                         </div>
@@ -826,6 +842,8 @@ export default function ClipsGenerator() {
                             placeholder="e.g., A Major threat to human?"
                             className="w-full px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-white placeholder:text-gray-600"
                             disabled={isFileUploading}
+                            value={bottomPaddingText}
+                            onChange={(e) => setBottomPaddingText(e.target.value)}
                           />
                           <p className="text-xs text-gray-500">Add subtitle or description to bottom area</p>
                         </div>

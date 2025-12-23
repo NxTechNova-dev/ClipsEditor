@@ -67,72 +67,111 @@ class VideoProcessor:
 
     def preserve_frame_render(self, input_file, output_file, target_width, target_height, target_fps=None, crf=18, preset='slow', bg_color='black', framing_config=None):
         """Scale video to fit inside target canvas (no crop), then pad to reach target dimensions.
-           Supports text overlays and background images via framing_config."""
+           Supports split top/bottom colors and text overlays via framing_config."""
         w, h = self.get_video_dims(input_file)
         if not w:
             print("❌ Could not read video dimensions for preserve frame")
             return False
 
-        print(f"🖼️ Preserve Frame: {w}x{h} → {target_width}x{target_height} (bg={bg_color})")
-
-        # Start with base video scaled and padded
-        # scale = scale=w:h:force_original_aspect_ratio=decrease
-        # pad = pad=W:H:(W-w)/2:(H-h)/2:color
-        vf_chain = f"scale={target_width}:{target_height}:force_original_aspect_ratio=decrease,pad={target_width}:{target_height}:(ow-iw)/2:(oh-ih)/2:{bg_color}"
-
-        # --- Enhanced Framing: Text & Images ---
+        # Calculate scaled dimensions (fit inside target while preserving aspect)
+        src_aspect = w / h
+        target_aspect = target_width / target_height
+        
+        if src_aspect > target_aspect:
+            # Video is wider - fit by width, pad top/bottom
+            scaled_w = target_width
+            scaled_h = int(target_width / src_aspect)
+        else:
+            # Video is taller - fit by height, pad left/right
+            scaled_w = int(target_height * src_aspect)
+            scaled_h = target_height
+        
+        # Make even
+        scaled_w = scaled_w - (scaled_w % 2)
+        scaled_h = scaled_h - (scaled_h % 2)
+        
+        # Calculate padding amounts
+        pad_x = (target_width - scaled_w) // 2
+        pad_y = (target_height - scaled_h) // 2
+        
+        print(f"🖼️ Preserve Frame: {w}x{h} → scale to {scaled_w}x{scaled_h} → pad to {target_width}x{target_height}")
+        
+        # Parse framing config
+        top_color = bg_color
+        bottom_color = bg_color
+        overlays = []
+        
         if framing_config:
             try:
-                # 1. Background Image (Overriding solid color if present)
-                # Note: To implement BG Image properly in FFmpeg complex filter, we need it as a second input.
-                # Since we are using a simple -vf chain currently, adding a second input requires -filter_complex.
-                # For now, let's focus on Text Overlays which can be done in the same chain with drawtext.
-                # (Refactoring to filter_complex for BG image would be safer but let's stick to text first as requested).
-                
-                # ... Actually, if user provided BG image, they expect it.
-                # But let's handle TEXT first as that was the main complaint.
-                
-                overlays = framing_config.get('overlays', [])
-                for overlay in overlays:
-                    text_content = overlay.get('text', '')
-                    if not text_content: continue
-                    
-                    # Sanitation
-                    text_content = text_content.replace(":", "\\:").replace("'", "").replace('"', '')
-                    
-                    # Position logic
-                    pos = overlay.get('position', 'top') # top, bottom
-                    
-                    fontsize = 48 # Default
-                    fontcolor = 'white'
-                    
-                    # Calculate Y position
-                    # Top text: typically in the padding area.
-                    # Bottom text: in the bottom padding area.
-                    
-                    if pos == 'top':
-                        # Top centered, with some margin
-                        x_expr = "(w-text_w)/2"
-                        y_expr = "50" 
-                    elif pos == 'bottom':
-                        x_expr = "(w-text_w)/2"
-                        y_expr = "h-text_h-50"
-                    else:
-                        # Center default
-                        x_expr = "(w-text_w)/2"
-                        y_expr = "(h-text_h)/2"
-
-                    # Add drawtext filter
-                    # Use a default font (Arial is common, or generic sans)
-                    # For safety, on Linux/Mac, use a generic fontfile path or fontconfig name if available.
-                    # Or just use 'sans-serif' which ffmpeg usually maps.
-                    vf_chain += f",drawtext=text='{text_content}':fontcolor={fontcolor}:fontsize={fontsize}:x={x_expr}:y={y_expr}"
-                    
-                    print(f"✍️ Adding Text Overlay: '{text_content}' at {pos}")
-
+                config = framing_config if isinstance(framing_config, dict) else json.loads(framing_config)
+                top_color = config.get('topColor', config.get('background', {}).get('value', 'black'))
+                bottom_color = config.get('bottomColor', top_color)
+                overlays = config.get('overlays', [])
+                print(f"🎨 Colors: top={top_color}, bottom={bottom_color}, overlays={len(overlays)}")
             except Exception as e:
-                print(f"⚠️ Error applying framing config: {e}")
-
+                print(f"⚠️ Error parsing framing config: {e}")
+        
+        # If top and bottom colors are the same, use simple pad filter
+        if top_color == bottom_color:
+            vf_chain = f"scale={scaled_w}:{scaled_h},pad={target_width}:{target_height}:{pad_x}:{pad_y}:{top_color}"
+        else:
+            # Split colors: Use drawbox to draw top and bottom regions separately
+            # 1. Scale video
+            # 2. Pad with black (placeholder)
+            # 3. Draw top colored box
+            # 4. Draw bottom colored box 
+            # Note: The video is in the center, so top padding is from 0 to pad_y
+            # and bottom padding is from (pad_y + scaled_h) to target_height
+            
+            vf_chain = f"scale={scaled_w}:{scaled_h}"
+            vf_chain += f",pad={target_width}:{target_height}:{pad_x}:{pad_y}:black"
+            
+            # Draw top region (full width, height = pad_y)
+            if pad_y > 0:
+                vf_chain += f",drawbox=x=0:y=0:w={target_width}:h={pad_y}:color={top_color}:t=fill"
+                # Draw bottom region
+                bottom_start_y = pad_y + scaled_h
+                bottom_height = target_height - bottom_start_y
+                if bottom_height > 0:
+                    vf_chain += f",drawbox=x=0:y={bottom_start_y}:w={target_width}:h={bottom_height}:color={bottom_color}:t=fill"
+            
+            # Handle horizontal padding (if video is taller than wide)
+            if pad_x > 0:
+                # Left side
+                vf_chain += f",drawbox=x=0:y={pad_y}:w={pad_x}:h={scaled_h}:color={top_color}:t=fill"
+                # Right side
+                right_start_x = pad_x + scaled_w
+                vf_chain += f",drawbox=x={right_start_x}:y={pad_y}:w={pad_x}:h={scaled_h}:color={bottom_color}:t=fill"
+        
+        # Add text overlays
+        for overlay in overlays:
+            text_content = overlay.get('text', '')
+            if not text_content:
+                continue
+            
+            # Sanitize text for FFmpeg
+            text_content = text_content.replace(":", "\\:").replace("'", "").replace('"', '').replace('%', '')
+            
+            pos = overlay.get('position', 'top')
+            fontsize = 48
+            fontcolor = 'white'
+            
+            if pos == 'top':
+                # Center in top padding area
+                x_expr = "(w-text_w)/2"
+                y_expr = str(max(10, pad_y // 2 - 24))  # Roughly center in top pad
+            elif pos == 'bottom':
+                # Center in bottom padding area
+                x_expr = "(w-text_w)/2"
+                bottom_pad_center = pad_y + scaled_h + (target_height - pad_y - scaled_h) // 2
+                y_expr = str(bottom_pad_center - 24)
+            else:
+                x_expr = "(w-text_w)/2"
+                y_expr = "(h-text_h)/2"
+            
+            vf_chain += f",drawtext=text='{text_content}':fontcolor={fontcolor}:fontsize={fontsize}:x={x_expr}:y={y_expr}"
+            print(f"✍️ Adding Text: '{text_content}' at {pos}")
+        
         cmd = [
             'ffmpeg', '-y',
             '-i', input_file,
@@ -149,10 +188,13 @@ class VideoProcessor:
         cmd.append(output_file)
 
         try:
-            subprocess.run(cmd, check=True, capture_output=True)
+            result = subprocess.run(cmd, check=True, capture_output=True)
             return True
+        except subprocess.CalledProcessError as e:
+            print(f"❌ Preserve frame render failed: {e.stderr.decode() if e.stderr else str(e)}")
+            return False
         except Exception as e:
-            print(f"❌ Preserve frame render failed: {e}")
+            print(f"❌ Preserve frame render error: {e}")
             return False
 
     def smart_detection(self, input_file, smart_fps=1.0):

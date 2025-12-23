@@ -187,7 +187,7 @@ export async function checkVideoStatus(videoId: string): Promise<PipelineStatusR
 
 export async function advancePipeline(videoId: string, transcriptData: any) {
     try {
-        const video = await prisma.video.findUnique({ where: { id: videoId } });
+        let video = await prisma.video.findUnique({ where: { id: videoId } });
         if (!video) return;
 
         console.log(`[Orchestrator] Advancing pipeline for ${videoId}...`);
@@ -241,6 +241,16 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 subtitleUrl: jsonUrl // Start with JSON, vtt can be generated/referenced if needed
             }
         });
+
+        // IMPORTANT: Re-fetch video to get the updated wordTimestampUrl for clip creation
+        const updatedVideo = await prisma.video.findUnique({ where: { id: videoId } });
+        if (!updatedVideo) {
+            console.error(`[Orchestrator] Video ${videoId} not found after transcript update!`);
+            return;
+        }
+        // Reassign the video reference with the updated one for the rest of the function
+        video = updatedVideo;
+        console.log(`[Orchestrator] Video refreshed. wordTimestampUrl: ${video.wordTimestampUrl}`);
 
         // 3. Intelligence (LLM) - Get Viral Segments
         console.log(`[Orchestrator] Running LLM Analysis...`);
