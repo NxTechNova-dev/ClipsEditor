@@ -456,7 +456,7 @@ export default function ClipsGenerator() {
               )}
             </div>
             */}
-            {/* Always show template list since autoCaption is forced */}
+            {/* Caption Style (Hidden - default selected in background)
             <div className="space-y-4 pt-4 border-t border-white/10">
               <div className="space-y-0.5 mb-3">
                 <Label className="text-base text-gray-200">Caption Style</Label>
@@ -467,6 +467,7 @@ export default function ClipsGenerator() {
                 onSelect={setTemplateId}
               />
             </div>
+            */}
 
             {/* Advanced Options Toggle */}
             <div className="pt-2">
