@@ -51,6 +51,11 @@ export function ClipsList() {
                 throw new Error("Failed to fetch clips");
             }
             const data = await response.json();
+            console.log("[ClipsList] Fetched clips:", data.clips?.length || 0);
+            // Debug: Log caption URLs for each clip
+            data.clips?.forEach((clip: any, i: number) => {
+                console.log(`[ClipsList] Clip ${i}: ${clip.title?.slice(0, 30)}... | wordTimestampUrl: ${clip.wordTimestampUrl || 'NULL'} | subtitleUrl: ${clip.subtitleUrl || 'NULL'}`);
+            });
             setClips(data.clips || []);
         } catch (err) {
             console.error("Error fetching clips:", err);

@@ -41,6 +41,11 @@ export async function GET(
         const basePath = getStorageBasePath();
         const filePath = path.join(basePath, sanitizedPath);
 
+        console.log('[Storage API] Request for:', sanitizedPath);
+        console.log('[Storage API] Base path:', basePath);
+        console.log('[Storage API] Full file path:', filePath);
+        console.log('[Storage API] NODE_ENV:', process.env.NODE_ENV);
+
         // Verify the file is within the storage directory
         const resolvedPath = path.resolve(filePath);
         const resolvedBase = path.resolve(basePath);
@@ -51,8 +56,22 @@ export async function GET(
 
         // Check if file exists
         if (!fs.existsSync(filePath)) {
-            console.log(`[Storage API] File not found: ${filePath}`);
-            return NextResponse.json({ error: 'File not found', path: sanitizedPath }, { status: 404 });
+            console.error(`[Storage API] FILE NOT FOUND: ${filePath}`);
+            console.error(`[Storage API] Directory exists: ${fs.existsSync(path.dirname(filePath))}`);
+
+            // List files in directory if it exists
+            const dir = path.dirname(filePath);
+            if (fs.existsSync(dir)) {
+                const files = fs.readdirSync(dir).slice(0, 5);
+                console.error(`[Storage API] Files in directory: ${files.join(', ')}`);
+            }
+
+            return NextResponse.json({
+                error: 'File not found',
+                path: sanitizedPath,
+                lookedIn: filePath,
+                hint: 'Transcript file may not have been saved to disk. Check if orchestrator is running locally or on production.'
+            }, { status: 404 });
         }
 
         // Get file stats

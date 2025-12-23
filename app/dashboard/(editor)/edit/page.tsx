@@ -252,22 +252,36 @@ function VideoEditorContent() {
   const loadWordTimestamps = async () => {
     setCaptionsError(null);
 
+    console.log("[Captions Debug] loadWordTimestamps called");
+    console.log("[Captions Debug] wordTimestampsUrl from URL param:", wordTimestampsUrl);
+    console.log("[Captions Debug] fetchedWordTimestampsUrl from API:", fetchedWordTimestampsUrl);
+    console.log("[Captions Debug] activeTimestampsUrl (combined):", activeTimestampsUrl);
+    console.log("[Captions Debug] videoId:", videoId);
+    console.log("[Captions Debug] isLoading:", isLoading);
+
     // If we have data but logic/preset changed, just re-parse
     if (wordTimestampsData && activeTimestampsUrl) {
-      console.log("Re-parsing existing timestamp data with preset:", selectedPreset?.id);
+      console.log("[Captions Debug] Re-parsing existing timestamp data with preset:", selectedPreset?.id);
       const parsedSubtitles = parseWordTimestamps(wordTimestampsData, selectedPreset);
       setSubtitles(parsedSubtitles);
       return;
     }
 
     if (!activeTimestampsUrl) {
+      console.log("[Captions Debug] No activeTimestampsUrl available");
       // If we're on the edit page and expected captions but don't have URL, maybe it's still processing?
-      // We can't do much without a URL from the DB.
-      // However, we shouldn't leave it loading if we know it's missing.
-      // But 'activeTimestampsUrl' depends on 'fetchedWordTimestampsUrl' which is set in 'loadVideoById'.
-      // If 'isLoading' is false (video loaded) and 'fetchedWordTimestampsUrl' is null, then no captions exist.
       if (!isLoading && videoId && !fetchedWordTimestampsUrl) {
-        setCaptionsError("No captions generated for this video.");
+        const errorMsg = "No captions URL found. The video may not have been transcribed yet.";
+        console.error("[Captions Debug]", errorMsg);
+        setCaptionsError(errorMsg);
+        toast({
+          variant: "destructive",
+          title: "No Captions Available",
+          description: "This clip doesn't have caption data. Try regenerating with auto-captions enabled."
+        });
+      } else if (!isLoading && !videoId && !wordTimestampsUrl) {
+        console.log("[Captions Debug] No videoId and no wordTimestampsUrl in URL params - cannot load captions");
+        setCaptionsError("No caption source available.");
       }
       return;
     }
@@ -275,25 +289,53 @@ function VideoEditorContent() {
     try {
       setIsCaptionsLoading(true);
       const decodedUrl = decodeURIComponent(activeTimestampsUrl);
-      console.log("Attempting to fetch word timestamps from:", decodedUrl);
+      console.log("[Captions Debug] Fetching captions from:", decodedUrl);
 
       const response = await fetch(decodedUrl);
-      if (!response.ok) throw new Error(`Status ${response.status}`);
+      console.log("[Captions Debug] Fetch response status:", response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => 'Unknown error');
+        console.error("[Captions Debug] Fetch failed:", response.status, errorText);
+        throw new Error(`Failed to load captions: HTTP ${response.status}`);
+      }
 
       const jsonData = await response.json();
-      console.log("Received word timestamps data segments:", jsonData.segments?.length);
+      console.log("[Captions Debug] Received JSON data");
+      console.log("[Captions Debug] Has segments:", !!jsonData.segments);
+      console.log("[Captions Debug] Segment count:", jsonData.segments?.length || 0);
+
+      if (!jsonData.segments || jsonData.segments.length === 0) {
+        throw new Error("Caption file is empty or has no segments");
+      }
 
       // Store the original word timestamps data
       setWordTimestampsData(jsonData);
 
       // Parse word timestamps to the subtitle format using the selected preset
       const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
+      console.log("[Captions Debug] Parsed subtitles count:", parsedSubtitles.length);
       setSubtitles(parsedSubtitles);
       setIsCaptionsLoading(false);
+
+      // Success toast
+      toast({
+        title: "Captions Loaded",
+        description: `Loaded ${parsedSubtitles.length} caption segments.`
+      });
+
     } catch (error: any) {
-      console.error("Error loading word timestamps:", error);
-      setCaptionsError(error.message || "Failed to load captions");
+      console.error("[Captions Debug] Error loading word timestamps:", error);
+      const errorMsg = error.message || "Failed to load captions";
+      setCaptionsError(errorMsg);
       setIsCaptionsLoading(false);
+
+      // Show error toast
+      toast({
+        variant: "destructive",
+        title: "Caption Loading Failed",
+        description: errorMsg
+      });
     }
   };
 
