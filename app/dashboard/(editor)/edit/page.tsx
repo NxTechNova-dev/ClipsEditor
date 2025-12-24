@@ -662,6 +662,11 @@ function VideoEditorContent() {
         selectedPreset={selectedPreset}
         wordTimestampsData={wordTimestampsData}
         clipStartTime={clipStartTime}
+        videoVolume={videoVolume}
+        musicTrack={musicTrack}
+        musicVolume={musicVolume}
+        musicTrim={musicTrim}
+        musicOffset={musicOffset}
       />
 
       {/* Main Workspace (Middle Section) */}

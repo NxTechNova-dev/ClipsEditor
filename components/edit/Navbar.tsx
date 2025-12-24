@@ -27,7 +27,13 @@ interface NavbarProps {
   wordTimestampsUrl?: string;
   wordTimestampsData?: any;
   selectedPreset?: CaptionPreset | null;
-  clipStartTime?: number; // NEW: Offset for clip timing
+  clipStartTime?: number;
+  // Audio settings for export
+  videoVolume?: number;
+  musicTrack?: { url: string; title: string } | null;
+  musicVolume?: number;
+  musicTrim?: [number, number];
+  musicOffset?: number;
 }
 
 export default function Navbar({
@@ -38,7 +44,12 @@ export default function Navbar({
   wordTimestampsUrl,
   wordTimestampsData,
   selectedPreset,
-  clipStartTime = 0 // Default to 0 if not provided
+  clipStartTime = 0,
+  videoVolume = 1,
+  musicTrack = null,
+  musicVolume = 0.5,
+  musicTrim = [0, 100],
+  musicOffset = 0
 }: NavbarProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isDownloadingSubtitles, setIsDownloadingSubtitles] = useState(false);
@@ -153,7 +164,15 @@ export default function Navbar({
           wordTimestamps: captionsData,
           preset: selectedPreset,
           resolution: selectedResolution,
-          clipStartTime: clipStartTime || 0, // Pass clip offset for timestamp adjustment
+          clipStartTime: clipStartTime || 0,
+          // Audio settings
+          audioSettings: {
+            videoVolume: videoVolume,
+            musicTrack: musicTrack,
+            musicVolume: musicVolume,
+            musicTrim: musicTrim,
+            musicOffset: musicOffset
+          }
         }),
       });
 

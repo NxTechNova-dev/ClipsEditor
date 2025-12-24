@@ -244,8 +244,9 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await req.json();
-    const { videoUrl, wordTimestamps, preset, resolution, clipStartTime } = data;
+    const { videoUrl, wordTimestamps, preset, resolution, clipStartTime, audioSettings } = data;
     console.log(`📥 Processing video: ${videoUrl}, Resolution: ${resolution || 'original'}, ClipStartTime: ${clipStartTime || 0}`);
+    console.log(`🔊 Audio settings: videoVol=${audioSettings?.videoVolume || 1}, musicTrack=${audioSettings?.musicTrack?.url ? 'yes' : 'no'}`);
 
     // Handle video URL conversion
     let fetchUrl = videoUrl;
@@ -321,6 +322,18 @@ export async function POST(req: NextRequest) {
       console.log(`⚠️ libass not confirmed - will try subtitles filter anyway`);
     }
 
+    // Build audio filter based on settings
+    const videoVol = audioSettings?.videoVolume ?? 1;
+    let audioFilter = '';
+    let audioCodec = '-c:a aac'; // Re-encode audio when applying filters
+
+    if (videoVol !== 1) {
+      audioFilter = `-af "volume=${videoVol}"`;
+      console.log(`🔊 Applying volume filter: ${videoVol}`);
+    } else {
+      audioCodec = '-c:a copy'; // Copy audio when no changes
+    }
+
     cmd = [
       ffmpegInfo.path,
       '-nostdin',           // Prevent waiting for stdin (critical for Railway)
@@ -330,10 +343,11 @@ export async function POST(req: NextRequest) {
       '-c:v', 'libx264',    // Video codec (re-encode to ensure compatibility)
       '-preset', 'veryfast', // Fast encoding preset
       '-crf', '23',         // Constant rate factor (quality)
-      '-c:a', 'copy',       // Copy audio stream as-is
+      audioFilter,          // Audio filter (volume adjustment)
+      audioCodec,           // Audio codec (aac if filtering, copy otherwise)
       '-movflags', '+faststart', // Optimize for streaming
       `"${outputPath}"`     // Output file
-    ].join(' ');
+    ].filter(Boolean).join(' ');
 
     console.log(`🚀 FFmpeg Command:`);
     console.log(`   ${cmd}`);
