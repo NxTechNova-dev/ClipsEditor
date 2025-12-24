@@ -34,6 +34,15 @@ interface NavbarProps {
   musicVolume?: number;
   musicTrim?: [number, number];
   musicOffset?: number;
+  // Padding and text overlays for export
+  paddingConfig?: {
+    topColor: string;
+    bottomColor: string;
+    topText: { content: string; fontFamily: string; fontSize: number; fontColor: string; bold: boolean; italic: boolean };
+    bottomText: { content: string; fontFamily: string; fontSize: number; fontColor: string; bold: boolean; italic: boolean };
+  };
+  textOverlays?: Array<{ id: string; content: string; x: number; y: number; fontFamily: string; fontSize: number; fontColor: string; bold: boolean; italic: boolean }>;
+  videoMetadata?: { title?: string; hook?: string; highlights?: string };
 }
 
 export default function Navbar({
@@ -49,7 +58,10 @@ export default function Navbar({
   musicTrack = null,
   musicVolume = 0.5,
   musicTrim = [0, 100],
-  musicOffset = 0
+  musicOffset = 0,
+  paddingConfig,
+  textOverlays = [],
+  videoMetadata
 }: NavbarProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isDownloadingSubtitles, setIsDownloadingSubtitles] = useState(false);
@@ -179,7 +191,11 @@ export default function Navbar({
           saveOptions: {
             mode: saveMode,
             newFileName: saveMode === "new" ? (newFileName || `${editableTitle}_edited`) : undefined
-          }
+          },
+          // Padding and text overlays
+          paddingConfig: paddingConfig,
+          textOverlays: textOverlays,
+          videoMetadata: videoMetadata
         }),
       });
 

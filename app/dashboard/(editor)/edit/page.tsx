@@ -698,6 +698,9 @@ function VideoEditorContent() {
         musicVolume={musicVolume}
         musicTrim={musicTrim}
         musicOffset={musicOffset}
+        paddingConfig={paddingConfig}
+        textOverlays={textOverlays}
+        videoMetadata={videoMetadata}
       />
 
       {/* Main Workspace (Middle Section) */}
