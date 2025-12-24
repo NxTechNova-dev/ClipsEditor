@@ -652,6 +652,7 @@ function VideoEditorContent() {
         wordTimestampsUrl={wordTimestampsUrl ? decodeURIComponent(wordTimestampsUrl) : undefined}
         selectedPreset={selectedPreset}
         wordTimestampsData={wordTimestampsData}
+        clipStartTime={clipStartTime}
       />
 
       {/* Main Workspace (Middle Section) */}

@@ -27,6 +27,7 @@ interface NavbarProps {
   wordTimestampsUrl?: string;
   wordTimestampsData?: any;
   selectedPreset?: CaptionPreset | null;
+  clipStartTime?: number; // NEW: Offset for clip timing
 }
 
 export default function Navbar({
@@ -36,7 +37,8 @@ export default function Navbar({
   videoSrc,
   wordTimestampsUrl,
   wordTimestampsData,
-  selectedPreset
+  selectedPreset,
+  clipStartTime = 0 // Default to 0 if not provided
 }: NavbarProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [isDownloadingSubtitles, setIsDownloadingSubtitles] = useState(false);
@@ -151,6 +153,7 @@ export default function Navbar({
           wordTimestamps: captionsData,
           preset: selectedPreset,
           resolution: selectedResolution,
+          clipStartTime: clipStartTime || 0, // Pass clip offset for timestamp adjustment
         }),
       });
 

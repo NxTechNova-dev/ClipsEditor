@@ -82,7 +82,8 @@ export function generateASS(
     preset: CaptionPreset,
     width: number = 1080,
     height: number = 1920,
-    metadata?: ClipMetadata
+    metadata?: ClipMetadata,
+    clipStartTime: number = 0 // Offset to subtract from timestamps for clips
 ): string {
     // Extract font name
     const fontName = preset.fontFamily.split(',')[0].trim();
@@ -200,8 +201,8 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
                 // Actually, existing logic creates a new Dialogue line for EACH word in the chunk, 
                 // showing the whole chunk but highlighting the current word.
 
-                const startTime = formatAssTime(activeWord.start);
-                const endTime = formatAssTime(activeWord.end);
+                const startTime = formatAssTime(Math.max(0, activeWord.start - clipStartTime));
+                const endTime = formatAssTime(Math.max(0, activeWord.end - clipStartTime));
 
                 if (isHighQuality && preset.highlightBgColor && preset.highlightBgColor !== 'transparent') {
                     // --- HIGH QUALITY VECTOR MODE ---

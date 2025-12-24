@@ -244,8 +244,8 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await req.json();
-    const { videoUrl, wordTimestamps, preset, resolution } = data;
-    console.log(`📥 Processing video: ${videoUrl}, Resolution: ${resolution || 'original'}`);
+    const { videoUrl, wordTimestamps, preset, resolution, clipStartTime } = data;
+    console.log(`📥 Processing video: ${videoUrl}, Resolution: ${resolution || 'original'}, ClipStartTime: ${clipStartTime || 0}`);
 
     // Handle video URL conversion
     let fetchUrl = videoUrl;
@@ -283,7 +283,7 @@ export async function POST(req: NextRequest) {
 
     // Generate ASS subtitle file with correct resolution and metadata
     console.log(`📝 Generating subtitles...`);
-    const assContent = generateASS(wordTimestamps, preset, meta.width, meta.height, data.metadata);
+    const assContent = generateASS(wordTimestamps, preset, meta.width, meta.height, data.metadata, clipStartTime || 0);
     fs.writeFileSync(assPath, assContent);
     console.log(`✅ Subtitles saved: ${fs.statSync(assPath).size} bytes`);
 
