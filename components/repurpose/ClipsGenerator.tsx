@@ -147,6 +147,30 @@ export default function ClipsGenerator() {
     }
   }, [searchParams]);
 
+  // Fetch processing videos on mount to restore active queue
+  useEffect(() => {
+    const fetchProcessingJobs = async () => {
+      try {
+        const res = await fetch('/api/videos?status=PROCESSING');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.videos && data.videos.length > 0) {
+            const jobs = data.videos.map((v: any) => ({
+              id: v.id,
+              title: v.title || 'Processing Video'
+            }));
+            setActiveJobs(jobs);
+            console.log('[ClipsGenerator] Restored active jobs:', jobs.length);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch processing jobs:', err);
+      }
+    };
+
+    fetchProcessingJobs();
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file && !selectedMedia) {
