@@ -40,7 +40,13 @@ export async function POST(request: NextRequest) {
         const provider = await storageService.getProvider();
         const uploadResult = await provider.upload(buffer, storagePath, file.type);
 
-        // 4. DB Record
+        // 4. DB Record - Calculate aspect ratio from actual dimensions
+        const calculatedAspectRatio = (width && height)
+            ? (width > height ? '16:9' : (height > width ? '9:16' : '1:1'))
+            : 'Original';
+
+        console.log(`[Upload] Video dimensions: ${width}x${height}, Ratio calculation: width>height=${width > height}, Result: ${calculatedAspectRatio}`);
+
         const video = await prisma.video.create({
             data: {
                 userId,
@@ -51,7 +57,7 @@ export async function POST(request: NextRequest) {
                 duration: Math.round(duration),
                 fileSize: file.size,
                 status: 'UPLOADED',
-                aspectRatio: (width && height) ? (width / height > 1 ? '16:9' : '9:16') : 'Original'
+                aspectRatio: calculatedAspectRatio
             }
         });
 
