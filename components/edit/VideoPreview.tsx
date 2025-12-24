@@ -46,6 +46,13 @@ interface VideoPreviewProps {
     hook?: string;
     highlights?: string;
   };
+  // Padding configuration
+  paddingConfig?: {
+    topColor: string;
+    bottomColor: string;
+    topText: { content: string; fontFamily: string; fontSize: number; fontColor: string; bold: boolean; italic: boolean };
+    bottomText: { content: string; fontFamily: string; fontSize: number; fontColor: string; bold: boolean; italic: boolean };
+  };
 }
 
 const VideoPreview: React.FC<VideoPreviewProps> = ({
@@ -128,12 +135,37 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
       )}
 
       <div className="relative w-full h-full flex justify-center items-center py-6">
-        <div className="relative" style={{ maxWidth: '100%' }}>
+        <div className="relative flex flex-col" style={{ maxWidth: '100%' }}>
+          {/* Top Padding Area */}
+          {props.paddingConfig && (
+            <div
+              className="w-full flex items-center justify-center py-3"
+              style={{ backgroundColor: props.paddingConfig.topColor }}
+            >
+              {props.paddingConfig.topText.content && (
+                <span
+                  style={{
+                    fontFamily: props.paddingConfig.topText.fontFamily,
+                    fontSize: `${props.paddingConfig.topText.fontSize}px`,
+                    color: props.paddingConfig.topText.fontColor,
+                    fontWeight: props.paddingConfig.topText.bold ? 'bold' : 'normal',
+                    fontStyle: props.paddingConfig.topText.italic ? 'italic' : 'normal',
+                  }}
+                >
+                  {props.paddingConfig.topText.content
+                    .replace(/\{\{title\}\}/g, metadata?.title || '')
+                    .replace(/\{\{hook\}\}/g, metadata?.hook || '')
+                    .replace(/\{\{highlights\}\}/g, metadata?.highlights || '')}
+                </span>
+              )}
+            </div>
+          )}
+
           <video
             ref={actualVideoRef}
             src={videoUrl || videoSrc}
-            className="w-full h-auto rounded-lg shadow-2xl ring-1 ring-white/10"
-            style={{ height: '55vh', display: 'block' }}
+            className="w-full h-auto shadow-2xl ring-1 ring-white/10"
+            style={{ height: props.paddingConfig ? '45vh' : '55vh', display: 'block' }}
             preload="auto"
             onPlay={() => {
               if (audioRef.current && props.musicTrack) {
@@ -179,6 +211,31 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
               }
             }}
           />
+
+          {/* Bottom Padding Area */}
+          {props.paddingConfig && (
+            <div
+              className="w-full flex items-center justify-center py-3"
+              style={{ backgroundColor: props.paddingConfig.bottomColor }}
+            >
+              {props.paddingConfig.bottomText.content && (
+                <span
+                  style={{
+                    fontFamily: props.paddingConfig.bottomText.fontFamily,
+                    fontSize: `${props.paddingConfig.bottomText.fontSize}px`,
+                    color: props.paddingConfig.bottomText.fontColor,
+                    fontWeight: props.paddingConfig.bottomText.bold ? 'bold' : 'normal',
+                    fontStyle: props.paddingConfig.bottomText.italic ? 'italic' : 'normal',
+                  }}
+                >
+                  {props.paddingConfig.bottomText.content
+                    .replace(/\{\{title\}\}/g, metadata?.title || '')
+                    .replace(/\{\{hook\}\}/g, metadata?.hook || '')
+                    .replace(/\{\{highlights\}\}/g, metadata?.highlights || '')}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Caption renderer overlay - positioned over the video */}
           {wordTimestamps && selectedPreset && (

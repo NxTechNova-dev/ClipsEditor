@@ -736,6 +736,7 @@ function VideoEditorContent() {
             musicOffset={musicOffset}
             videoVolume={videoVolume}
             metadata={videoMetadata}
+            paddingConfig={paddingConfig}
           />
         </div>
 
