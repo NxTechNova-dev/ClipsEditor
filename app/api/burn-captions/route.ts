@@ -244,9 +244,10 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await req.json();
-    const { videoUrl, wordTimestamps, preset, resolution, clipStartTime, audioSettings } = data;
+    const { videoUrl, wordTimestamps, preset, resolution, clipStartTime, audioSettings, saveOptions } = data;
     console.log(`📥 Processing video: ${videoUrl}, Resolution: ${resolution || 'original'}, ClipStartTime: ${clipStartTime || 0}`);
     console.log(`🔊 Audio settings: videoVol=${audioSettings?.videoVolume || 1}, musicTrack=${audioSettings?.musicTrack?.url ? 'yes' : 'no'}`);
+    console.log(`💾 Save options: mode=${saveOptions?.mode || 'new'}, fileName=${saveOptions?.newFileName || 'default'}`);
 
     // Handle video URL conversion
     let fetchUrl = videoUrl;

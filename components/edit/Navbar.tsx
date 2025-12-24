@@ -64,6 +64,8 @@ export default function Navbar({
   // Export State
   const [showExportOptions, setShowExportOptions] = useState(false);
   const [selectedResolution, setSelectedResolution] = useState("original");
+  const [saveMode, setSaveMode] = useState<"replace" | "new">("new");
+  const [newFileName, setNewFileName] = useState("");
 
   // Add state for editable title
   const [editableTitle, setEditableTitle] = useState(videoTitle);
@@ -172,6 +174,11 @@ export default function Navbar({
             musicVolume: musicVolume,
             musicTrim: musicTrim,
             musicOffset: musicOffset
+          },
+          // Save options
+          saveOptions: {
+            mode: saveMode,
+            newFileName: saveMode === "new" ? (newFileName || `${editableTitle}_edited`) : undefined
           }
         }),
       });
@@ -480,6 +487,51 @@ export default function Navbar({
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
           <div className="bg-[#1a1a1a] border border-white/10 p-6 rounded-lg shadow-xl w-96 text-white space-y-4">
             <h3 className="text-xl font-bold">Export Settings</h3>
+
+            {/* Save Mode Selection */}
+            <div className="space-y-2">
+              <label className="text-sm text-gray-400">Save As</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setSaveMode("new")}
+                  className={`p-3 rounded border text-sm flex flex-col items-center gap-1 ${saveMode === "new"
+                    ? 'bg-purple-600 border-purple-500 text-white'
+                    : 'bg-black/40 border-white/10 text-gray-400 hover:bg-white/5'
+                    }`}
+                >
+                  <span className="text-lg">📄</span>
+                  <span>New File</span>
+                  <span className="text-[10px] opacity-70">Keep original</span>
+                </button>
+                <button
+                  onClick={() => setSaveMode("replace")}
+                  className={`p-3 rounded border text-sm flex flex-col items-center gap-1 ${saveMode === "replace"
+                    ? 'bg-orange-600 border-orange-500 text-white'
+                    : 'bg-black/40 border-white/10 text-gray-400 hover:bg-white/5'
+                    }`}
+                >
+                  <span className="text-lg">🔄</span>
+                  <span>Replace</span>
+                  <span className="text-[10px] opacity-70">Overwrite original</span>
+                </button>
+              </div>
+            </div>
+
+            {/* New File Name (only when saveMode is "new") */}
+            {saveMode === "new" && (
+              <div className="space-y-2">
+                <label className="text-sm text-gray-400">New File Name</label>
+                <input
+                  type="text"
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder={`${editableTitle}_edited`}
+                  className="w-full px-3 py-2 text-sm rounded border border-white/20 bg-black/40 text-white placeholder:text-gray-500"
+                />
+              </div>
+            )}
+
+            {/* Resolution */}
             <div className="space-y-2">
               <label className="text-sm text-gray-400">Resolution</label>
               <div className="grid grid-cols-3 gap-2">
@@ -501,7 +553,7 @@ export default function Navbar({
             <div className="flex gap-2 pt-4 justify-end">
               <Button variant="ghost" onClick={() => setShowExportOptions(false)}>Cancel</Button>
               <Button onClick={startExport} className="bg-purple-600 hover:bg-purple-700">
-                Start Export
+                {saveMode === "new" ? "Export as New" : "Replace & Export"}
               </Button>
             </div>
           </div>
