@@ -55,6 +55,16 @@ function VideoEditorContent() {
   const videoId = searchParams.get("videoId");
   const clipId = searchParams.get("clipId"); // NEW: Clip ID for fetching caption data
 
+  // DEBUG: Log all URL params at startup
+  console.log("[Editor] URL params:", {
+    videoUrl: videoUrl?.slice(0, 50),
+    wordTimestampsUrl: wordTimestampsUrl?.slice(0, 50),
+    videoId,
+    clipId,
+    clipStartTime: searchParams.get("clipStartTime"),
+    clipEndTime: searchParams.get("clipEndTime")
+  });
+
   // Clip timing for caption offset (if editing a clip vs full video)
   const [clipStartTime, setClipStartTime] = useState(parseFloat(searchParams.get("clipStartTime") || "0"));
   const [clipEndTime, setClipEndTime] = useState(parseFloat(searchParams.get("clipEndTime") || "0"));
