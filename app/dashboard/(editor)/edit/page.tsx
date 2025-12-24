@@ -13,6 +13,7 @@ import { useState, useEffect, useRef, RefObject, Suspense } from "react";
 import AudioSection from "@/components/edit/AudioSection";
 import TimelineSection from "@/components/edit/TimelineSection";
 import LibrarySection from "@/components/edit/LibrarySection";
+import PaddingSection from "@/components/edit/PaddingSection";
 import { useToast } from "@/hooks/use-toast";
 import { Film, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -101,6 +102,14 @@ function VideoEditorContent() {
     hook?: string;
     highlights?: string;
   }>({});
+
+  // Padding configuration state
+  const [paddingConfig, setPaddingConfig] = useState({
+    topColor: "#000000",
+    bottomColor: "#000000",
+    topText: { content: "", fontFamily: "Inter, sans-serif", fontSize: 24, fontColor: "#ffffff", bold: false, italic: false },
+    bottomText: { content: "", fontFamily: "Inter, sans-serif", fontSize: 24, fontColor: "#ffffff", bold: false, italic: false }
+  });
 
   useEffect(() => {
     const loadVideoByUrl = () => {
@@ -677,6 +686,12 @@ function VideoEditorContent() {
                 onReload={loadWordTimestamps}
                 isLoading={isCaptionsLoading}
                 error={captionsError}
+              />
+            )}
+            {selectedTool === "padding" && (
+              <PaddingSection
+                paddingConfig={paddingConfig}
+                onConfigChange={setPaddingConfig}
               />
             )}
             {selectedTool === "translate" && <AutoTranslateSection />}

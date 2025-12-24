@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Avatar } from "@/components/ui/avatar";
-import { Crop, Edit, Grid, Languages, Save, User, ChevronLeft, Sparkles, Edit2, Edit3Icon, Captions, Edit3, Download, CheckCircle2, Share, Volume2, Film } from "lucide-react";
+import { Crop, Edit, Grid, Languages, Save, User, ChevronLeft, Sparkles, Edit2, Edit3Icon, Captions, Edit3, Download, CheckCircle2, Share, Volume2, Film, RectangleVertical } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { CaptionPreset } from "./EditSection";
@@ -406,6 +406,12 @@ export default function Navbar({
             className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
           >
             <Captions size={20} /> <span className="hidden md:inline ml-2">Captions</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="padding"
+            className="rounded-none data-[state=on]:bg-purple-500/20 data-[state=on]:text-purple-300 text-gray-400 hover:text-white px-3 md:px-4 py-2"
+          >
+            <RectangleVertical size={20} /> <span className="hidden md:inline ml-2">Padding</span>
           </ToggleGroupItem>
           <ToggleGroupItem
             value="translate"
