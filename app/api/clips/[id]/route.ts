@@ -2,6 +2,66 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
+// GET clip by ID - returns clip details including caption URLs
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id: clipId } = await params;
+
+    const clip = await prisma.clip.findUnique({
+      where: { id: clipId },
+      include: { video: true }
+    });
+
+    if (!clip) {
+      return NextResponse.json({ error: "Clip not found" }, { status: 404 });
+    }
+
+    // Verify ownership
+    if (clip.video.userId !== session.user.id) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    console.log(`[API] GET clip/${clipId}:`, {
+      wordTimestampUrl: clip.wordTimestampUrl,
+      subtitleUrl: clip.subtitleUrl,
+      withCaptions: clip.withCaptions
+    });
+
+    return NextResponse.json({
+      id: clip.id,
+      title: clip.title,
+      url: clip.url,
+      startTime: clip.startTime,
+      endTime: clip.endTime,
+      duration: clip.duration,
+      wordTimestampUrl: clip.wordTimestampUrl,
+      subtitleUrl: clip.subtitleUrl,
+      withCaptions: clip.withCaptions,
+      hasWordTimestamps: clip.hasWordTimestamps,
+      video: {
+        id: clip.video.id,
+        title: clip.video.title,
+        wordTimestampUrl: clip.video.wordTimestampUrl // Fallback source
+      }
+    });
+
+  } catch (error: any) {
+    console.error("[API] Error fetching clip:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch clip" },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

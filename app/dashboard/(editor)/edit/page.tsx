@@ -51,8 +51,9 @@ function VideoEditorContent() {
   const wordTimestampsUrl = searchParams.get("wordTimestampsUrl") || searchParams.get("captionsUrl");
   const videoName = searchParams.get("videoName");
 
-  // Extract ID if possible for music adding reference
+  // Extract IDs for data fetching
   const videoId = searchParams.get("videoId");
+  const clipId = searchParams.get("clipId"); // NEW: Clip ID for fetching caption data
 
   // Clip timing for caption offset (if editing a clip vs full video)
   const [clipStartTime, setClipStartTime] = useState(parseFloat(searchParams.get("clipStartTime") || "0"));
@@ -139,12 +140,50 @@ function VideoEditorContent() {
       }
     };
 
+    // NEW: Load clip details by clipId to get caption URL
+    const loadClipById = async () => {
+      if (!clipId) return;
+
+      console.log("[Editor] Loading clip by ID:", clipId);
+      try {
+        const res = await fetch(`/api/clips/${clipId}`);
+        if (res.ok) {
+          const data = await res.json();
+          console.log("[Editor] Loaded Clip Data:", data);
+
+          // Set caption URL from clip data
+          if (data.wordTimestampUrl) {
+            console.log("[Editor] Found wordTimestampUrl in clip data:", data.wordTimestampUrl);
+            setFetchedWordTimestampsUrl(data.wordTimestampUrl);
+          } else if (data.subtitleUrl) {
+            console.log("[Editor] Found subtitleUrl in clip data:", data.subtitleUrl);
+            setFetchedWordTimestampsUrl(data.subtitleUrl);
+          } else {
+            console.warn("[Editor] Clip has no caption URL:", data);
+          }
+
+          // Set title if available
+          if (data.title) {
+            setVideoTitle(data.title);
+          }
+        } else {
+          console.error("[Editor] Failed to fetch clip by ID:", res.status);
+        }
+      } catch (e) {
+        console.error("[Editor] Error fetching clip details:", e);
+      }
+    };
+
     if (videoUrl) {
       loadVideoByUrl();
+      // Also try to load clip data if we have clipId (for caption URL)
+      if (clipId) {
+        loadClipById();
+      }
     } else if (videoId) {
       loadVideoById();
     }
-  }, [videoUrl, videoId]);
+  }, [videoUrl, videoId, clipId]);
 
   // Load Music from Params
   useEffect(() => {
