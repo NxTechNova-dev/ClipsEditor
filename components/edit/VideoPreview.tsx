@@ -53,6 +53,19 @@ interface VideoPreviewProps {
     topText: { content: string; fontFamily: string; fontSize: number; fontColor: string; bold: boolean; italic: boolean };
     bottomText: { content: string; fontFamily: string; fontSize: number; fontColor: string; bold: boolean; italic: boolean };
   };
+  // Text overlays with drag positioning
+  textOverlays?: Array<{
+    id: string;
+    content: string;
+    x: number;
+    y: number;
+    fontFamily: string;
+    fontSize: number;
+    fontColor: string;
+    bold: boolean;
+    italic: boolean;
+  }>;
+  onOverlayMove?: (id: string, x: number, y: number) => void;
 }
 
 const VideoPreview: React.FC<VideoPreviewProps> = ({
@@ -139,10 +152,10 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
           {/* Top Padding Area */}
           {props.paddingConfig && (
             <div
-              className="w-full flex items-center justify-center py-3"
-              style={{ backgroundColor: props.paddingConfig.topColor }}
+              className="w-full flex items-center justify-center py-4 min-h-[48px] transition-all"
+              style={{ backgroundColor: props.paddingConfig.topColor || '#000000' }}
             >
-              {props.paddingConfig.topText.content && (
+              {props.paddingConfig.topText.content ? (
                 <span
                   style={{
                     fontFamily: props.paddingConfig.topText.fontFamily,
@@ -153,10 +166,12 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
                   }}
                 >
                   {props.paddingConfig.topText.content
-                    .replace(/\{\{title\}\}/g, metadata?.title || '')
-                    .replace(/\{\{hook\}\}/g, metadata?.hook || '')
-                    .replace(/\{\{highlights\}\}/g, metadata?.highlights || '')}
+                    .replace(/\{\{title\}\}/g, metadata?.title || '[Title]')
+                    .replace(/\{\{hook\}\}/g, metadata?.hook || '[Hook]')
+                    .replace(/\{\{highlights\}\}/g, metadata?.highlights || '[Highlights]')}
                 </span>
+              ) : (
+                <span className="text-white/30 text-sm italic">Click to add top text</span>
               )}
             </div>
           )}
@@ -215,10 +230,10 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
           {/* Bottom Padding Area */}
           {props.paddingConfig && (
             <div
-              className="w-full flex items-center justify-center py-3"
-              style={{ backgroundColor: props.paddingConfig.bottomColor }}
+              className="w-full flex items-center justify-center py-4 min-h-[48px] transition-all"
+              style={{ backgroundColor: props.paddingConfig.bottomColor || '#000000' }}
             >
-              {props.paddingConfig.bottomText.content && (
+              {props.paddingConfig.bottomText.content ? (
                 <span
                   style={{
                     fontFamily: props.paddingConfig.bottomText.fontFamily,
@@ -229,11 +244,48 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({
                   }}
                 >
                   {props.paddingConfig.bottomText.content
-                    .replace(/\{\{title\}\}/g, metadata?.title || '')
-                    .replace(/\{\{hook\}\}/g, metadata?.hook || '')
-                    .replace(/\{\{highlights\}\}/g, metadata?.highlights || '')}
+                    .replace(/\{\{title\}\}/g, metadata?.title || '[Title]')
+                    .replace(/\{\{hook\}\}/g, metadata?.hook || '[Hook]')
+                    .replace(/\{\{highlights\}\}/g, metadata?.highlights || '[Highlights]')}
                 </span>
+              ) : (
+                <span className="text-white/30 text-sm italic">Click to add bottom text</span>
               )}
+            </div>
+          )}
+          {/* Draggable Text Overlays */}
+          {props.textOverlays && props.textOverlays.length > 0 && (
+            <div className="absolute inset-0 pointer-events-none">
+              {props.textOverlays.map((overlay) => (
+                <div
+                  key={overlay.id}
+                  className="absolute cursor-move pointer-events-auto select-none px-2 py-1 rounded"
+                  style={{
+                    left: `${overlay.x}%`,
+                    top: `${overlay.y}%`,
+                    transform: 'translate(-50%, -50%)',
+                    fontFamily: overlay.fontFamily,
+                    fontSize: `${overlay.fontSize}px`,
+                    color: overlay.fontColor,
+                    fontWeight: overlay.bold ? 'bold' : 'normal',
+                    fontStyle: overlay.italic ? 'italic' : 'normal',
+                    textShadow: '2px 2px 4px rgba(0,0,0,0.8)',
+                  }}
+                  draggable
+                  onDragEnd={(e) => {
+                    if (props.onOverlayMove) {
+                      const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                      if (rect) {
+                        const x = ((e.clientX - rect.left) / rect.width) * 100;
+                        const y = ((e.clientY - rect.top) / rect.height) * 100;
+                        props.onOverlayMove(overlay.id, Math.max(0, Math.min(100, x)), Math.max(0, Math.min(100, y)));
+                      }
+                    }
+                  }}
+                >
+                  {overlay.content}
+                </div>
+              ))}
             </div>
           )}
 

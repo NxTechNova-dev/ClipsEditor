@@ -111,6 +111,20 @@ function VideoEditorContent() {
     bottomText: { content: "", fontFamily: "Inter, sans-serif", fontSize: 24, fontColor: "#ffffff", bold: false, italic: false }
   });
 
+  // Draggable text overlays
+  interface TextOverlay {
+    id: string;
+    content: string;
+    x: number; // percentage 0-100
+    y: number; // percentage 0-100
+    fontFamily: string;
+    fontSize: number;
+    fontColor: string;
+    bold: boolean;
+    italic: boolean;
+  }
+  const [textOverlays, setTextOverlays] = useState<TextOverlay[]>([]);
+
   useEffect(() => {
     const loadVideoByUrl = () => {
       if (videoUrl) {
@@ -185,6 +199,23 @@ function VideoEditorContent() {
           if (data.title) {
             setVideoTitle(data.title);
           }
+
+          // Set video metadata (title, hook, highlights) for padding text variables
+          setVideoMetadata({
+            title: data.title || '',
+            hook: data.hook || '',
+            highlights: data.highlights || ''
+          });
+
+          // Pre-fill padding config if clip has saved text/colors
+          if (data.title || data.hook) {
+            setPaddingConfig(prev => ({
+              ...prev,
+              topText: { ...prev.topText, content: data.title || prev.topText.content },
+              bottomText: { ...prev.bottomText, content: data.hook || prev.bottomText.content }
+            }));
+          }
+
         } else {
           console.error("[Editor] Failed to fetch clip by ID:", res.status);
         }
