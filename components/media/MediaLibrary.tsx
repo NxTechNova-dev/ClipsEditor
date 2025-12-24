@@ -43,7 +43,9 @@ import {
 export function MediaLibrary() {
     const { data: session } = useSession();
     const [videos, setVideos] = useState<VideoData[]>([]);
+    const [clips, setClips] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [isClipsLoading, setIsClipsLoading] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [statusMessage, setStatusMessage] = useState("");
@@ -75,9 +77,26 @@ export function MediaLibrary() {
         }
     };
 
+    // Fetch clips (reels)
+    const fetchClips = async () => {
+        try {
+            setIsClipsLoading(true);
+            const response = await fetch("/api/clips");
+            if (response.ok) {
+                const data = await response.json();
+                setClips(data.clips || []);
+            }
+        } catch (error) {
+            console.error("Error fetching clips:", error);
+        } finally {
+            setIsClipsLoading(false);
+        }
+    };
+
     useEffect(() => {
         if (session?.user) {
             fetchVideos();
+            fetchClips();
         }
     }, [session]);
 
@@ -273,10 +292,34 @@ export function MediaLibrary() {
             <Tabs defaultValue="all" className="w-full">
                 <TabsList className="mb-4 bg-black/40 border border-white/10 text-gray-400">
                     <TabsTrigger value="all" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">All Media</TabsTrigger>
+                    <TabsTrigger value="reels" className="data-[state=active]:bg-pink-600 data-[state=active]:text-white">🎬 Reels ({clips.length})</TabsTrigger>
                     <TabsTrigger value="9:16" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Portrait (9:16)</TabsTrigger>
                     <TabsTrigger value="16:9" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Landscape (16:9)</TabsTrigger>
                     <TabsTrigger value="1:1" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Square (1:1)</TabsTrigger>
                 </TabsList>
+
+                {/* Reels Tab */}
+                <TabsContent value="reels" className="mt-0">
+                    {isClipsLoading ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {[1, 2, 3].map(i => (
+                                <div key={i} className="h-64 bg-muted animate-pulse rounded-xl" />
+                            ))}
+                        </div>
+                    ) : clips.length === 0 ? (
+                        <div className="text-center py-20 text-muted-foreground">
+                            <Scissors className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                            <p>No reels generated yet.</p>
+                            <p className="text-sm mt-2">Generate clips from your videos to see them here.</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {clips.map((clip) => (
+                                <ClipCard key={clip.id} clip={clip} />
+                            ))}
+                        </div>
+                    )}
+                </TabsContent>
 
                 {["all", "9:16", "16:9", "1:1"].map((tab) => (
                     <TabsContent key={tab} value={tab} className="mt-0">
@@ -489,6 +532,64 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                         {isCompleted ? "View Clips" : "Create Clips"}
                     </Button>
                 </div>
+            </CardFooter>
+        </Card>
+    );
+}
+
+// Clip Card for Reels tab
+function ClipCard({ clip }: { clip: any }) {
+    const formatDuration = (seconds: number) => {
+        if (!seconds) return "--:--";
+        const m = Math.floor(seconds / 60);
+        const s = Math.round(seconds % 60);
+        return `${m}:${s.toString().padStart(2, '0')}`;
+    };
+
+    return (
+        <Card className="overflow-hidden group hover:shadow-lg transition-shadow bg-[#130720] border-white/10">
+            <div className="aspect-video bg-black relative">
+                {clip.url ? (
+                    <video
+                        src={clip.url}
+                        className="w-full h-full object-contain cursor-pointer"
+                        controls
+                        playsInline
+                        preload="metadata"
+                    />
+                ) : (
+                    <div className="absolute inset-0 flex items-center justify-center text-white/20">
+                        <Play className="w-16 h-16 fill-current opacity-70" />
+                    </div>
+                )}
+                {/* Duration */}
+                {clip.duration && (
+                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded z-10">
+                        {formatDuration(clip.duration)}
+                    </div>
+                )}
+                {/* Reel Badge */}
+                <div className="absolute top-2 left-2 z-10">
+                    <Badge className="bg-pink-600 text-white border-0">🎬 Reel</Badge>
+                </div>
+            </div>
+            <CardContent className="p-4">
+                <h3 className="font-semibold truncate mb-1 text-white" title={clip.title}>
+                    {clip.title || "Untitled Clip"}
+                </h3>
+                <p className="text-xs text-gray-400 truncate">{clip.video?.title || "Source video"}</p>
+            </CardContent>
+            <CardFooter className="p-4 pt-0 flex justify-end gap-2">
+                <Button
+                    variant="default"
+                    size="sm"
+                    className="h-8 px-3 text-xs bg-purple-600 hover:bg-purple-700 text-white border-0"
+                    onClick={() => {
+                        window.location.href = `/dashboard/edit?clipId=${clip.id}&videoUrl=${encodeURIComponent(clip.url || '')}`;
+                    }}
+                >
+                    Edit Clip
+                </Button>
             </CardFooter>
         </Card>
     );
