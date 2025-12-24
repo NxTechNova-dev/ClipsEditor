@@ -781,13 +781,40 @@ export default function ClipsGenerator() {
                           <Label className="text-xs text-gray-400">Text Overlay (Optional)</Label>
                           <input
                             type="text"
-                            placeholder="e.g., Artificial Intelligence"
+                            placeholder="e.g., {{title}} or custom text"
                             className="w-full px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-white placeholder:text-gray-600"
                             disabled={isFileUploading}
                             value={topPaddingText}
                             onChange={(e) => setTopPaddingText(e.target.value)}
                           />
-                          <p className="text-xs text-gray-500">Add title or branding text to top area</p>
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            <span className="text-[10px] text-gray-500">Insert:</span>
+                            <button
+                              type="button"
+                              onClick={() => setTopPaddingText((prev) => prev + '{{title}}')}
+                              className="px-2 py-0.5 text-[10px] rounded bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 transition-colors"
+                              disabled={isFileUploading}
+                            >
+                              Title
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTopPaddingText((prev) => prev + '{{hook}}')}
+                              className="px-2 py-0.5 text-[10px] rounded bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 transition-colors"
+                              disabled={isFileUploading}
+                            >
+                              Hook
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTopPaddingText((prev) => prev + '{{highlights}}')}
+                              className="px-2 py-0.5 text-[10px] rounded bg-green-600/20 text-green-300 hover:bg-green-600/40 transition-colors"
+                              disabled={isFileUploading}
+                            >
+                              Highlights
+                            </button>
+                          </div>
+                          <p className="text-xs text-gray-500">Use dynamic values that auto-fill from AI analysis</p>
                         </div>
                       </div>
 
@@ -839,13 +866,40 @@ export default function ClipsGenerator() {
                           <Label className="text-xs text-gray-400">Text Overlay (Optional)</Label>
                           <input
                             type="text"
-                            placeholder="e.g., A Major threat to human?"
+                            placeholder="e.g., {{hook}} or custom text"
                             className="w-full px-3 py-2 text-xs rounded border border-white/20 bg-[#0a0412] text-white placeholder:text-gray-600"
                             disabled={isFileUploading}
                             value={bottomPaddingText}
                             onChange={(e) => setBottomPaddingText(e.target.value)}
                           />
-                          <p className="text-xs text-gray-500">Add subtitle or description to bottom area</p>
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            <span className="text-[10px] text-gray-500">Insert:</span>
+                            <button
+                              type="button"
+                              onClick={() => setBottomPaddingText((prev) => prev + '{{title}}')}
+                              className="px-2 py-0.5 text-[10px] rounded bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 transition-colors"
+                              disabled={isFileUploading}
+                            >
+                              Title
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBottomPaddingText((prev) => prev + '{{hook}}')}
+                              className="px-2 py-0.5 text-[10px] rounded bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 transition-colors"
+                              disabled={isFileUploading}
+                            >
+                              Hook
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBottomPaddingText((prev) => prev + '{{highlights}}')}
+                              className="px-2 py-0.5 text-[10px] rounded bg-green-600/20 text-green-300 hover:bg-green-600/40 transition-colors"
+                              disabled={isFileUploading}
+                            >
+                              Highlights
+                            </button>
+                          </div>
+                          <p className="text-xs text-gray-500">Use dynamic values that auto-fill from AI analysis</p>
                         </div>
                       </div>
 

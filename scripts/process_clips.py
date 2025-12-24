@@ -65,9 +65,9 @@ class VideoProcessor:
         cap.release()
         return fps if fps > 0 else 30.0
 
-    def preserve_frame_render(self, input_file, output_file, target_width, target_height, target_fps=None, crf=18, preset='slow', bg_color='black', framing_config=None):
+    def preserve_frame_render(self, input_file, output_file, target_width, target_height, target_fps=None, crf=18, preset='slow', bg_color='black', framing_config=None, clip_metadata=None):
         """Scale video to fit inside target canvas (no crop), then pad to reach target dimensions.
-           Supports split top/bottom colors and text overlays via framing_config."""
+           Supports split top/bottom colors, text overlays with dynamic placeholders via framing_config."""
         w, h = self.get_video_dims(input_file)
         if not w:
             print("❌ Could not read video dimensions for preserve frame")
@@ -148,6 +148,12 @@ class VideoProcessor:
             text_content = overlay.get('text', '')
             if not text_content:
                 continue
+            
+            # Replace dynamic placeholders with clip metadata
+            if clip_metadata:
+                text_content = text_content.replace('{{title}}', clip_metadata.get('title', ''))
+                text_content = text_content.replace('{{hook}}', clip_metadata.get('hook', ''))
+                text_content = text_content.replace('{{highlights}}', clip_metadata.get('highlights', ''))
             
             # Sanitize text for FFmpeg
             text_content = text_content.replace(":", "\\:").replace("'", "").replace('"', '').replace('%', '')
@@ -357,6 +363,12 @@ class VideoProcessor:
 
                 # 4. Apply framing based on mode
                 if actual_mode == 'PRESERVE_FRAME':
+                    # Build clip metadata for placeholder replacement
+                    clip_metadata = {
+                        'title': clip.get('title', ''),
+                        'hook': clip.get('hook', ''),
+                        'highlights': clip.get('highlights', '')
+                    }
                     # Scale to fit + pad (no crop)
                     success = self.preserve_frame_render(
                         str(base_path),
@@ -367,7 +379,8 @@ class VideoProcessor:
                         crf=crf,
                         preset=preset,
                         bg_color=bg_color,
-                        framing_config=framing_config
+                        framing_config=framing_config,
+                        clip_metadata=clip_metadata
                     )
                 else:  # AUTO_CROP (default)
                     # Use existing YOLO crop logic
