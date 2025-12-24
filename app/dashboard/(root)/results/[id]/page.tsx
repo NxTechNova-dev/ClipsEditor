@@ -203,7 +203,7 @@ export default function VideoResultsPage() {
                                         </a>
                                     </>
                                 ) : clips.length > 0 ? (
-                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete (file not saved)</Badge>
+                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete ✓</Badge>
                                 ) : (
                                     <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
                                 )}
@@ -235,7 +235,7 @@ export default function VideoResultsPage() {
                                         </a>
                                     </>
                                 ) : clips.length > 0 ? (
-                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete (file not saved)</Badge>
+                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete ✓</Badge>
                                 ) : (
                                     <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
                                 )}
@@ -317,7 +317,7 @@ export default function VideoResultsPage() {
                                         </a>
                                     </>
                                 ) : clips.length > 0 ? (
-                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete (file not saved)</Badge>
+                                    <Badge className="bg-green-500/20 text-green-400 border-0">Complete ✓</Badge>
                                 ) : (
                                     <Badge className="bg-yellow-500/20 text-yellow-400 border-0">Pending</Badge>
                                 )}
@@ -391,7 +391,7 @@ export default function VideoResultsPage() {
                                                 <Download className="w-3 h-3" />
                                             </Button>
                                         </a>
-                                        <Link href={`/dashboard/edit?videoUrl=${encodeURIComponent(clip.url)}`} className="contents">
+                                        <Link href={`/dashboard/edit?clipId=${clip.id}&videoUrl=${encodeURIComponent(clip.url)}&wordTimestampsUrl=${encodeURIComponent(clip.wordTimestampUrl || clip.subtitleUrl || '')}&clipStartTime=${clip.startTime || 0}&clipEndTime=${clip.endTime || 0}`} className="contents">
                                             <Button size="sm" className="w-full bg-purple-600 hover:bg-purple-500 text-white border-0 h-7 text-[10px] px-1">
                                                 <Edit className="w-3 h-3" />
                                             </Button>
