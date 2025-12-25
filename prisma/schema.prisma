@@ -199,6 +199,11 @@ model Video {
   textDirection       String?  // 'auto' | 'ltr' | 'rtl' (default: auto)
   romanizedText       String?  // Romanized/transliterated full transcript
   
+  // Processing Resilience (for stale job detection)
+  processingStartedAt DateTime?  // When processing began
+  processingHeartbeat DateTime?  // Last activity timestamp during processing
+  processingRetries   Int       @default(0)  // Number of retry attempts
+  
   clips               Clip[]
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 

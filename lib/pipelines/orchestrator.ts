@@ -193,6 +193,15 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
 
         console.log(`[Orchestrator] Advancing pipeline for ${videoId}...`);
 
+        // Mark processing as started (for stale job detection)
+        await prisma.video.update({
+            where: { id: videoId },
+            data: {
+                processingStartedAt: new Date(),
+                processingHeartbeat: new Date()
+            } as any
+        });
+
         // ========== STORAGE DIAGNOSTICS ==========
         // Import moved to top: getStorageBasePath
         const { getStorageBasePath } = await import('@/lib/storage/local-upload');
@@ -621,7 +630,14 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 });
 
                 // MARK COMPLETED
-                await prisma.video.update({ where: { id: videoId }, data: { status: 'COMPLETED' } });
+                await prisma.video.update({
+                    where: { id: videoId },
+                    data: {
+                        status: 'COMPLETED',
+                        processingStartedAt: null,
+                        processingHeartbeat: null
+                    } as any
+                });
                 console.log(`[Orchestrator] Video ${videoId} COMPLETED with ${processedClips.length} clips.`);
 
             } catch (ffmpegErr: any) {
@@ -630,8 +646,10 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     where: { id: videoId },
                     data: {
                         status: 'FAILED',
-                        error: `Video cutting failed: ${ffmpegErr.message?.slice(0, 500)}`
-                    }
+                        error: `Video cutting failed: ${ffmpegErr.message?.slice(0, 500)}`,
+                        processingStartedAt: null,
+                        processingHeartbeat: null
+                    } as any
                 });
                 return;
             }
@@ -642,8 +660,10 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 where: { id: videoId },
                 data: {
                     status: 'COMPLETED',
-                    error: 'LLM found no suitable clips in the transcript'
-                }
+                    error: 'LLM found no suitable clips in the transcript',
+                    processingStartedAt: null,
+                    processingHeartbeat: null
+                } as any
             });
         }
     } catch (err: any) {
@@ -652,8 +672,10 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             where: { id: videoId },
             data: {
                 status: 'FAILED',
-                error: err.message || "Unknown processing error"
-            }
+                error: err.message || "Unknown processing error",
+                processingStartedAt: null,
+                processingHeartbeat: null
+            } as any
         });
     }
 }
