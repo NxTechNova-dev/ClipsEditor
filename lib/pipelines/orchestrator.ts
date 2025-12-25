@@ -2,6 +2,7 @@
 import { prisma } from "@/lib/prisma";
 import { executePipelineStep } from "@/lib/pipelines/runner";
 import { saveToLocalStorage } from "@/lib/storage/local-upload";
+import { transliterateWordTimestamps } from "@/lib/transliteration";
 import path from "path";
 import fs from "fs";
 import { spawn } from "child_process";
@@ -249,9 +250,29 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 // Language support
                 language: detectedLanguage,
                 textDirection: textDirection,
-                scriptType: 'native' // Default to native script
+                scriptType: video.scriptType || 'native' // Use user preference or default
             }
         });
+
+        // Romanization: If user selected 'roman' or 'both' scriptType, transliterate the transcript
+        if (video.scriptType === 'roman' || video.scriptType === 'both') {
+            console.log(`[Orchestrator] Romanizing transcript for ${detectedLanguage}...`);
+            try {
+                const romanizedData = await transliterateWordTimestamps(transcriptData, detectedLanguage);
+                const romanFileName = `transcript-roman-${videoId}-${Date.now()}.json`;
+                const romanUrl = await saveToLocalStorage(JSON.stringify(romanizedData), romanFileName, 'transcripts');
+
+                // Update video with romanized text URL
+                await prisma.video.update({
+                    where: { id: videoId },
+                    data: { romanizedText: romanUrl }
+                });
+                console.log(`[Orchestrator] Romanized transcript saved: ${romanUrl}`);
+            } catch (romanErr) {
+                console.error(`[Orchestrator] Romanization failed:`, romanErr);
+                // Continue without romanization - not a critical failure
+            }
+        }
 
         // IMPORTANT: Re-fetch video to get the updated wordTimestampUrl for clip creation
         const updatedVideo = await prisma.video.findUnique({ where: { id: videoId } });
