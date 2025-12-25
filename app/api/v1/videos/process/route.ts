@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     const file = formData.get('file') as File;
     const sourceVideoId = formData.get('source_video_id') as string;
     const numClips = parseInt(formData.get('num_clips') as string) || 3;
-    const aspectRatio = formData.get('aspect_ratio') as string || '9:16';
+    const targetAspectRatio = formData.get('aspect_ratio') as string || '9:16'; // Target output format
     // const webhookUrl = formData.get('webhook_url') as string; // Unused for now
 
     // Optional client overrides
@@ -244,7 +244,7 @@ export async function POST(request: NextRequest) {
           duration: Math.round(estimatedDurationSeconds),
           fileSize: fileSize,
           status: 'QUEUED', // Start as QUEUED
-          aspectRatio,
+          aspectRatio: sourceVideo?.aspectRatio || targetAspectRatio, // Preserve source aspect ratio
           numClipsRequested: numClips,
           creditsDeducted: totalCreditsRequired,
           crf: crf,
