@@ -356,8 +356,9 @@ export default function VideoResultsPage() {
                 {clips.length > 0 ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                         {clips.map((clip, idx) => (
-                            <Card key={idx} className="bg-[#1f1035]/50 border-white/10 overflow-hidden group hover:border-purple-500/50 transition-all">
-                                <div className="aspect-[9/16] bg-black relative flex items-center justify-center max-h-48">
+                            <Card key={idx} className="bg-[#1f1035] border-white/5 hover:border-purple-500/50 transition-all group overflow-hidden flex flex-col">
+                                {/* Video Preview - Vertical 9:16 - Matches ClipsList */}
+                                <div className="aspect-[9/16] bg-black relative flex-shrink-0 group-hover:opacity-90 transition-opacity">
                                     <video
                                         src={clip.url}
                                         className="w-full h-full object-cover"
@@ -367,35 +368,47 @@ export default function VideoResultsPage() {
                                             const target = e.target as HTMLVideoElement;
                                             target.style.display = 'none';
                                             const parent = target.parentElement;
-                                            if (parent && !parent.querySelector('.error-msg')) {
-                                                const msg = document.createElement('div');
-                                                msg.className = 'error-msg text-xs text-red-400 text-center p-2';
-                                                msg.textContent = 'File not found';
-                                                parent.appendChild(msg);
+                                            if (parent && !parent.querySelector('.error-placeholder')) {
+                                                const div = document.createElement('div');
+                                                div.className = 'error-placeholder absolute inset-0 flex items-center justify-center text-gray-500 text-xs';
+                                                div.innerText = 'Video unavailable';
+                                                parent.appendChild(div);
                                             }
                                         }}
                                     />
                                 </div>
-                                <div className="p-2 space-y-2">
-                                    <h4 className="font-medium text-white text-xs truncate" title={clip.title}>
-                                        {clip.title || `Clip ${idx + 1}`}
-                                    </h4>
-                                    <div className="flex items-center gap-1 flex-wrap">
-                                        <Badge variant="outline" className="text-[9px] border-white/10 text-gray-400 px-1 py-0">
+                                <div className="p-3 flex-1 flex flex-col gap-2">
+                                    <div className="flex justify-between items-start gap-2">
+                                        <h4 className="font-medium text-white text-sm line-clamp-2" title={clip.title}>
+                                            {clip.title || `Clip ${idx + 1}`}
+                                        </h4>
+                                        <Badge variant="outline" className="bg-white/5 text-[10px] border-white/10 shrink-0">
                                             {clip.duration ? `${Math.round(clip.duration)}s` : '--'}
                                         </Badge>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-1">
-                                        <a href={clip.url} download={clip.filename || `clip_${idx}.mp4`} className="contents">
-                                            <Button variant="secondary" size="sm" className="w-full bg-white/5 hover:bg-white/10 border-0 text-gray-300 h-7 text-[10px] px-1">
-                                                <Download className="w-3 h-3" />
-                                            </Button>
-                                        </a>
-                                        <Link href={`/dashboard/edit?clipId=${clip.id}&videoUrl=${encodeURIComponent(clip.url)}&wordTimestampsUrl=${encodeURIComponent(clip.wordTimestampUrl || clip.subtitleUrl || '')}&clipStartTime=${clip.startTime || 0}&clipEndTime=${clip.endTime || 0}`} className="contents">
-                                            <Button size="sm" className="w-full bg-purple-600 hover:bg-purple-500 text-white border-0 h-7 text-[10px] px-1">
-                                                <Edit className="w-3 h-3" />
-                                            </Button>
-                                        </Link>
+                                    {/* Action Buttons - Edit & Download */}
+                                    <div className="grid grid-cols-2 gap-2 mt-auto pt-2">
+                                        <Button
+                                            asChild
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 text-xs border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+                                        >
+                                            <a href={clip.url} download={clip.filename || `clip_${idx}.mp4`}>
+                                                <Download className="w-3.5 h-3.5 mr-1.5" />
+                                                Save
+                                            </a>
+                                        </Button>
+                                        <Button
+                                            asChild
+                                            size="sm"
+                                            className="h-8 text-xs bg-purple-600 hover:bg-purple-500 text-white border-0"
+                                        >
+                                            <Link href={`/dashboard/edit?clipId=${clip.id}&videoUrl=${encodeURIComponent(clip.url)}&wordTimestampsUrl=${encodeURIComponent(clip.wordTimestampUrl || clip.subtitleUrl || '')}&clipStartTime=${clip.startTime || 0}&clipEndTime=${clip.endTime || 0}`}>
+                                                <Edit className="w-3.5 h-3.5 mr-1.5" />
+                                                Edit
+                                            </Link>
+                                        </Button>
                                     </div>
                                 </div>
                             </Card>
