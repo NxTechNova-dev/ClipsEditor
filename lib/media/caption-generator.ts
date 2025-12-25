@@ -1,5 +1,6 @@
 import { CaptionPreset } from '@/components/edit/EditSection';
 import { TextMeasurementService } from './text-measurement';
+import { getFontConfig, isRTL } from '@/lib/fonts';
 
 interface Word {
     word: string;
@@ -83,11 +84,21 @@ export function generateASS(
     width: number = 1080,
     height: number = 1920,
     metadata?: ClipMetadata,
-    clipStartTime: number = 0 // Offset to subtract from timestamps for clips
+    clipStartTime: number = 0, // Offset to subtract from timestamps for clips
+    language: string = 'en' // Language code for font and RTL support
 ): string {
-    // Extract font name
-    const fontName = preset.fontFamily.split(',')[0].trim();
+    // Get font configuration based on language
+    const fontConfig = getFontConfig(language);
+    const languageIsRTL = isRTL(language);
+
+    // Use language font if preset doesn't specify one, or if language requires special font
+    const presetFontName = preset.fontFamily?.split(',')[0].trim();
+    const needsLanguageFont = ['ar', 'ur', 'hi', 'he', 'fa', 'zh', 'ja', 'ko'].includes(language);
+    const fontName = needsLanguageFont ? fontConfig.fontFamily : (presetFontName || fontConfig.fontFamily);
+
     const isHighQuality = preset.renderQuality === 'HIGH';
+
+    console.log(`[CaptionGenerator] Language: ${language}, RTL: ${languageIsRTL}, Font: ${fontName}`);
 
     // Colors
     const primaryColor = convertHexToASSColor(preset.textColor || preset.color);

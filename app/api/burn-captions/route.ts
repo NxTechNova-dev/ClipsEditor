@@ -244,8 +244,8 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await req.json();
-    const { videoUrl, wordTimestamps, preset, resolution, clipStartTime, audioSettings, saveOptions, paddingConfig, textOverlays, videoMetadata } = data;
-    console.log(`📥 Processing video: ${videoUrl}, Resolution: ${resolution || 'original'}, ClipStartTime: ${clipStartTime || 0}`);
+    const { videoUrl, wordTimestamps, preset, resolution, clipStartTime, audioSettings, saveOptions, paddingConfig, textOverlays, videoMetadata, language } = data;
+    console.log(`📥 Processing video: ${videoUrl}, Resolution: ${resolution || 'original'}, ClipStartTime: ${clipStartTime || 0}, Language: ${language || 'en'}`);
     console.log(`🔊 Audio settings: videoVol=${audioSettings?.videoVolume || 1}, musicTrack=${audioSettings?.musicTrack?.url ? 'yes' : 'no'}`);
     console.log(`💾 Save options: mode=${saveOptions?.mode || 'new'}, fileName=${saveOptions?.newFileName || 'default'}`);
     console.log(`🎨 Padding: top=${paddingConfig?.topColor || 'none'}, bottom=${paddingConfig?.bottomColor || 'none'}`);
@@ -287,7 +287,7 @@ export async function POST(req: NextRequest) {
 
     // Generate ASS subtitle file with correct resolution and metadata
     console.log(`📝 Generating subtitles...`);
-    const assContent = generateASS(wordTimestamps, preset, meta.width, meta.height, data.metadata, clipStartTime || 0);
+    const assContent = generateASS(wordTimestamps, preset, meta.width, meta.height, data.metadata, clipStartTime || 0, language || 'en');
     fs.writeFileSync(assPath, assContent);
     console.log(`✅ Subtitles saved: ${fs.statSync(assPath).size} bytes`);
 
