@@ -193,6 +193,12 @@ model Video {
   framingConfig       Json?    // Background, overlays config for Preserve Frame
   smartFps            Float?   // Analysis FPS for Smart mode (e.g., 0.2 = 1 frame per 5s)
   
+  // Language Support
+  language            String?  // ISO 639-1: 'en', 'ar', 'ur', 'hi', etc. (auto-detected or user-selected)
+  scriptType          String?  // 'native' | 'roman' | 'both' (default: native)
+  textDirection       String?  // 'auto' | 'ltr' | 'rtl' (default: auto)
+  romanizedText       String?  // Romanized/transliterated full transcript
+  
   clips               Clip[]
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -231,6 +237,13 @@ model Clip {
   hook                String?   // AI-generated hook
   highlights          String?   // AI-generated viral highlights
   creditsDeducted     Int       @default(0)
+  
+  // Language Support (inherited from Video or overridden)
+  language            String?  // ISO 639-1: 'en', 'ar', 'ur', 'hi', etc.
+  scriptType          String?  // 'native' | 'roman' | 'both'
+  textDirection       String?  // 'auto' | 'ltr' | 'rtl'
+  romanizedText       String?  // Romanized caption text for this clip
+  
   video               Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
   renditions          ClipRendition[]
 }

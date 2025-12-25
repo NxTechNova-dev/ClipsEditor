@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video, HelpCircle, Lock, Coins, Sparkles } from "lucide-react";
+import { Loader2, FileVideo, Upload, AlertCircle, Check, Settings, Video, HelpCircle, Lock, Coins, Sparkles, Globe } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { MediaPicker } from "@/components/media/MediaPicker";
 import VideoStatusCard from "./VideoStatusCard";
@@ -65,6 +65,12 @@ export default function ClipsGenerator() {
   const [bottomPaddingColor, setBottomPaddingColor] = useState("#000000"); // Bottom Padding Color
   const [topPaddingText, setTopPaddingText] = useState(""); // Top Padding Text Overlay
   const [bottomPaddingText, setBottomPaddingText] = useState(""); // Bottom Padding Text Overlay
+
+  // Language Settings (Advanced - Collapsed by Default)
+  const [showLanguageSettings, setShowLanguageSettings] = useState(false);
+  const [language, setLanguage] = useState("auto"); // 'auto', 'en', 'ar', 'ur', 'hi', etc.
+  const [scriptType, setScriptType] = useState("native"); // 'native', 'roman', 'both'
+  const [textDirection, setTextDirection] = useState("auto"); // 'auto', 'ltr', 'rtl'
 
   // State for upload
   const [isFileUploading, setIsFileUploading] = useState(false);
@@ -246,6 +252,17 @@ export default function ClipsGenerator() {
         bottomColor: bottomPaddingColor,
         overlays: overlays
       }));
+    }
+
+    // Language Settings (only send if not auto to minimize payload)
+    if (language !== 'auto') {
+      formData.append("language", language);
+    }
+    if (scriptType !== 'native') {
+      formData.append("script_type", scriptType);
+    }
+    if (textDirection !== 'auto') {
+      formData.append("text_direction", textDirection);
     }
 
     const xhr = new XMLHttpRequest();
@@ -469,6 +486,90 @@ export default function ClipsGenerator() {
                 </Select>
               </div>
             </div>
+
+            {/* Language Settings (Collapsed by Default) */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setShowLanguageSettings(!showLanguageSettings)}
+                className="text-sm text-gray-400 hover:text-gray-300 flex items-center gap-2 transition-colors"
+              >
+                <Globe className="w-4 h-4" />
+                {showLanguageSettings ? "Hide Language Settings" : "Language Settings"}
+                <span className="text-xs text-gray-500">(Auto-Detect)</span>
+              </button>
+            </div>
+
+            {showLanguageSettings && (
+              <div className="space-y-4 p-4 bg-[#0a0412] border border-white/10 rounded-lg animate-in fade-in">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Language */}
+                  <div className="space-y-2">
+                    <Label className="text-xs text-gray-400">Language</Label>
+                    <Select value={language} onValueChange={setLanguage} disabled={isFileUploading}>
+                      <SelectTrigger className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                        <SelectValue placeholder="Auto-Detect" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                        <SelectItem value="auto">🌐 Auto-Detect (Recommended)</SelectItem>
+                        <SelectItem value="en">🇬🇧 English</SelectItem>
+                        <SelectItem value="ar">🇸🇦 Arabic (العربية)</SelectItem>
+                        <SelectItem value="ur">🇵🇰 Urdu (اردو)</SelectItem>
+                        <SelectItem value="hi">🇮🇳 Hindi (हिंदी)</SelectItem>
+                        <SelectItem value="es">🇪🇸 Spanish</SelectItem>
+                        <SelectItem value="fr">🇫🇷 French</SelectItem>
+                        <SelectItem value="de">🇩🇪 German</SelectItem>
+                        <SelectItem value="zh">🇨🇳 Chinese</SelectItem>
+                        <SelectItem value="ja">🇯🇵 Japanese</SelectItem>
+                        <SelectItem value="ko">🇰🇷 Korean</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Script Type - Only show for non-Latin languages */}
+                  {['ar', 'ur', 'hi', 'zh', 'ja', 'ko'].includes(language) && (
+                    <div className="space-y-2">
+                      <Label className="text-xs text-gray-400">Caption Script</Label>
+                      <Select value={scriptType} onValueChange={setScriptType} disabled={isFileUploading}>
+                        <SelectTrigger className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Native" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="native">Native Script</SelectItem>
+                          <SelectItem value="roman">Romanized (Latin)</SelectItem>
+                          <SelectItem value="both">Both</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-gray-500">
+                        {scriptType === 'roman' ? 'Captions in Roman letters' :
+                          scriptType === 'both' ? 'Shows both scripts' : 'Native script only'}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Text Direction - Only show for RTL languages */}
+                  {['ar', 'ur', 'he', 'fa'].includes(language) && (
+                    <div className="space-y-2">
+                      <Label className="text-xs text-gray-400">Text Direction</Label>
+                      <Select value={textDirection} onValueChange={setTextDirection} disabled={isFileUploading}>
+                        <SelectTrigger className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
+                          <SelectValue placeholder="Auto" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#1f1035] border-white/20 text-white">
+                          <SelectItem value="auto">Auto</SelectItem>
+                          <SelectItem value="rtl">Right-to-Left</SelectItem>
+                          <SelectItem value="ltr">Left-to-Right</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-xs text-gray-500">
+                  Whisper auto-detects language. Override only if needed.
+                </p>
+              </div>
+            )}
 
             {/* Auto Captioning (Always Enable) 
             <div className="space-y-4 pt-4 border-t border-white/10">

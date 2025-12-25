@@ -140,6 +140,11 @@ export async function POST(request: NextRequest) {
     const minClipDuration = minClipDurationStr ? parseInt(minClipDurationStr) : 15;
     const maxClipDuration = maxClipDurationStr ? parseInt(maxClipDurationStr) : 300;
 
+    // Language Settings (user override for auto-detect)
+    const languageOverride = formData.get('language') as string; // null or 'en', 'ar', 'ur', etc.
+    const scriptTypeOverride = formData.get('script_type') as string; // null, 'native', 'roman', 'both'
+    const textDirectionOverride = formData.get('text_direction') as string; // null, 'ltr', 'rtl'
+
     // Derived Values
     const frameAnalysisInterval = frameAnalysisIntervalStr ? parseFloat(frameAnalysisIntervalStr) : 4;
     const smartFps = smartFpsStr ? parseFloat(smartFpsStr) : 1.0;
@@ -255,7 +260,11 @@ export async function POST(request: NextRequest) {
           framingMode: framingMode,
           framingConfig: framingConfig,
           smartFps: smartFps,
-          renderQuality: renderQuality
+          renderQuality: renderQuality,
+          // Language settings (user override)
+          language: languageOverride || null,
+          scriptType: scriptTypeOverride || 'native',
+          textDirection: textDirectionOverride || 'auto'
         } as any
       });
 

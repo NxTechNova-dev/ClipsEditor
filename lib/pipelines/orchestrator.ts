@@ -232,13 +232,24 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
         const jsonUrl = await saveToLocalStorage(JSON.stringify(transcriptData), jsonFileName, 'transcripts');
         console.log(`[Storage] Saved transcript: ${jsonUrl}`);
 
+        // Extract detected language from Whisper response
+        const detectedLanguage = transcriptData.language || transcriptData.detected_language || 'en';
+        const RTL_LANGUAGES = ['ar', 'ur', 'he', 'fa', 'ps', 'ku', 'sd', 'yi'];
+        const textDirection = RTL_LANGUAGES.includes(detectedLanguage) ? 'rtl' : 'ltr';
+
+        console.log(`[Orchestrator] Detected language: ${detectedLanguage}, direction: ${textDirection}`);
+
         await prisma.video.update({
             where: { id: videoId },
             data: {
                 wordTimestampUrl: jsonUrl,
                 hasWordTimestamps: true,
                 withCaptions: true,
-                subtitleUrl: jsonUrl // Start with JSON, vtt can be generated/referenced if needed
+                subtitleUrl: jsonUrl, // Start with JSON, vtt can be generated/referenced if needed
+                // Language support
+                language: detectedLanguage,
+                textDirection: textDirection,
+                scriptType: 'native' // Default to native script
             }
         });
 
