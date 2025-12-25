@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { Card, CardContent } from '../ui/card'
 import { Button } from '../ui/button'
-import { Edit2, Check, RefreshCw } from 'lucide-react'
+import { Edit2, Check, RefreshCw, Sparkles, Loader2 } from 'lucide-react'
 import { Input } from '../ui/input'
+import { toast } from '@/hooks/use-toast'
 
 interface Subtitle {
   startTime: number;
@@ -16,13 +17,17 @@ interface CaptionSectionProps {
   onReload?: () => void;
   isLoading?: boolean;
   error?: string | null;
+  videoId?: string | null;
+  clipId?: string | null;
+  onTranscriptionComplete?: (wordTimestampUrl: string) => void;
 }
 
-const CaptionSection = ({ subtitles, onSubtitleEdit, onReload, isLoading = false, error = null }: CaptionSectionProps) => {
+const CaptionSection = ({ subtitles, onSubtitleEdit, onReload, isLoading = false, error = null, videoId, clipId, onTranscriptionComplete }: CaptionSectionProps) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editingText, setEditingText] = useState<string>('');
   const [localSubtitles, setLocalSubtitles] = useState<Subtitle[]>([]);
   const [isReloading, setIsReloading] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   // Update local subtitles when prop changes
   useEffect(() => {
@@ -75,6 +80,60 @@ const CaptionSection = ({ subtitles, onSubtitleEdit, onReload, isLoading = false
       setIsReloading(true);
       await onReload();
       setTimeout(() => setIsReloading(false), 1000);
+    }
+  };
+
+  // Generate captions using AI transcription
+  const handleGenerateCaptions = async () => {
+    if (!videoId && !clipId) {
+      toast({
+        title: 'Error',
+        description: 'No video or clip ID available for transcription',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    toast({
+      title: 'Generating Captions',
+      description: 'AI is transcribing your video. This may take a moment...'
+    });
+
+    try {
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId, clipId })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Transcription failed');
+      }
+
+      toast({
+        title: 'Captions Generated!',
+        description: `Language detected: ${data.language || 'auto'}`
+      });
+
+      // Notify parent to reload captions
+      if (onTranscriptionComplete && data.wordTimestampUrl) {
+        onTranscriptionComplete(data.wordTimestampUrl);
+      } else if (onReload) {
+        await onReload();
+      }
+
+    } catch (error: any) {
+      console.error('Transcription error:', error);
+      toast({
+        title: 'Transcription Failed',
+        description: error.message || 'Failed to generate captions',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -148,32 +207,52 @@ const CaptionSection = ({ subtitles, onSubtitleEdit, onReload, isLoading = false
                   <p className="text-gray-300 mb-4">{isLoading ? "Loading captions..." : "No captions found"}</p>
                 )}
 
-                {onReload && (
-                  <Button
-                    onClick={handleReload}
-                    disabled={isReloading}
-                    className="bg-purple-600 hover:bg-purple-700 text-white"
-                  >
-                    {isReloading ? (
-                      <>
-                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                        Reloading...
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        Reload Captions
-                      </>
-                    )}
-                  </Button>
-                )}
+                <div className="flex flex-col gap-2">
+                  {/* Primary: Generate Captions */}
+                  {(videoId || clipId) && (
+                    <Button
+                      onClick={handleGenerateCaptions}
+                      disabled={isGenerating}
+                      className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+                    >
+                      {isGenerating ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Generating Captions...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-4 w-4 mr-2" />
+                          Generate Captions with AI
+                        </>
+                      )}
+                    </Button>
+                  )}
+
+                  {/* Secondary: Reload if available */}
+                  {onReload && (
+                    <Button
+                      onClick={handleReload}
+                      disabled={isReloading}
+                      variant="outline"
+                      className="w-full border-white/10 text-gray-300 hover:text-white hover:bg-white/5"
+                    >
+                      {isReloading ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                          Reloading...
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          Reload Captions
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
-            <div className="mt-4">
-              <p className="text-sm text-gray-500 text-center">
-                If captions don't load automatically, click the reload button above.
-              </p>
-            </div>
           </div>
         )}
       </div>

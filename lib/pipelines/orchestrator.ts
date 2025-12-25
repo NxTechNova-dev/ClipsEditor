@@ -247,11 +247,11 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 hasWordTimestamps: true,
                 withCaptions: true,
                 subtitleUrl: jsonUrl, // Start with JSON, vtt can be generated/referenced if needed
-                // Language support
+                // Language support (cast to any as Prisma types may not be regenerated yet)
                 language: detectedLanguage,
                 textDirection: textDirection,
                 scriptType: (video as any).scriptType || 'native' // Use user preference or default
-            }
+            } as any
         });
 
         // Romanization: If user selected 'roman' or 'both' scriptType, transliterate the transcript

@@ -376,6 +376,14 @@ export default function VideoResultsPage() {
                                             }
                                         }}
                                     />
+                                    {/* Source Aspect Ratio Badge - Shows actual video dimensions */}
+                                    {video?.aspectRatio && (
+                                        <Badge
+                                            className="absolute top-2 right-2 bg-black/80 text-[9px] px-1.5 py-0.5 border-0 backdrop-blur-sm"
+                                        >
+                                            {video.aspectRatio}
+                                        </Badge>
+                                    )}
                                 </div>
                                 <div className="p-3 flex-1 flex flex-col gap-2">
                                     <div className="flex justify-between items-start gap-2">

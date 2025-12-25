@@ -725,6 +725,12 @@ function VideoEditorContent() {
                 onReload={loadWordTimestamps}
                 isLoading={isCaptionsLoading}
                 error={captionsError}
+                videoId={videoId}
+                clipId={clipId}
+                onTranscriptionComplete={(url) => {
+                  setFetchedWordTimestampsUrl(url);
+                  loadWordTimestamps();
+                }}
               />
             )}
             {selectedTool === "padding" && (

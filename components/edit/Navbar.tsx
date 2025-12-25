@@ -579,13 +579,13 @@ export default function Navbar({
       {/* Enhanced Export Progress Overlay */}
       {isExporting && (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
-          <div className="bg-white p-8 rounded-lg shadow-lg w-96 max-w-[90vw]">
-            <h3 className="text-xl font-medium mb-6 text-center">
+          <div className="bg-[#1a1a1a] border border-white/10 p-8 rounded-lg shadow-lg w-96 max-w-[90vw]">
+            <h3 className="text-xl font-medium mb-6 text-center text-white">
               {getStageInfo(exportStage).title}
             </h3>
 
             {/* Progress bar */}
-            <div className="w-full h-2 bg-gray-200 rounded-full mb-6 overflow-hidden">
+            <div className="w-full h-2 bg-gray-700 rounded-full mb-6 overflow-hidden">
               <div
                 className="h-full bg-purple-500 rounded-full transition-all duration-300"
                 style={{ width: `${exportProgress}%` }}
@@ -598,27 +598,27 @@ export default function Navbar({
                 <div key={stage} className="flex items-center">
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center mr-3 
                     ${stage === exportStage ? 'bg-purple-500 text-white' :
-                      isStepCompleted(stage) ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                      isStepCompleted(stage) ? 'bg-green-500 text-white' : 'bg-gray-700 text-gray-400'}`}>
                     {isStepCompleted(stage) ?
                       <CheckCircle2 size={16} /> :
                       <span className="text-xs">{["preparing", "fetchingCaptions", "generatingSubtitles", "processingVideo", "finalizing"].indexOf(stage) + 1}</span>}
                   </div>
                   <div className="flex-1">
-                    <p className={`text-sm font-medium ${stage === exportStage ? 'text-purple-600' :
-                      isStepCompleted(stage) ? 'text-green-600' : 'text-gray-500'}`}>
+                    <p className={`text-sm font-medium ${stage === exportStage ? 'text-purple-400' :
+                      isStepCompleted(stage) ? 'text-green-400' : 'text-gray-500'}`}>
                       {getStageInfo(stage).title}
                     </p>
                     {stage === exportStage && (
-                      <p className="text-xs text-gray-500 mt-1">{getStageInfo(stage).description}</p>
+                      <p className="text-xs text-gray-400 mt-1">{getStageInfo(stage).description}</p>
                     )}
                   </div>
                 </div>
               ))}
             </div>
 
-            <p className="text-sm text-gray-600 text-center mt-4">
+            <p className="text-sm text-gray-400 text-center mt-4">
               Please don't close this window while processing.
-              {exportStage === "processingVideo" && <span className="block text-xs mt-1 text-yellow-600">This may take a few moments depending on video length.</span>}
+              {exportStage === "processingVideo" && <span className="block text-xs mt-1 text-yellow-500">This may take a few moments depending on video length.</span>}
             </p>
           </div>
         </div>
@@ -627,17 +627,17 @@ export default function Navbar({
       {/* Save Dialog */}
       {showSaveDialog && (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
-          <div className="bg-white p-8 rounded-lg shadow-lg w-96 max-w-[90vw]">
-            <h3 className="text-xl font-medium mb-4 text-center">Video Saved</h3>
+          <div className="bg-[#1a1a1a] border border-white/10 p-8 rounded-lg shadow-lg w-96 max-w-[90vw]">
+            <h3 className="text-xl font-medium mb-4 text-center text-white">Video Saved</h3>
 
-            <p className="text-gray-600 text-center mb-6">
+            <p className="text-gray-400 text-center mb-6">
               Your video has been saved successfully. What would you like to do next?
             </p>
 
             <div className="grid grid-cols-2 gap-4">
               <Button
                 variant="outline"
-                className="flex items-center justify-center gap-2"
+                className="flex items-center justify-center gap-2 border-white/10 text-gray-300 hover:text-white hover:bg-white/5"
                 onClick={handleDownload}
               >
                 <Download size={18} />
@@ -646,7 +646,7 @@ export default function Navbar({
 
               <Button
                 variant="default"
-                className="flex items-center justify-center gap-2 bg-[#312F37] hover:bg-[#312F37]"
+                className="flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700"
                 onClick={handlePublish}
               >
                 <Share size={18} />
