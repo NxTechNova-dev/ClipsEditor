@@ -250,12 +250,13 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 // Language support
                 language: detectedLanguage,
                 textDirection: textDirection,
-                scriptType: video.scriptType || 'native' // Use user preference or default
+                scriptType: (video as any).scriptType || 'native' // Use user preference or default
             }
         });
 
         // Romanization: If user selected 'roman' or 'both' scriptType, transliterate the transcript
-        if (video.scriptType === 'roman' || video.scriptType === 'both') {
+        const userScriptType = (video as any).scriptType;
+        if (userScriptType === 'roman' || userScriptType === 'both') {
             console.log(`[Orchestrator] Romanizing transcript for ${detectedLanguage}...`);
             try {
                 const romanizedData = await transliterateWordTimestamps(transcriptData, detectedLanguage);
@@ -265,7 +266,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 // Update video with romanized text URL
                 await prisma.video.update({
                     where: { id: videoId },
-                    data: { romanizedText: romanUrl }
+                    data: { romanizedText: romanUrl } as any
                 });
                 console.log(`[Orchestrator] Romanized transcript saved: ${romanUrl}`);
             } catch (romanErr) {

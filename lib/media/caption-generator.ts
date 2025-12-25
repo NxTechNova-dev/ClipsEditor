@@ -1,6 +1,7 @@
 import { CaptionPreset } from '@/components/edit/EditSection';
 import { TextMeasurementService } from './text-measurement';
 import { getFontConfig, isRTL } from '@/lib/fonts';
+import { getScriptFontSizeMultiplier, detectWordScript } from '@/lib/language-utils';
 
 interface Word {
     word: string;
@@ -98,7 +99,13 @@ export function generateASS(
 
     const isHighQuality = preset.renderQuality === 'HIGH';
 
-    console.log(`[CaptionGenerator] Language: ${language}, RTL: ${languageIsRTL}, Font: ${fontName}`);
+    // Smart font sizing: adjust size based on script for better readability
+    const scriptName = language === 'ar' || language === 'ur' ? 'arabic' :
+        language === 'hi' ? 'devanagari' :
+            language === 'he' ? 'hebrew' : 'latin';
+    const fontSizeMultiplier = getScriptFontSizeMultiplier(scriptName);
+
+    console.log(`[CaptionGenerator] Language: ${language}, RTL: ${languageIsRTL}, Font: ${fontName}, SizeMultiplier: ${fontSizeMultiplier}`);
 
     // Colors
     const primaryColor = convertHexToASSColor(preset.textColor || preset.color);
@@ -125,7 +132,8 @@ export function generateASS(
     const shadow = preset.textShadow ? '1' : '0';
     const fontSize = preset.fontSize || 24;
     const scale = preset.scale || 1.0;
-    const scaledFontSize = Math.round(fontSize * scale);
+    // Apply smart font sizing for non-Latin scripts (Arabic/Hindi need larger fonts)
+    const scaledFontSize = Math.round(fontSize * scale * fontSizeMultiplier);
     const letterSpacing = preset.letterSpacing || 0;
 
     // High Quality Vector Logic Setup
