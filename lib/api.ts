@@ -103,13 +103,14 @@ export async function createVideoProcessingJob(
 export async function uploadVideoOnly(
   file: File,
   onProgress?: (progress: number) => void,
-  metadata?: { duration?: number; width?: number; height?: number }
+  metadata?: { duration?: number; width?: number; height?: number; aspectRatio?: string }
 ): Promise<Response> {
   const formData = new FormData();
   formData.append("file", file);
   if (metadata?.duration) formData.append("duration", metadata.duration.toString());
   if (metadata?.width) formData.append("width", metadata.width.toString());
   if (metadata?.height) formData.append("height", metadata.height.toString());
+  if (metadata?.aspectRatio) formData.append("aspect_ratio", metadata.aspectRatio);
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();

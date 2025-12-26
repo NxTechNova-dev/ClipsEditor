@@ -157,7 +157,12 @@ export function MediaLibrary() {
                     setUploadProgress(Math.round(progress));
                     setStatusMessage("Uploading Video...");
                 },
-                { duration: metadata.duration, width: metadata.width, height: metadata.height }
+                {
+                    duration: metadata.duration,
+                    width: metadata.width,
+                    height: metadata.height,
+                    aspectRatio: aspectRatio
+                }
             );
 
             if (!jobResponse.ok) {

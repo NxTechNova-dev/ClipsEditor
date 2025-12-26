@@ -272,50 +272,69 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             console.log(`[Orchestrator] Transcript has ${transcriptData?.segments?.length || 0} segments`);
 
             // Wrap entire romanization in a 60-second timeout to prevent blocking
-            const ROMANIZATION_TIMEOUT_MS = 60000; // 60 seconds max
+            const ROMANIZATION_TIMEOUT_MS = 120000; // 120 seconds max
             const romanizationPromise = (async () => {
                 const startTime = Date.now();
-                const romanizedData = await transliterateWordTimestamps(transcriptData, detectedLanguage);
-                const romanizationTime = Date.now() - startTime;
-                console.log(`[Orchestrator] Romanization completed in ${romanizationTime}ms`);
 
-                // Verify romanization actually produced different output
-                const originalSample = transcriptData?.text?.substring(0, 50) || '';
-                const romanizedSample = romanizedData?.text?.substring(0, 50) || '';
-                console.log(`[Orchestrator] Original:   "${originalSample}..."`);
-                console.log(`[Orchestrator] Romanized:  "${romanizedSample}..."`);
+                try {
+                    const romanizedData = await transliterateWordTimestamps(transcriptData, detectedLanguage);
+                    const romanizationTime = Date.now() - startTime;
+                    console.log(`[Orchestrator] Romanization completed in ${romanizationTime}ms`);
 
-                // Save romanized transcript
-                const romanFileName = `transcript-roman-${videoId}-${Date.now()}.json`;
-                const romanUrl = await saveToLocalStorage(JSON.stringify(romanizedData), romanFileName, 'transcripts');
-                console.log(`[Orchestrator] Romanized file saved: ${romanFileName}`);
+                    // Verify romanization actually produced different output
+                    const originalSample = transcriptData?.text?.substring(0, 50) || '';
+                    const romanizedSample = romanizedData?.text?.substring(0, 50) || '';
+                    console.log(`[Orchestrator] Original:   "${originalSample}..."`);
+                    console.log(`[Orchestrator] Romanized:  "${romanizedSample}..."`);
 
-                // Update video with romanized text URL
-                await prisma.video.update({
-                    where: { id: videoId },
-                    data: { romanizedText: romanUrl } as any
-                });
+                    // Check if they are identical (indicates silent failure/no-op)
+                    // We allow some overlap, but if they are exactly equality, something is wrong (unless it was already latin)
+                    if (originalSample === romanizedSample && detectedLanguage !== 'en') {
+                        console.warn("[Orchestrator] Romanized text is identical to original. Skipping save.");
+                        return false;
+                    }
 
-                console.log(`[Orchestrator] ✅ Romanized URL saved: ${romanUrl}`);
-                return true;
+                    // Save romanized transcript
+                    const romanFileName = `transcript-roman-${videoId}-${Date.now()}.json`;
+                    const romanUrl = await saveToLocalStorage(JSON.stringify(romanizedData), romanFileName, 'transcripts');
+                    console.log(`[Orchestrator] Romanized file saved: ${romanFileName}`);
+
+                    // Update video with romanized text URL
+                    await prisma.video.update({
+                        where: { id: videoId },
+                        data: { romanizedText: romanUrl }
+                    });
+
+                    console.log(`[Orchestrator] ✅ Romanized URL saved: ${romanUrl}`);
+                    return true;
+                } catch (err: any) {
+                    console.error(`[Orchestrator] ❌ Transliteration threw error:`, err.message);
+                    throw err; // Propagate to trigger the catch block below
+                }
             })();
 
-            const timeoutPromise = new Promise<boolean>((resolve) => {
+            const timeoutPromise = new Promise<boolean>((_, reject) => {
                 setTimeout(() => {
-                    console.error(`[Orchestrator] ⏱️ ROMANIZATION TIMEOUT - exceeded ${ROMANIZATION_TIMEOUT_MS}ms`);
-                    console.error(`[Orchestrator] Skipping romanization to continue processing...`);
-                    resolve(false);
+                    reject(new Error(`Romanization timed out after ${ROMANIZATION_TIMEOUT_MS}ms`));
                 }, ROMANIZATION_TIMEOUT_MS);
             });
 
             try {
-                const success = await Promise.race([romanizationPromise, timeoutPromise]);
-                if (!success) {
-                    console.log(`[Orchestrator] Romanization skipped due to timeout - continuing with original transcript`);
-                }
+                // Race between completion and timeout
+                await Promise.race([romanizationPromise, timeoutPromise]);
             } catch (romanErr: any) {
-                console.error(`[Orchestrator] ❌ ROMANIZATION FAILED:`, romanErr.message || romanErr);
-                console.error(`[Orchestrator] Continuing without romanization...`);
+                console.error(`[Orchestrator] ❌ ROMANIZATION FAILED/TIMED OUT:`, romanErr.message || romanErr);
+                console.error(`[Orchestrator] Clearing invalid romanizedText reference...`);
+
+                // CRITICIAL: If it failed, ensure we DON'T have a stale URL that points to wrong data
+                // Note: We might want to keep the old one if we are re-running? 
+                // But for now, failure means we don't have valid new romanization.
+                // Actually, if we are in "update" loop, maybe not. 
+                // But usually this runs on fresh ingestion.
+                await prisma.video.update({
+                    where: { id: videoId },
+                    data: { romanizedText: null } // Clear it so UI falls back to native
+                });
             }
         } else {
             console.log(`[Orchestrator] Skipping romanization (scriptType: ${userScriptType || 'native'})`);

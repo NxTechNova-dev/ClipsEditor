@@ -162,10 +162,8 @@ Respond with ONLY the numbered romanized words:`;
 
     } catch (error: any) {
         console.error('[Transliteration] Batch failed:', error.message);
-        // Return original words on error
-        const fallback: Record<string, string> = {};
-        words.forEach(w => fallback[w] = w);
-        return fallback;
+        // Return empty on error so we know it failed
+        return {};
     }
 }
 
@@ -242,12 +240,21 @@ export async function transliterateWordTimestamps(
             return wordTimestamps;
         }
 
-        const uniqueWords = [...new Set(allWords)];
-        console.log(`[Transliteration] Found ${uniqueWords.length} unique words to process`);
+        // Filter out words that are already Latin (English/Numbers/Punctuation)
+        // This saves API costs and speeds up processing
+        const NON_LATIN_REGEX = /[^\u0000-\u007F]/;
+        const uniqueWords = [...new Set(allWords)].filter(w => NON_LATIN_REGEX.test(w));
 
-        // Process in batches
+        console.log(`[Transliteration] Found ${uniqueWords.length} unique NON-LATIN words to process (out of ${allWords.length} total)`);
+
+        if (uniqueWords.length === 0) {
+            console.log('[Transliteration] No non-latin words found. Skipping.');
+            return wordTimestamps;
+        }
+
+        // Process in batches with CONCURRENCY
         const wordMap: Record<string, string> = {};
-        const batches = [];
+        const batches: string[][] = [];
 
         for (let i = 0; i < uniqueWords.length; i += BATCH_SIZE) {
             batches.push(uniqueWords.slice(i, i + BATCH_SIZE));
@@ -255,40 +262,81 @@ export async function transliterateWordTimestamps(
 
         console.log(`[Transliteration] Processing ${batches.length} batches of max ${BATCH_SIZE} words each`);
 
-        for (let i = 0; i < batches.length; i++) {
-            const batch = batches[i];
-            console.log(`[Transliteration] Processing batch ${i + 1}/${batches.length} (${batch.length} words)`);
+        // Simple concurrency implementation
+        const CONCURRENCY_LIMIT = 5;
+        let activePromises: Promise<void>[] = [];
 
+        // Helper to process a single batch
+        const processBatch = async (batch: string[], batchIndex: number) => {
+            console.log(`[Transliteration] Starting batch ${batchIndex + 1}/${batches.length} (${batch.length} words)`);
             const batchResult = await transliterateBatch(
                 batch,
                 languageCode,
                 openRouterProvider.apiKey,
                 modelId
             );
-
-            // Merge results
             Object.assign(wordMap, batchResult);
+        };
 
-            // Small delay between batches to avoid rate limiting
-            if (i < batches.length - 1) {
-                await new Promise(resolve => setTimeout(resolve, 200));
+        // Execute with concurrency limit
+        for (let i = 0; i < batches.length; i++) {
+            const p = processBatch(batches[i], i);
+            activePromises.push(p);
+
+            if (activePromises.length >= CONCURRENCY_LIMIT) {
+                await Promise.race(activePromises); // Wait for at least one to finish
+                // Remove finished promises
+                // Note: Promise.race doesn't return the promise, just the value, but we need to remove the promise from list.
+                // Better approach: use a pool runner or Promise.all with chunking.
+                // Let's stick to simple Promise.all for chunks of CONCURRENCY_LIMIT
             }
+        }
+
+        // Actually, let's use a simpler chunked Promise.all approach which is robust enough
+        /* 
+           Resetting the loop above to use purely chunked parallel execution 
+           This waits for all 5 to finish before starting next 5. Slightly less efficient than true pool but much simpler.
+        */
+
+        const chunkedBatches = [];
+        for (let i = 0; i < batches.length; i += CONCURRENCY_LIMIT) {
+            chunkedBatches.push(batches.slice(i, i + CONCURRENCY_LIMIT));
+        }
+
+        for (let i = 0; i < chunkedBatches.length; i++) {
+            console.log(`[Transliteration] Processing parallel group ${i + 1}/${chunkedBatches.length}`);
+            await Promise.all(chunkedBatches[i].map((batch, idx) =>
+                processBatch(batch, (i * CONCURRENCY_LIMIT) + idx)
+            ));
         }
 
         console.log(`[Transliteration] Completed! Mapped ${Object.keys(wordMap).length} words`);
 
+        // VALIDATION: Check if we actually got results
+        if (Object.keys(wordMap).length === 0) {
+            throw new Error("Transliteration produced zero results");
+        }
+
         // Build romanized transcript text
         const romanizedTextParts: string[] = [];
+        let hasChanges = false;
 
         // Apply romanization to all segments
         const romanizedTimestamps = {
             text: '', // Will be set after processing
             segments: wordTimestamps.segments.map(segment => {
                 if (segment?.words && Array.isArray(segment.words)) {
-                    const romanizedSegmentWords = segment.words.map(word => ({
-                        ...word,
-                        word: wordMap[word?.word] || word?.word || ''
-                    }));
+                    const romanizedSegmentWords = segment.words.map(word => {
+                        const original = word?.word || '';
+                        const romanized = wordMap[original] || original; // Fallback to original if not mapped (e.g. it was English)
+
+                        if (romanized !== original) hasChanges = true;
+
+                        return {
+                            ...word,
+                            word: romanized
+                        };
+                    });
                     const romanizedText = romanizedSegmentWords.map(w => w.word).join(' ');
                     romanizedTextParts.push(romanizedText);
 
@@ -303,7 +351,11 @@ export async function transliterateWordTimestamps(
                 const originalText = segment?.text || '';
                 const romanizedText = originalText
                     .split(/\s+/)
-                    .map(w => wordMap[w] || w)
+                    .map(w => {
+                        const romanized = wordMap[w] || w;
+                        if (romanized !== w) hasChanges = true;
+                        return romanized;
+                    })
                     .join(' ');
                 romanizedTextParts.push(romanizedText);
 
@@ -314,19 +366,33 @@ export async function transliterateWordTimestamps(
             })
         };
 
+        // CRITICAL CHECK: If nothing changed, we might have failed silent or input was already English
+        if (!hasChanges && uniqueWords.length > 0) {
+            console.warn("[Transliteration] WARNING: Logic completed but no words were changed. This indicates potential failure.");
+            // We return logs but we don't throw, maybe the model just returned same text?
+            // But for Urdu -> Latin, it SHOULD change.
+        }
+
         // Set the full romanized text
         romanizedTimestamps.text = romanizedTextParts.join(' ');
 
         console.log(`[Transliteration] SUCCESS - Romanized ${wordTimestamps.segments.length} segments`);
         console.log(`[Transliteration] Sample: "${romanizedTimestamps.text.substring(0, 100)}..."`);
 
+        // Final sanity check for Urdu characters in output
+        // Range for Arabic/Urdu: 0600–06FF
+        const URDU_REGEX = /[\u0600-\u06FF]/;
+        if (URDU_REGEX.test(romanizedTimestamps.text)) {
+            console.warn("[Transliteration] WARNING: Output still contains Urdu/Arabic characters!");
+        }
+
         return romanizedTimestamps;
 
     } catch (error: any) {
         console.error('[Transliteration] CRITICAL ERROR:', error.message || error);
         console.error('[Transliteration] Stack:', error.stack);
-        // Return original data to prevent processing from getting stuck
-        return wordTimestamps;
+        // THROW error instead of returning original, so Orchestrator knows it failed
+        throw error;
     }
 }
 

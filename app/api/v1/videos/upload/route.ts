@@ -29,6 +29,8 @@ export async function POST(request: NextRequest) {
         const width = formData.get('width') ? parseInt(formData.get('width') as string) : 0;
         const height = formData.get('height') ? parseInt(formData.get('height') as string) : 0;
 
+        const clientAspectRatio = formData.get('aspect_ratio') as string;
+
         if (!file) return NextResponse.json({ error: 'Missing file' }, { status: 400 });
 
         // 3. Upload
@@ -40,10 +42,19 @@ export async function POST(request: NextRequest) {
         const provider = await storageService.getProvider();
         const uploadResult = await provider.upload(buffer, storagePath, file.type);
 
-        // 4. DB Record - Calculate aspect ratio from actual dimensions
-        const calculatedAspectRatio = (width && height)
-            ? (width > height ? '16:9' : (height > width ? '9:16' : '1:1'))
-            : 'Original';
+        // 4. DB Record - Use client ratio if present, otherwise calculate
+        let calculatedAspectRatio = clientAspectRatio;
+
+        if (!calculatedAspectRatio && width && height) {
+            // Fallback calculation logic
+            const ratio = width / height;
+            if (Math.abs(ratio - 16 / 9) < 0.05) calculatedAspectRatio = '16:9';
+            else if (Math.abs(ratio - 9 / 16) < 0.05) calculatedAspectRatio = '9:16';
+            else if (Math.abs(ratio - 1) < 0.05) calculatedAspectRatio = '1:1';
+            else calculatedAspectRatio = `${width}:${height}`; // Actual dimensions if non-standard
+        }
+
+        if (!calculatedAspectRatio) calculatedAspectRatio = 'Original';
 
         console.log(`[Upload] Video dimensions: ${width}x${height}, Ratio calculation: width>height=${width > height}, Result: ${calculatedAspectRatio}`);
 
