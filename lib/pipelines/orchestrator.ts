@@ -271,7 +271,9 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             console.log(`[Orchestrator] *** STARTING ROMANIZATION for ${detectedLanguage} ***`);
             console.log(`[Orchestrator] Transcript has ${transcriptData?.segments?.length || 0} segments`);
 
-            try {
+            // Wrap entire romanization in a 60-second timeout to prevent blocking
+            const ROMANIZATION_TIMEOUT_MS = 60000; // 60 seconds max
+            const romanizationPromise = (async () => {
                 const startTime = Date.now();
                 const romanizedData = await transliterateWordTimestamps(transcriptData, detectedLanguage);
                 const romanizationTime = Date.now() - startTime;
@@ -294,19 +296,26 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     data: { romanizedText: romanUrl } as any
                 });
 
-                // VERIFY the save actually worked
-                const verifyVideo = await prisma.video.findUnique({ where: { id: videoId } });
-                if ((verifyVideo as any)?.romanizedText === romanUrl) {
-                    console.log(`[Orchestrator] ✅ Romanized URL saved and verified: ${romanUrl}`);
-                } else {
-                    console.error(`[Orchestrator] ❌ Romanized URL NOT saved correctly!`);
-                    console.error(`[Orchestrator] Expected: ${romanUrl}`);
-                    console.error(`[Orchestrator] Got: ${(verifyVideo as any)?.romanizedText}`);
+                console.log(`[Orchestrator] ✅ Romanized URL saved: ${romanUrl}`);
+                return true;
+            })();
+
+            const timeoutPromise = new Promise<boolean>((resolve) => {
+                setTimeout(() => {
+                    console.error(`[Orchestrator] ⏱️ ROMANIZATION TIMEOUT - exceeded ${ROMANIZATION_TIMEOUT_MS}ms`);
+                    console.error(`[Orchestrator] Skipping romanization to continue processing...`);
+                    resolve(false);
+                }, ROMANIZATION_TIMEOUT_MS);
+            });
+
+            try {
+                const success = await Promise.race([romanizationPromise, timeoutPromise]);
+                if (!success) {
+                    console.log(`[Orchestrator] Romanization skipped due to timeout - continuing with original transcript`);
                 }
             } catch (romanErr: any) {
                 console.error(`[Orchestrator] ❌ ROMANIZATION FAILED:`, romanErr.message || romanErr);
-                console.error(`[Orchestrator] Stack:`, romanErr.stack);
-                // Continue without romanization - not a critical failure
+                console.error(`[Orchestrator] Continuing without romanization...`);
             }
         } else {
             console.log(`[Orchestrator] Skipping romanization (scriptType: ${userScriptType || 'native'})`);

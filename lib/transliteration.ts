@@ -43,24 +43,26 @@ interface TransliterationResult {
 }
 
 /**
- * Fetch with timeout wrapper
+ * Fetch with timeout wrapper using Promise.race
+ * AbortController doesn't always work in serverless environments
  */
 async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs: number): Promise<Response> {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    console.log(`[Transliteration] Making API call with ${timeoutMs}ms timeout...`);
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => {
+            reject(new Error(`API request timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+    });
+
+    const fetchPromise = fetch(url, options);
 
     try {
-        const response = await fetch(url, {
-            ...options,
-            signal: controller.signal
-        });
-        clearTimeout(timeoutId);
+        const response = await Promise.race([fetchPromise, timeoutPromise]);
+        console.log(`[Transliteration] API call completed successfully`);
         return response;
     } catch (error: any) {
-        clearTimeout(timeoutId);
-        if (error.name === 'AbortError') {
-            throw new Error(`Request timed out after ${timeoutMs}ms`);
-        }
+        console.error(`[Transliteration] API call failed:`, error.message);
         throw error;
     }
 }
