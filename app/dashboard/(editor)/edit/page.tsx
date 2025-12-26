@@ -158,7 +158,14 @@ function VideoEditorContent() {
             }
 
             // Set timestamp URL to trigger effect loading
-            if (data.wordTimestampUrl) {
+            // Use romanizedText if user selected 'roman' scriptType, otherwise use original
+            const scriptType = data.scriptType as string | undefined;
+            const romanizedUrl = data.romanizedText as string | undefined;
+
+            if (scriptType === 'roman' && romanizedUrl) {
+              console.log("[Editor] Using romanized captions:", romanizedUrl);
+              setFetchedWordTimestampsUrl(romanizedUrl);
+            } else if (data.wordTimestampUrl) {
               console.log("Found timestamps in API data:", data.wordTimestampUrl);
               setFetchedWordTimestampsUrl(data.wordTimestampUrl);
             }
