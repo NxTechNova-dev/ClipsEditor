@@ -132,8 +132,17 @@ export function generateASS(
     const shadow = preset.textShadow ? '1' : '0';
     const fontSize = preset.fontSize || 24;
     const scale = preset.scale || 1.0;
+
+    // Width-based scaling to match preview (WYSIWYG)
+    // Preview uses: baseScaleFactor=0.4, referenceWidth=400
+    // Formula: fontSize * 0.4 * (videoWidth / 400) * scale
+    // For 1080p: 0.4 * (1080/400) = 1.08
+    const baseScaleFactor = 0.4;
+    const referenceWidth = 400;
+    const widthScaleFactor = baseScaleFactor * (width / referenceWidth);
+
     // Apply smart font sizing for non-Latin scripts (Arabic/Hindi need larger fonts)
-    const scaledFontSize = Math.round(fontSize * scale * fontSizeMultiplier);
+    const scaledFontSize = Math.round(fontSize * widthScaleFactor * scale * fontSizeMultiplier);
     const letterSpacing = preset.letterSpacing || 0;
 
     // High Quality Vector Logic Setup
