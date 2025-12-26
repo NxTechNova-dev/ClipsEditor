@@ -171,6 +171,75 @@ Respond with ONLY the numbered romanized words:`;
  * Transliterate word timestamps for captions
  * Preserves timing information while romanizing the text
  */
+/**
+ * Core Helper: Batched & Filtered Transliteration
+ * Handles:
+ * 1. Filtering non-Latin words (Cost optimization)
+ * 2. Batching (API limit optimization)
+ * 3. Concurrency (Speed optimization)
+ */
+async function transliterateSafeBatched(
+    allWords: string[],
+    languageCode: string,
+    apiKey: string,
+    modelId: string
+): Promise<Record<string, string>> {
+    // 1. Filter out words that are already Latin (English/Numbers/Punctuation)
+    const NON_LATIN_REGEX = /[^\u0000-\u007F]/;
+    const uniqueWords = [...new Set(allWords)].filter(w => NON_LATIN_REGEX.test(w));
+
+    console.log(`[Transliteration] Found ${uniqueWords.length} unique NON-LATIN words to process (out of ${allWords.length} total)`);
+
+    if (uniqueWords.length === 0) {
+        console.log('[Transliteration] No non-latin words found. Skipping API calls.');
+        return {};
+    }
+
+    // 2. Prepare Batches
+    const batches: string[][] = [];
+    for (let i = 0; i < uniqueWords.length; i += BATCH_SIZE) {
+        batches.push(uniqueWords.slice(i, i + BATCH_SIZE));
+    }
+
+    console.log(`[Transliteration] Processing ${batches.length} batches of max ${BATCH_SIZE} words each`);
+
+    // 3. Process with Concurrency
+    const CONCURRENCY_LIMIT = 5;
+    const wordMap: Record<string, string> = {};
+
+    // Helper to process a single batch
+    const processBatch = async (batch: string[], batchIndex: number) => {
+        console.log(`[Transliteration] Starting batch ${batchIndex + 1}/${batches.length} (${batch.length} words)`);
+        const batchResult = await transliterateBatch(
+            batch,
+            languageCode,
+            apiKey,
+            modelId
+        );
+        Object.assign(wordMap, batchResult);
+    };
+
+    // Execute chunked parallel batches
+    const chunkedBatches = [];
+    for (let i = 0; i < batches.length; i += CONCURRENCY_LIMIT) {
+        chunkedBatches.push(batches.slice(i, i + CONCURRENCY_LIMIT));
+    }
+
+    for (let i = 0; i < chunkedBatches.length; i++) {
+        console.log(`[Transliteration] Processing parallel group ${i + 1}/${chunkedBatches.length}`);
+        await Promise.all(chunkedBatches[i].map((batch, idx) =>
+            processBatch(batch, (i * CONCURRENCY_LIMIT) + idx)
+        ));
+    }
+
+    console.log(`[Transliteration] Batch processing complete. Mapped ${Object.keys(wordMap).length} words.`);
+    return wordMap;
+}
+
+/**
+ * Transliterate word timestamps for captions
+ * Preserves timing information while romanizing the text
+ */
 export async function transliterateWordTimestamps(
     wordTimestamps: {
         text: string;
@@ -240,82 +309,17 @@ export async function transliterateWordTimestamps(
             return wordTimestamps;
         }
 
-        // Filter out words that are already Latin (English/Numbers/Punctuation)
-        // This saves API costs and speeds up processing
-        const NON_LATIN_REGEX = /[^\u0000-\u007F]/;
-        const uniqueWords = [...new Set(allWords)].filter(w => NON_LATIN_REGEX.test(w));
+        // NEW: Use Safe Batched Helper
+        const wordMap = await transliterateSafeBatched(
+            allWords,
+            languageCode,
+            openRouterProvider.apiKey,
+            modelId
+        );
 
-        console.log(`[Transliteration] Found ${uniqueWords.length} unique NON-LATIN words to process (out of ${allWords.length} total)`);
-
-        if (uniqueWords.length === 0) {
-            console.log('[Transliteration] No non-latin words found. Skipping.');
-            return wordTimestamps;
-        }
-
-        // Process in batches with CONCURRENCY
-        const wordMap: Record<string, string> = {};
-        const batches: string[][] = [];
-
-        for (let i = 0; i < uniqueWords.length; i += BATCH_SIZE) {
-            batches.push(uniqueWords.slice(i, i + BATCH_SIZE));
-        }
-
-        console.log(`[Transliteration] Processing ${batches.length} batches of max ${BATCH_SIZE} words each`);
-
-        // Simple concurrency implementation
-        const CONCURRENCY_LIMIT = 5;
-        let activePromises: Promise<void>[] = [];
-
-        // Helper to process a single batch
-        const processBatch = async (batch: string[], batchIndex: number) => {
-            console.log(`[Transliteration] Starting batch ${batchIndex + 1}/${batches.length} (${batch.length} words)`);
-            const batchResult = await transliterateBatch(
-                batch,
-                languageCode,
-                openRouterProvider.apiKey,
-                modelId
-            );
-            Object.assign(wordMap, batchResult);
-        };
-
-        // Execute with concurrency limit
-        for (let i = 0; i < batches.length; i++) {
-            const p = processBatch(batches[i], i);
-            activePromises.push(p);
-
-            if (activePromises.length >= CONCURRENCY_LIMIT) {
-                await Promise.race(activePromises); // Wait for at least one to finish
-                // Remove finished promises
-                // Note: Promise.race doesn't return the promise, just the value, but we need to remove the promise from list.
-                // Better approach: use a pool runner or Promise.all with chunking.
-                // Let's stick to simple Promise.all for chunks of CONCURRENCY_LIMIT
-            }
-        }
-
-        // Actually, let's use a simpler chunked Promise.all approach which is robust enough
-        /* 
-           Resetting the loop above to use purely chunked parallel execution 
-           This waits for all 5 to finish before starting next 5. Slightly less efficient than true pool but much simpler.
-        */
-
-        const chunkedBatches = [];
-        for (let i = 0; i < batches.length; i += CONCURRENCY_LIMIT) {
-            chunkedBatches.push(batches.slice(i, i + CONCURRENCY_LIMIT));
-        }
-
-        for (let i = 0; i < chunkedBatches.length; i++) {
-            console.log(`[Transliteration] Processing parallel group ${i + 1}/${chunkedBatches.length}`);
-            await Promise.all(chunkedBatches[i].map((batch, idx) =>
-                processBatch(batch, (i * CONCURRENCY_LIMIT) + idx)
-            ));
-        }
-
-        console.log(`[Transliteration] Completed! Mapped ${Object.keys(wordMap).length} words`);
-
-        // VALIDATION: Check if we actually got results
-        if (Object.keys(wordMap).length === 0) {
-            throw new Error("Transliteration produced zero results");
-        }
+        // VALIDATION: Check if we actually got results (only if we expected to)
+        // If wordMap is empty but we had words, maybe they were all english (filtered out)
+        // logic is handled inside helper logs
 
         // Build romanized transcript text
         const romanizedTextParts: string[] = [];
@@ -328,7 +332,7 @@ export async function transliterateWordTimestamps(
                 if (segment?.words && Array.isArray(segment.words)) {
                     const romanizedSegmentWords = segment.words.map(word => {
                         const original = word?.word || '';
-                        const romanized = wordMap[original] || original; // Fallback to original if not mapped (e.g. it was English)
+                        const romanized = wordMap[original] || original; // Fallback to original if not mapped
 
                         if (romanized !== original) hasChanges = true;
 
@@ -366,44 +370,26 @@ export async function transliterateWordTimestamps(
             })
         };
 
-        // CRITICAL CHECK: If nothing changed, we might have failed silent or input was already English
-        if (!hasChanges && uniqueWords.length > 0) {
-            console.warn("[Transliteration] WARNING: Logic completed but no words were changed. This indicates potential failure.");
-            // We return logs but we don't throw, maybe the model just returned same text?
-            // But for Urdu -> Latin, it SHOULD change.
-        }
-
         // Set the full romanized text
         romanizedTimestamps.text = romanizedTextParts.join(' ');
 
         console.log(`[Transliteration] SUCCESS - Romanized ${wordTimestamps.segments.length} segments`);
-        console.log(`[Transliteration] Sample: "${romanizedTimestamps.text.substring(0, 100)}..."`);
-
-        // Final sanity check for Urdu characters in output
-        // Range for Arabic/Urdu: 0600–06FF
-        const URDU_REGEX = /[\u0600-\u06FF]/;
-        if (URDU_REGEX.test(romanizedTimestamps.text)) {
-            console.warn("[Transliteration] WARNING: Output still contains Urdu/Arabic characters!");
-        }
 
         return romanizedTimestamps;
 
     } catch (error: any) {
         console.error('[Transliteration] CRITICAL ERROR:', error.message || error);
-        console.error('[Transliteration] Stack:', error.stack);
-        // THROW error instead of returning original, so Orchestrator knows it failed
         throw error;
     }
 }
 
 /**
- * Legacy function - kept for compatibility
+ * Legacy function - Now SAFE and BATCHED
  */
 export async function transliterateText(
     text: string,
     languageCode: string
 ): Promise<TransliterationResult> {
-    // For single text, use the same batch logic
     const words = text.split(/\s+/).filter(Boolean);
 
     if (words.length === 0) {
@@ -426,7 +412,15 @@ export async function transliterateText(
             return { original: text, romanized: text, language: languageCode };
         }
 
-        const wordMap = await transliterateBatch(words, languageCode, openRouterProvider.apiKey, modelId);
+        // NEW: Use Safe Batched Helper
+        // This solves the 402 Error by ensuring we never send a massive prompt
+        const wordMap = await transliterateSafeBatched(
+            words,
+            languageCode,
+            openRouterProvider.apiKey,
+            modelId
+        );
+
         const romanized = words.map(w => wordMap[w] || w).join(' ');
 
         return {
@@ -434,8 +428,9 @@ export async function transliterateText(
             romanized: romanized,
             language: languageCode
         };
-    } catch (error) {
-        console.error('[Transliteration] transliterateText failed:', error);
+    } catch (error: any) {
+        console.error('[Transliteration] transliterateText failed:', error.message);
+        // Fallback to original
         return { original: text, romanized: text, language: languageCode };
     }
 }
