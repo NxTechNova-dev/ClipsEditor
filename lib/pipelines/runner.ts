@@ -37,23 +37,11 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
     if (step.source === 'EXTERNAL_API') {
         let { providerId, modelId } = step.config;
 
-        // For LLM steps (clip_selection, script_generation), use defaultTextModel from AppSettings if available
-        if (stepId === 'clip_selection' || stepId === 'script_generation') {
-            const appSettings = await prisma.appSettings.findFirst();
-            if (appSettings?.defaultTextModel) {
-                console.log(`[Pipeline] Overriding model with defaultTextModel: ${appSettings.defaultTextModel}`);
-                modelId = appSettings.defaultTextModel;
+        // 1. Fetch Config
+        // Removed Override Logic: The pipeline config should be the source of truth.
+        // If a user selects "Replicate" -> "GPT5" in the pipeline UI, we must use that,
+        // instead of silently forcing the globally default text model (which causes 402 errors if it's OpenRouter).
 
-                // Determine provider from model format (e.g., "google/gemini-2.0-flash-exp:free" -> OpenRouter)
-                if (modelId.includes('/') && !modelId.startsWith('replicate/')) {
-                    // OpenRouter-style model ID
-                    const openRouterProvider = await prisma.aiProvider.findFirst({ where: { slug: 'openrouter' } });
-                    if (openRouterProvider) {
-                        providerId = openRouterProvider.id;
-                    }
-                }
-            }
-        }
 
         // Fetch Provider Details for API Key and Type
         const provider = await prisma.aiProvider.findUnique({
