@@ -138,6 +138,34 @@ export function ClipsList() {
         );
     }
 
+    // Helper for relative time with granular units
+    const getRelativeTime = (dateString: string) => {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return "Recently";
+
+        const now = new Date();
+        const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+        if (diffInSeconds < 60) {
+            return `${Math.max(1, diffInSeconds)}s ago`;
+        }
+
+        const minutes = Math.floor(diffInSeconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+
+        const days = Math.floor(hours / 24);
+        if (days < 30) return `${days}d ago`;
+
+        const months = Math.floor(days / 30);
+        if (months < 12) return `${months}mo ago`;
+
+        const years = Math.floor(months / 12);
+        return `${years}y ago`;
+    };
+
     return (
         <div className="space-y-4">
             <h2 className="text-lg font-semibold text-white flex items-center gap-2">
@@ -185,13 +213,15 @@ export function ClipsList() {
                         </div>
 
                         <CardContent className="p-3 flex-1 flex flex-col gap-2">
-                            <div className="flex justify-between items-start gap-2">
+                            <div className="flex flex-col gap-1">
                                 <h3 className="font-medium text-white text-sm line-clamp-2" title={clip.title || `Clip ${clip.id}`}>
                                     {clip.title || `Clip ${clip.id}`}
                                 </h3>
-                                <Badge variant="outline" className="bg-white/5 text-[10px] border-white/10 shrink-0">
-                                    {formatDistanceToNow(new Date(clip.createdAt), { addSuffix: true })}
-                                </Badge>
+                                <div className="flex items-center gap-2 text-[10px] text-gray-400">
+                                    <Badge variant="outline" className="bg-white/5 text-[10px] border-white/10 shrink-0 font-normal text-gray-400 px-1.5 py-0 h-5">
+                                        {getRelativeTime(clip.createdAt)}
+                                    </Badge>
+                                </div>
                             </div>
 
                             {clip.previewText && (
