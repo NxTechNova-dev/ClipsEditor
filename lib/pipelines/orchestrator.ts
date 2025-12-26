@@ -243,11 +243,17 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
         console.log(`[Storage] Saved transcript: ${jsonUrl}`);
 
         // Extract detected language from Whisper response
-        const detectedLanguage = transcriptData.language || transcriptData.detected_language || 'en';
-        const RTL_LANGUAGES = ['ar', 'ur', 'he', 'fa', 'ps', 'ku', 'sd', 'yi'];
-        const textDirection = RTL_LANGUAGES.includes(detectedLanguage) ? 'rtl' : 'ltr';
+        const detectedFromAi = transcriptData.language || transcriptData.detected_language || 'en';
 
-        console.log(`[Orchestrator] Detected language: ${detectedLanguage}, direction: ${textDirection}`);
+        // Use user-specified language if available, otherwise fallback to AI detection
+        // This is CRITICAL for mixed-language content where AI might detect 'en' but user specific 'ur'
+        const finalLanguage = (video as any).language || detectedFromAi;
+
+        const RTL_LANGUAGES = ['ar', 'ur', 'he', 'fa', 'ps', 'ku', 'sd', 'yi'];
+        const textDirection = RTL_LANGUAGES.includes(finalLanguage) ? 'rtl' : 'ltr';
+
+        console.log(`[Orchestrator] Language determination: User='${(video as any).language}', AI='${detectedFromAi}' -> Final='${finalLanguage}'`);
+        console.log(`[Orchestrator] Direction: ${textDirection}`);
 
         await prisma.video.update({
             where: { id: videoId },
@@ -257,7 +263,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 withCaptions: true,
                 subtitleUrl: jsonUrl, // Start with JSON, vtt can be generated/referenced if needed
                 // Language support (cast to any as Prisma types may not be regenerated yet)
-                language: detectedLanguage,
+                language: finalLanguage,
                 textDirection: textDirection,
                 scriptType: (video as any).scriptType || 'native' // Use user preference or default
             } as any
@@ -268,7 +274,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
         console.log(`[Orchestrator] User scriptType preference: "${userScriptType || 'not set'}"`);
 
         if (userScriptType === 'roman' || userScriptType === 'both') {
-            console.log(`[Orchestrator] *** STARTING ROMANIZATION for ${detectedLanguage} ***`);
+            console.log(`[Orchestrator] *** STARTING ROMANIZATION for ${finalLanguage} ***`);
             console.log(`[Orchestrator] Transcript has ${transcriptData?.segments?.length || 0} segments`);
 
             // Wrap entire romanization in a 60-second timeout to prevent blocking
@@ -277,7 +283,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                 const startTime = Date.now();
 
                 try {
-                    const romanizedData = await transliterateWordTimestamps(transcriptData, detectedLanguage);
+                    const romanizedData = await transliterateWordTimestamps(transcriptData, finalLanguage);
                     const romanizationTime = Date.now() - startTime;
                     console.log(`[Orchestrator] Romanization completed in ${romanizationTime}ms`);
 
@@ -289,7 +295,7 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
 
                     // Check if they are identical (indicates silent failure/no-op)
                     // We allow some overlap, but if they are exactly equality, something is wrong (unless it was already latin)
-                    if (originalSample === romanizedSample && detectedLanguage !== 'en') {
+                    if (originalSample === romanizedSample && finalLanguage !== 'en') {
                         console.warn("[Orchestrator] Romanized text is identical to original. Skipping save.");
                         return false;
                     }

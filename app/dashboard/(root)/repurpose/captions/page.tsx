@@ -1,13 +1,14 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import HomeHeader from "@/components/HomeHeader";
 import { Bot, Loader2, CheckCircle, FileVideo, Globe, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { MediaSelector } from "@/components/media/MediaSelector";
+import { MediaPicker } from "@/components/media/MediaPicker";
 import { toast } from "@/hooks/use-toast";
 import { UploadZone, UploadOptions } from "@/components/media/UploadZone";
 import { PRESET_OPTIONS } from "@/components/edit/EditSection";
@@ -172,11 +173,11 @@ export default function CaptionsPage() {
     const pollStatus = async (id: string) => {
         const interval = setInterval(async () => {
             try {
-                const res = await fetch(\`/api/v1/videos/\${id}/status\`);
+                const res = await fetch(`/api/v1/videos/${id}/status`);
                 if (res.ok) {
                     const data = await res.json();
                     const status = data.status;
-                    
+
                     if (status === 'COMPLETED' || status === 'PROCESSED') { // Check likely success statuses
                         clearInterval(interval);
                         setProcessedVideoId(id);
@@ -216,19 +217,15 @@ export default function CaptionsPage() {
 
                 {/* Main Content */}
                 <Card className="bg-[#130720] border-white/10 p-8 min-h-[400px] flex flex-col items-center justify-center">
-                    
+
                     {step === 'upload' && (
                         <div className="w-full max-w-2xl animate-in fade-in">
-                            <UploadZone 
-                                onUpload={handleUploadSelect} 
+                            <UploadZone
+                                onUpload={handleUploadSelect}
                             />
-                            
+
                             <div className="mt-8 pt-6 border-t border-white/10 text-center">
-                                <MediaSelector
-                                    isOpen={false} // Managed internally by trigger if we use standard component, 
-                                    // but MediaSelector usually assumes full modal control.
-                                    // Let's use a trigger button that opens it.
-                                    onClose={() => {}}
+                                <MediaPicker
                                     onSelect={handleLibrarySelect}
                                     trigger={
                                         <Button variant="ghost" className="text-gray-400 hover:text-white">
@@ -245,7 +242,7 @@ export default function CaptionsPage() {
                             {/* Left: Preview/Info */}
                             <div className="space-y-6">
                                 <div className="bg-black/40 border border-white/10 rounded-xl p-4 flex items-center gap-4">
-                                     <div className="w-16 h-16 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <div className="w-16 h-16 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
                                         <FileVideo className="w-8 h-8 text-gray-400" />
                                     </div>
                                     <div className="flex-1 overflow-hidden">
@@ -253,12 +250,12 @@ export default function CaptionsPage() {
                                             {selectedFile?.name || selectedVideo?.title || "Selected Video"}
                                         </h4>
                                         <p className="text-xs text-gray-500 mt-1">
-                                            {selectedFile ? \`\${(selectedFile.size / (1024*1024)).toFixed(1)} MB\` : 'Library Video'}
+                                            {selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB` : 'Library Video'}
                                         </p>
                                     </div>
                                     <Button size="sm" variant="ghost" onClick={resetFlow}>Change</Button>
                                 </div>
-                                
+
                                 {/* Language Settings */}
                                 <div className="space-y-4 p-4 bg-white/5 rounded-xl border border-white/10">
                                     <div className="flex items-center gap-2 text-white font-medium">
@@ -306,21 +303,21 @@ export default function CaptionsPage() {
                                     <h3 className="text-lg font-medium text-white mb-4">Choose Style</h3>
                                     <div className="grid grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                                         {displayPresets.map((p) => (
-                                            <div 
+                                            <div
                                                 key={p.id}
                                                 onClick={() => setTargetTemplateId(p.id)}
-                                                className={\`cursor-pointer border rounded-lg p-3 transition-all \${targetTemplateId === p.id ? 'border-purple-500 bg-purple-500/10' : 'border-white/10 hover:border-white/20'}\`}
+                                                className={`cursor-pointer border rounded-lg p-3 transition-all ${targetTemplateId === p.id ? 'border-purple-500 bg-purple-500/10' : 'border-white/10 hover:border-white/20'}`}
                                             >
-                                                <div 
-                                                    className="h-16 rounded mb-2 flex items-center justify-center text-center text-sm font-bold overflow-hidden" 
-                                                    style={{ 
+                                                <div
+                                                    className="h-16 rounded mb-2 flex items-center justify-center text-center text-sm font-bold overflow-hidden"
+                                                    style={{
                                                         backgroundColor: '#2a2a2a',
                                                         color: p.color,
                                                         fontFamily: p.fontFamily,
                                                         textShadow: p.textShadow ? '1px 1px 2px black' : 'none'
                                                     }}
                                                 >
-                                                    <span style={{ 
+                                                    <span style={{
                                                         backgroundColor: p.highlightBgColor && p.highlightBgColor !== 'transparent' ? p.highlightBgColor : 'transparent',
                                                         color: p.highlightColor || p.color,
                                                         padding: '2px 4px',
@@ -335,8 +332,8 @@ export default function CaptionsPage() {
                                     </div>
                                 </div>
 
-                                <Button 
-                                    onClick={startProcessing} 
+                                <Button
+                                    onClick={startProcessing}
                                     className="w-full bg-purple-600 hover:bg-purple-700 py-6 text-lg shadow-lg shadow-purple-900/20"
                                 >
                                     <Bot className="w-5 h-5 mr-2" />
@@ -373,7 +370,7 @@ export default function CaptionsPage() {
                             <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto">
                                 <CheckCircle className="w-10 h-10 text-green-500" />
                             </div>
-                            
+
                             <div className="space-y-2">
                                 <h2 className="text-2xl font-bold text-white">Captions Ready!</h2>
                                 <p className="text-gray-400">
@@ -382,8 +379,8 @@ export default function CaptionsPage() {
                             </div>
 
                             <div className="flex flex-col gap-3 w-full max-w-sm mx-auto">
-                                <Button 
-                                    onClick={() => router.push(\`/dashboard/edit?videoId=\${processedVideoId}\`)}
+                                <Button
+                                    onClick={() => router.push(`/dashboard/edit?videoId=${processedVideoId}`)}
                                     className="w-full bg-purple-600 hover:bg-purple-700 py-6 text-lg"
                                 >
                                     Open in Editor

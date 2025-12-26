@@ -84,7 +84,8 @@ function VideoEditorContent() {
   const [musicOffset, setMusicOffset] = useState(0); // Seconds
 
   const [fetchedWordTimestampsUrl, setFetchedWordTimestampsUrl] = useState<string | null>(null);
-  const activeTimestampsUrl = wordTimestampsUrl || fetchedWordTimestampsUrl;
+  // Prioritize fetching from API (which supports romanization info) over URL param (which might be stale/native)
+  const activeTimestampsUrl = fetchedWordTimestampsUrl || wordTimestampsUrl;
 
   const [subtitles, setSubtitles] = useState<Subtitle[]>([]);
   const [wordTimestampsData, setWordTimestampsData] = useState<any>(null);
