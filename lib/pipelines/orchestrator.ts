@@ -265,23 +265,51 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
 
         // Romanization: If user selected 'roman' or 'both' scriptType, transliterate the transcript
         const userScriptType = (video as any).scriptType;
+        console.log(`[Orchestrator] User scriptType preference: "${userScriptType || 'not set'}"`);
+
         if (userScriptType === 'roman' || userScriptType === 'both') {
-            console.log(`[Orchestrator] Romanizing transcript for ${detectedLanguage}...`);
+            console.log(`[Orchestrator] *** STARTING ROMANIZATION for ${detectedLanguage} ***`);
+            console.log(`[Orchestrator] Transcript has ${transcriptData?.segments?.length || 0} segments`);
+
             try {
+                const startTime = Date.now();
                 const romanizedData = await transliterateWordTimestamps(transcriptData, detectedLanguage);
+                const romanizationTime = Date.now() - startTime;
+                console.log(`[Orchestrator] Romanization completed in ${romanizationTime}ms`);
+
+                // Verify romanization actually produced different output
+                const originalSample = transcriptData?.text?.substring(0, 50) || '';
+                const romanizedSample = romanizedData?.text?.substring(0, 50) || '';
+                console.log(`[Orchestrator] Original:   "${originalSample}..."`);
+                console.log(`[Orchestrator] Romanized:  "${romanizedSample}..."`);
+
+                // Save romanized transcript
                 const romanFileName = `transcript-roman-${videoId}-${Date.now()}.json`;
                 const romanUrl = await saveToLocalStorage(JSON.stringify(romanizedData), romanFileName, 'transcripts');
+                console.log(`[Orchestrator] Romanized file saved: ${romanFileName}`);
 
                 // Update video with romanized text URL
                 await prisma.video.update({
                     where: { id: videoId },
                     data: { romanizedText: romanUrl } as any
                 });
-                console.log(`[Orchestrator] Romanized transcript saved: ${romanUrl}`);
-            } catch (romanErr) {
-                console.error(`[Orchestrator] Romanization failed:`, romanErr);
+
+                // VERIFY the save actually worked
+                const verifyVideo = await prisma.video.findUnique({ where: { id: videoId } });
+                if ((verifyVideo as any)?.romanizedText === romanUrl) {
+                    console.log(`[Orchestrator] ✅ Romanized URL saved and verified: ${romanUrl}`);
+                } else {
+                    console.error(`[Orchestrator] ❌ Romanized URL NOT saved correctly!`);
+                    console.error(`[Orchestrator] Expected: ${romanUrl}`);
+                    console.error(`[Orchestrator] Got: ${(verifyVideo as any)?.romanizedText}`);
+                }
+            } catch (romanErr: any) {
+                console.error(`[Orchestrator] ❌ ROMANIZATION FAILED:`, romanErr.message || romanErr);
+                console.error(`[Orchestrator] Stack:`, romanErr.stack);
                 // Continue without romanization - not a critical failure
             }
+        } else {
+            console.log(`[Orchestrator] Skipping romanization (scriptType: ${userScriptType || 'native'})`);
         }
 
         // IMPORTANT: Re-fetch video to get the updated wordTimestampUrl for clip creation
