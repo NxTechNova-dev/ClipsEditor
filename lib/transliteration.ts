@@ -134,46 +134,88 @@ export async function transliterateWordTimestamps(
     },
     languageCode: string
 ): Promise<typeof wordTimestamps> {
-    // Check if language needs transliteration
-    const needsTranslit = ['ar', 'ur', 'hi', 'fa', 'he', 'zh', 'ja', 'ko', 'ru', 'el', 'th', 'bn'].includes(languageCode);
+    try {
+        // Check if language needs transliteration
+        const needsTranslit = ['ar', 'ur', 'hi', 'fa', 'he', 'zh', 'ja', 'ko', 'ru', 'el', 'th', 'bn'].includes(languageCode);
 
-    if (!needsTranslit) {
+        if (!needsTranslit) {
+            return wordTimestamps;
+        }
+
+        // Validate input structure
+        if (!wordTimestamps?.segments || !Array.isArray(wordTimestamps.segments)) {
+            console.warn('[Transliteration] Invalid input: missing segments array');
+            return wordTimestamps;
+        }
+
+        console.log(`[Transliteration] Processing ${wordTimestamps.segments.length} segments for ${languageCode}`);
+
+        // Collect all words for batch processing - with null checks
+        const allWords: string[] = [];
+        for (const seg of wordTimestamps.segments) {
+            if (seg?.words && Array.isArray(seg.words)) {
+                for (const w of seg.words) {
+                    if (w?.word) {
+                        allWords.push(w.word);
+                    }
+                }
+            } else if (seg?.text) {
+                // Fallback: split segment text into words if words array missing
+                const textWords = seg.text.split(/\s+/).filter(Boolean);
+                allWords.push(...textWords);
+            }
+        }
+
+        if (allWords.length === 0) {
+            console.warn('[Transliteration] No words found to transliterate');
+            return wordTimestamps;
+        }
+
+        const uniqueWords = [...new Set(allWords)];
+        console.log(`[Transliteration] Found ${uniqueWords.length} unique words to process`);
+
+        // Transliterate all unique words in one batch
+        const wordBatch = uniqueWords.join('\n');
+        const result = await transliterateText(wordBatch, languageCode);
+
+        // Create mapping from original to romanized
+        const romanizedWords = result.romanized.split('\n');
+        const wordMap: Record<string, string> = {};
+        uniqueWords.forEach((word, idx) => {
+            wordMap[word] = romanizedWords[idx]?.trim() || word;
+        });
+
+        // Apply romanization to all words - with null checks
+        const romanizedTimestamps = {
+            text: result.romanized.replace(/\n/g, ' '),
+            segments: wordTimestamps.segments.map(segment => {
+                // If segment has words array, process them
+                if (segment?.words && Array.isArray(segment.words)) {
+                    return {
+                        ...segment,
+                        text: segment.words.map(w => wordMap[w?.word] || w?.word || '').join(' '),
+                        words: segment.words.map(word => ({
+                            ...word,
+                            word: wordMap[word?.word] || word?.word || ''
+                        }))
+                    };
+                }
+                // Otherwise just romanize the segment text
+                return {
+                    ...segment,
+                    text: segment?.text?.split(/\s+/).map(w => wordMap[w] || w).join(' ') || segment?.text || ''
+                };
+            })
+        };
+
+        console.log(`[Transliteration] Completed: ${uniqueWords.length} unique words processed`);
+
+        return romanizedTimestamps;
+    } catch (error) {
+        console.error('[Transliteration] Error processing word timestamps:', error);
+        // Return original data to prevent processing from getting stuck
         return wordTimestamps;
     }
-
-    console.log(`[Transliteration] Processing ${wordTimestamps.segments.length} segments for ${languageCode}`);
-
-    // Collect all words for batch processing
-    const allWords = wordTimestamps.segments.flatMap(seg => seg.words.map(w => w.word));
-    const uniqueWords = [...new Set(allWords)];
-
-    // Transliterate all unique words in one batch
-    const wordBatch = uniqueWords.join('\n');
-    const result = await transliterateText(wordBatch, languageCode);
-
-    // Create mapping from original to romanized
-    const romanizedWords = result.romanized.split('\n');
-    const wordMap: Record<string, string> = {};
-    uniqueWords.forEach((word, idx) => {
-        wordMap[word] = romanizedWords[idx]?.trim() || word;
-    });
-
-    // Apply romanization to all words
-    const romanizedTimestamps = {
-        text: result.romanized.replace(/\n/g, ' '),
-        segments: wordTimestamps.segments.map(segment => ({
-            ...segment,
-            text: segment.words.map(w => wordMap[w.word] || w.word).join(' '),
-            words: segment.words.map(word => ({
-                ...word,
-                word: wordMap[word.word] || word.word
-            }))
-        }))
-    };
-
-    console.log(`[Transliteration] Completed: ${uniqueWords.length} unique words processed`);
-
-    return romanizedTimestamps;
 }
 
 /**
