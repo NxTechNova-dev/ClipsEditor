@@ -48,10 +48,14 @@ export async function GET(
       hasWordTimestamps: clip.hasWordTimestamps,
       hook: clip.hook,
       highlights: clip.highlights,
+      // Parent video info including romanization settings
+      scriptType: (clip.video as any).scriptType || 'native',
+      romanizedText: (clip.video as any).romanizedText || null,
       video: {
         id: clip.video.id,
         title: clip.video.title,
-        wordTimestampUrl: clip.video.wordTimestampUrl // Fallback source
+        wordTimestampUrl: clip.video.wordTimestampUrl, // Fallback source
+        romanizedText: (clip.video as any).romanizedText // Romanized version
       }
     });
 

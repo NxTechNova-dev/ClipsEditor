@@ -192,7 +192,14 @@ function VideoEditorContent() {
           console.log("[Editor] Loaded Clip Data:", data);
 
           // Set caption URL from clip data
-          if (data.wordTimestampUrl) {
+          // Check for romanized text preference from parent video
+          const scriptType = data.scriptType as string | undefined;
+          const romanizedUrl = data.romanizedText as string | undefined;
+
+          if (scriptType === 'roman' && romanizedUrl) {
+            console.log("[Editor] Using romanized captions for clip:", romanizedUrl);
+            setFetchedWordTimestampsUrl(romanizedUrl);
+          } else if (data.wordTimestampUrl) {
             console.log("[Editor] Found wordTimestampUrl in clip data:", data.wordTimestampUrl);
             setFetchedWordTimestampsUrl(data.wordTimestampUrl);
           } else if (data.subtitleUrl) {
