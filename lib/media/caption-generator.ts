@@ -88,24 +88,38 @@ export function generateASS(
     clipStartTime: number = 0, // Offset to subtract from timestamps for clips
     language: string = 'en' // Language code for font and RTL support
 ): string {
-    // Get font configuration based on language
-    const fontConfig = getFontConfig(language);
-    const languageIsRTL = isRTL(language);
+    // Auto-detect script from content to handle Romanized text (e.g. Urdu in Latin script)
+    // This overrides the language-based defaults if the actual text is Latin
+    let actualScript = 'unknown';
+    if (wordTimestamps?.segments?.length > 0) {
+        const sampleText = wordTimestamps.segments.slice(0, 3).map(s => s.text).join(' ');
+        actualScript = detectWordScript(sampleText);
+    }
+
+    // specific check: If language is RTL but text is Latin, force LTR
+    const isRomanized = ['ar', 'ur', 'fa', 'he'].includes(language) && actualScript === 'latin';
+
+    // Get font configuration based on language (or 'en' if romanized)
+    const effectiveLanguage = isRomanized ? 'en' : language;
+    const fontConfig = getFontConfig(effectiveLanguage);
+    const languageIsRTL = isRTL(effectiveLanguage);
 
     // Use language font if preset doesn't specify one, or if language requires special font
     const presetFontName = preset.fontFamily?.split(',')[0].trim();
-    const needsLanguageFont = ['ar', 'ur', 'hi', 'he', 'fa', 'zh', 'ja', 'ko'].includes(language);
+    const needsLanguageFont = !isRomanized && ['ar', 'ur', 'hi', 'he', 'fa', 'zh', 'ja', 'ko'].includes(language);
     const fontName = needsLanguageFont ? fontConfig.fontFamily : (presetFontName || fontConfig.fontFamily);
 
     const isHighQuality = preset.renderQuality === 'HIGH';
 
     // Smart font sizing: adjust size based on script for better readability
-    const scriptName = language === 'ar' || language === 'ur' ? 'arabic' :
-        language === 'hi' ? 'devanagari' :
-            language === 'he' ? 'hebrew' : 'latin';
+    const scriptName = isRomanized ? 'latin' : (
+        language === 'ar' || language === 'ur' ? 'arabic' :
+            language === 'hi' ? 'devanagari' :
+                language === 'he' ? 'hebrew' : 'latin'
+    );
     const fontSizeMultiplier = getScriptFontSizeMultiplier(scriptName);
 
-    console.log(`[CaptionGenerator] Language: ${language}, RTL: ${languageIsRTL}, Font: ${fontName}, SizeMultiplier: ${fontSizeMultiplier}`);
+    console.log(`[CaptionGenerator] Language: ${language} (Effective: ${effectiveLanguage}), Script: ${scriptName}, RTL: ${languageIsRTL}, Font: ${fontName}`);
 
     // Colors
     const primaryColor = convertHexToASSColor(preset.textColor || preset.color);

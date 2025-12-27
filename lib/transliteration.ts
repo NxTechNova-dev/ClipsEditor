@@ -114,20 +114,39 @@ Respond with ONLY the numbered romanized words:`;
             // Strip 'replicate/' prefix if present for the actual API call
             const cleanModelId = modelId.replace(/^replicate\//, '');
 
-            // Replicate run
-            try {
+            // Replicate run with Retry Logic
+            const runReplicate = async () => {
                 const output = await replicate.run(cleanModelId as any, {
                     input: {
                         prompt: prompt,
                         max_length: words.length * 50
                     }
                 });
-                content = Array.isArray(output) ? output.join('') : String(output);
-            } catch (e: any) {
-                console.error('[Transliteration] Replicate run failed:', e.message);
-                throw e;
-            }
+                return Array.isArray(output) ? output.join('') : String(output);
+            };
 
+            const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+            let attempts = 0;
+            const maxAttempts = 5; // Robust retry
+            while (attempts < maxAttempts) {
+                try {
+                    content = await runReplicate();
+                    break; // Success
+                } catch (e: any) {
+                    attempts++;
+                    const isRateLimit = e.message?.includes('429') || e.status === 429 || e.toString().includes('throttled');
+
+                    if (isRateLimit || attempts < 3) { // Retry on 429 or network blips
+                        const waitTime = isRateLimit ? 2000 * Math.pow(2, attempts) : 1000; // Exponential backoff: 4s, 8s, 16s...
+                        console.warn(`[Transliteration] Rate limit/Error hit. Retrying in ${waitTime}ms (Attempt ${attempts}/${maxAttempts})...`);
+                        await sleep(waitTime);
+                    } else {
+                        console.error('[Transliteration] Replicate run failed after retries:', e.message);
+                        throw e;
+                    }
+                }
+            }
         } else {
             // OpenRouter Logic
             const response = await fetchWithTimeout(
@@ -224,12 +243,16 @@ async function transliterateSafeBatched(
     }
 
     // 2. Prepare Batches
+    const BATCH_SIZE = 250;
     const batches: string[][] = [];
+
+    console.log(`[Transliteration] Processing ${uniqueWords.length} words in batches of ${BATCH_SIZE}`);
+
     for (let i = 0; i < uniqueWords.length; i += BATCH_SIZE) {
         batches.push(uniqueWords.slice(i, i + BATCH_SIZE));
     }
 
-    console.log(`[Transliteration] Processing ${batches.length} batches of max ${BATCH_SIZE} words each`);
+    console.log(`[Transliteration] Encoded into ${batches.length} batches`);
 
     // 3. Process with Concurrency
     const CONCURRENCY_LIMIT = 5;
