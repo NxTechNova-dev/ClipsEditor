@@ -75,6 +75,11 @@ export async function GET(
     return NextResponse.json({
       ...video,
       clipStartTime,
+      // Add romanization metadata (CRITICAL for Editor to load correct transcript)
+      scriptType: (video as any).scriptType || 'native',
+      romanizedText: (video as any).romanizedText || null,
+      language: (video as any).language || null,
+      textDirection: (video as any).textDirection || 'ltr',
       metadata: {
         title: clipTitle || video.title || 'Untitled',
         hook: hook || '',

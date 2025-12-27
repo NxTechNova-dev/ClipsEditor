@@ -191,30 +191,53 @@ Respond with ONLY the numbered romanized words:`;
         }
 
         console.log(`[Transliteration] Received response length: ${content.length}`);
+        console.log(`[Transliteration] Raw content preview: "${content.substring(0, 200)}..."`);
 
         // Parse the numbered response
         const wordMap: Record<string, string> = {};
         const lines = content.split('\n').filter((l: string) => l.trim());
 
+        console.log(`[Transliteration] Parsing ${lines.length} lines for ${words.length} words`);
+
         for (let i = 0; i < words.length; i++) {
             const originalWord = words[i];
+            let romanized = originalWord; // Default fallback
+
+            // Try to find numbered line first
             let line = lines.find(l => l.trim().startsWith(`${i + 1}.`));
-            if (!line && i < lines.length) line = lines[i];
+
+            // Fallback to positional matching if no numbered line found
+            if (!line && i < lines.length) {
+                line = lines[i];
+            }
 
             if (line) {
-                const match = line.match(/^\d+\.\s*(.+)$/);
-                if (match) {
-                    wordMap[originalWord] = match[1].trim();
+                // Try numbered format: "1. word"
+                const numberedMatch = line.match(/^\d+\.\s*(.+)$/);
+                if (numberedMatch && numberedMatch[1].trim()) {
+                    romanized = numberedMatch[1].trim();
                 } else {
-                    const clean = line.replace(/^\d+\.\s*/, '').trim();
-                    wordMap[originalWord] = clean;
+                    // Try to extract any Latin text from the line
+                    const cleaned = line.replace(/^\d+\.\s*/, '').trim();
+                    if (cleaned) {
+                        romanized = cleaned;
+                    }
                 }
-            } else {
-                wordMap[originalWord] = originalWord;
             }
+
+            wordMap[originalWord] = romanized;
         }
 
-        console.log(`[Transliteration] Mapped ${Object.keys(wordMap).length} words successfully`);
+        console.log(`[Transliteration] Mapped ${Object.keys(wordMap).length} words`);
+
+        // Validation: Check if we actually got Romanization (not just echo of original)
+        const sampleOriginal = words.slice(0, 3).join(' ');
+        const sampleRomanized = words.slice(0, 3).map(w => wordMap[w]).join(' ');
+
+        console.log(`[Transliteration] Validation sample:`);
+        console.log(`  Original:   "${sampleOriginal}"`);
+        console.log(`  Romanized:  "${sampleRomanized}"`);
+
         return wordMap;
 
     } catch (error: any) {
