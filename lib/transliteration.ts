@@ -12,6 +12,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
+import Replicate from "replicate";
 
 // Language code to language name mapping for prompts
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -100,41 +101,68 @@ Example for Arabic: "مرحبا" → "1. Marhaba"
 Respond with ONLY the numbered romanized words:`;
 
     try {
-        console.log(`[Transliteration] Sending batch of ${words.length} words to API...`);
+        let content = "";
+        const isReplicate = modelId.includes('replicate') || modelId === 'openai/gpt-5' || !apiKey || apiKey === 'undefined';
 
-        const response = await fetchWithTimeout(
-            'https://openrouter.ai/api/v1/chat/completions',
-            {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json',
-                    'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://editur.ai',
-                    'X-Title': 'Editur Transliteration'
+        if (isReplicate) {
+            const replicateToken = process.env.REPLICATE_API_TOKEN;
+            if (!replicateToken) throw new Error("Missing Replicate API Token");
+
+            const replicate = new Replicate({ auth: replicateToken });
+            console.log(`[Transliteration] Using Replicate model: ${modelId}`);
+
+            // Strip 'replicate/' prefix if present for the actual API call
+            const cleanModelId = modelId.replace(/^replicate\//, '');
+
+            // Replicate run
+            try {
+                const output = await replicate.run(cleanModelId as any, {
+                    input: {
+                        prompt: prompt,
+                        max_length: words.length * 50
+                    }
+                });
+                content = Array.isArray(output) ? output.join('') : String(output);
+            } catch (e: any) {
+                console.error('[Transliteration] Replicate run failed:', e.message);
+                throw e;
+            }
+
+        } else {
+            // OpenRouter Logic
+            const response = await fetchWithTimeout(
+                'https://openrouter.ai/api/v1/chat/completions',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json',
+                        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://editur.ai',
+                        'X-Title': 'Editur Transliteration'
+                    },
+                    body: JSON.stringify({
+                        model: modelId || 'google/gemini-2.0-flash-exp:free', // Default fallback
+                        messages: [{ role: 'user', content: prompt }],
+                        max_tokens: words.length * 50, // Generous buffer
+                        temperature: 0.1
+                    })
                 },
-                body: JSON.stringify({
-                    model: modelId,
-                    messages: [{ role: 'user', content: prompt }],
-                    max_tokens: words.length * 50, // Generous buffer
-                    temperature: 0.1
-                })
-            },
-            API_TIMEOUT_MS
-        );
+                API_TIMEOUT_MS
+            );
 
-        if (!response.ok) {
-            const error = await response.text();
-            console.error('[Transliteration] API error:', response.status, error);
-            // Return original words on error
-            const fallback: Record<string, string> = {};
-            words.forEach(w => fallback[w] = w);
-            return fallback;
+            if (!response.ok) {
+                const error = await response.text();
+                if (response.status === 402) console.error("Insufficent Credits on OpenRouter");
+                if (response.status === 401) console.error("Invalid OpenRouter Key");
+
+                throw new Error(`OpenRouter API Error: ${response.statusText} - ${error}`);
+            }
+
+            const data = await response.json();
+            content = data.choices?.[0]?.message?.content?.trim() || '';
         }
 
-        const data = await response.json();
-        const content = data.choices?.[0]?.message?.content?.trim() || '';
-
-        console.log(`[Transliteration] Received response: "${content.substring(0, 100)}..."`);
+        console.log(`[Transliteration] Received response length: ${content.length}`);
 
         // Parse the numbered response
         const wordMap: Record<string, string> = {};
@@ -142,17 +170,18 @@ Respond with ONLY the numbered romanized words:`;
 
         for (let i = 0; i < words.length; i++) {
             const originalWord = words[i];
-            const line = lines[i] || '';
+            let line = lines.find(l => l.trim().startsWith(`${i + 1}.`));
+            if (!line && i < lines.length) line = lines[i];
 
-            // Extract romanized word from "1. romanized_word" format
-            const match = line.match(/^\d+\.\s*(.+)$/);
-            if (match) {
-                wordMap[originalWord] = match[1].trim();
-            } else if (line.trim()) {
-                // Fallback: use the line as-is if it doesn't match format
-                wordMap[originalWord] = line.trim();
+            if (line) {
+                const match = line.match(/^\d+\.\s*(.+)$/);
+                if (match) {
+                    wordMap[originalWord] = match[1].trim();
+                } else {
+                    const clean = line.replace(/^\d+\.\s*/, '').trim();
+                    wordMap[originalWord] = clean;
+                }
             } else {
-                // Ultimate fallback: keep original
                 wordMap[originalWord] = originalWord;
             }
         }
@@ -162,7 +191,6 @@ Respond with ONLY the numbered romanized words:`;
 
     } catch (error: any) {
         console.error('[Transliteration] Batch failed:', error.message);
-        // Return empty on error so we know it failed
         return {};
     }
 }
@@ -274,16 +302,15 @@ export async function transliterateWordTimestamps(
 
         // Get API credentials
         const appSettings = await prisma.appSettings.findFirst();
-        const modelId = appSettings?.defaultTextModel || 'google/gemini-2.0-flash-exp:free';
+        // Use user's default text model or fallback
+        const modelId = appSettings?.defaultTextModel || 'replicate/meta/llama-3-70b-instruct'; // Default to a Replicate model if unset
 
         const openRouterProvider = await prisma.aiProvider.findFirst({
             where: { slug: 'openrouter' }
         });
 
-        if (!openRouterProvider?.apiKey) {
-            console.warn('[Transliteration] No OpenRouter API key found, skipping');
-            return wordTimestamps;
-        }
+        // Don't bail early if no OpenRouter key, because we might use Replicate
+        const apiKey = openRouterProvider?.apiKey || '';
 
         console.log(`[Transliteration] Using model: ${modelId}`);
         console.log(`[Transliteration] Processing ${wordTimestamps.segments.length} segments`);
@@ -313,7 +340,7 @@ export async function transliterateWordTimestamps(
         const wordMap = await transliterateSafeBatched(
             allWords,
             languageCode,
-            openRouterProvider.apiKey,
+            apiKey,
             modelId
         );
 

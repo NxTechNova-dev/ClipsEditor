@@ -361,6 +361,7 @@ model AppSettings {
   defaultTextModel            String?
   defaultVideoModel           String?
   defaultVoiceModel           String?
+  defaultTranscriptionModel   String?
   googleJsonAuth              String?
 }
 

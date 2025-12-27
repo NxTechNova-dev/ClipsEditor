@@ -37,10 +37,33 @@ export async function executePipelineStep(featureKey: string, stepId: string, in
     if (step.source === 'EXTERNAL_API') {
         let { providerId, modelId } = step.config;
 
-        // 1. Fetch Config
-        // Removed Override Logic: The pipeline config should be the source of truth.
-        // If a user selects "Replicate" -> "GPT5" in the pipeline UI, we must use that,
-        // instead of silently forcing the globally default text model (which causes 402 errors if it's OpenRouter).
+        if (stepId === 'clip_selection' || stepId === 'script_generation') {
+            const appSettings = await prisma.appSettings.findFirst();
+            if (appSettings?.defaultTextModel) {
+                // ... (keep text model override logic if we decide to keep it later, but user wanted it removed for clip_selection pipeline config)
+                // Wait, for CLIP SELECTION user specifically asked to RESPECT pipeline.
+                // But for TRANSCRIPTION, the user said "add default transcription model... to be sure everything works".
+                // So we should only apply this to TRANSCRIPTION steps.
+            }
+        }
+
+        // Transcription Model Override (Global Default)
+        if (stepId === 'transcription' || stepId === 'audio_transcription') {
+            const appSettings = await prisma.appSettings.findFirst();
+            if (appSettings?.defaultTranscriptionModel) {
+                console.log(`[Pipeline] Using Global Default Transcription Model: ${appSettings.defaultTranscriptionModel}`);
+                modelId = appSettings.defaultTranscriptionModel;
+
+                // Auto-detect provider
+                if (modelId.startsWith('replicate/') || modelId.startsWith('victor-upmeet/')) {
+                    // Ensure providerId is set to Replicate
+                    const replicateProvider = await prisma.aiProvider.findFirst({
+                        where: { slug: { contains: 'replicate' } } // loose match
+                    });
+                    if (replicateProvider) providerId = replicateProvider.id;
+                }
+            }
+        }
 
 
         // Fetch Provider Details for API Key and Type

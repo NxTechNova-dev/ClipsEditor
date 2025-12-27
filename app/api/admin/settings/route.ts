@@ -116,6 +116,7 @@ export async function POST(req: NextRequest) {
       maxUploadSize: appSettings.general?.maxUploadSize ? parseInt(appSettings.general.maxUploadSize) : undefined,
       defaultVideoQuality: appSettings.general?.defaultVideoQuality,
       defaultLanguage: appSettings.general?.defaultLanguage,
+      defaultTranscriptionModel: appSettings.general?.defaultTranscriptionModel,
       enableEmailNotifications: appSettings.general?.enableEmailNotifications,
       maintenanceMode: appSettings.general?.maintenanceMode,
       enableGoogleLogin: appSettings.general?.enableGoogleLogin,

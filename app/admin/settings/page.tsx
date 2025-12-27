@@ -33,6 +33,7 @@ type Settings = {
     maxUploadSize: string;
     defaultVideoQuality: string;
     defaultLanguage: string;
+    defaultTranscriptionModel?: string;
     enableEmailNotifications: boolean;
     maintenanceMode: boolean;
     enableGoogleLogin?: boolean;
@@ -95,6 +96,7 @@ export default function SettingsPage() {
       maxUploadSize: "500",
       defaultVideoQuality: "720p",
       defaultLanguage: "en",
+      defaultTranscriptionModel: "replicate/whisperx-large-v3",
       enableEmailNotifications: true,
       maintenanceMode: false
     },
@@ -494,6 +496,7 @@ export default function SettingsPage() {
               maxUploadSize: apiSettings.maxUploadSize?.toString() || "500",
               defaultVideoQuality: apiSettings.defaultVideoQuality || "720p",
               defaultLanguage: apiSettings.defaultLanguage || "en",
+              defaultTranscriptionModel: apiSettings.defaultTranscriptionModel || "replicate/whisperx-large-v3",
               enableEmailNotifications: apiSettings.enableEmailNotifications ?? true,
               maintenanceMode: apiSettings.maintenanceMode ?? false,
               enableGoogleLogin: apiSettings.enableGoogleLogin ?? false
@@ -899,6 +902,27 @@ export default function SettingsPage() {
                       <SelectItem value="2160p">2160p (4K)</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="defaultTranscriptionModel">Default Transcription Model</Label>
+                  <Select
+                    value={settings.general.defaultTranscriptionModel || "replicate/whisperx-large-v3"}
+                    onValueChange={(value) => setSettings({
+                      ...settings,
+                      general: { ...settings.general, defaultTranscriptionModel: value }
+                    })}
+                  >
+                    <SelectTrigger id="defaultTranscriptionModel">
+                      <SelectValue placeholder="Select model" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="replicate/whisperx-large-v3">Replicate &gt; WhisperX (Recommended)</SelectItem>
+                      <SelectItem value="openai/whisper-large-v3">OpenAI &gt; Whisper V3</SelectItem>
+                      <SelectItem value="fal-ai/whisper">Fal.ai &gt; Whisper</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[0.8rem] text-muted-foreground">Used for generating subtitles and word-level timestamps.</p>
                 </div>
               </div>
 
