@@ -219,6 +219,7 @@ Respond with ONLY the numbered romanized words:`;
 
     } catch (error: any) {
         console.error('[Transliteration] Batch failed:', error.message);
+        if (error.response) console.error('[Transliteration] Response Data:', JSON.stringify(error.response.data));
         return {};
     }
 }

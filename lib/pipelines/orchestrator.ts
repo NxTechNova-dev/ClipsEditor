@@ -309,10 +309,22 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     console.log(`[Orchestrator] Romanized:  "${romanizedSample}..."`);
 
                     // Check if they are identical (indicates silent failure/no-op)
-                    // We allow some overlap, but if they are exactly equality, something is wrong (unless it was already latin)
                     if (originalSample === romanizedSample && finalLanguage !== 'en') {
                         console.warn("[Orchestrator] Romanized text is identical to original. Skipping save.");
                         return false;
+                    }
+
+                    // Strict Latin Validation
+                    // If user wanted 'roman', the output MUST be Latin.
+                    // Check for common non-Latin ranges (Arabic, Hebrew, Devanagari, etc)
+                    const NON_LATIN_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0900-\u097F]/;
+
+                    // Check a sample of the output
+                    const sampleCheck = romanizedData?.text?.substring(0, 500) || '';
+                    if (NON_LATIN_REGEX.test(sampleCheck)) {
+                        console.warn("[Orchestrator] Romanized output contains non-Latin characters. Transliteration likely failed.");
+                        console.warn(`[Orchestrator] Sample invalid output: "${sampleCheck.substring(0, 100)}..."`);
+                        return false; // Treat as failure
                     }
 
                     // Save romanized transcript
