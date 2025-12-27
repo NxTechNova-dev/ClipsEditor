@@ -269,9 +269,24 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
             } as any
         });
 
-        // Romanization: If user selected 'roman' or 'both' scriptType, transliterate the transcript
-        const userScriptType = (video as any).scriptType;
-        console.log(`[Orchestrator] User scriptType preference: "${userScriptType || 'not set'}"`);
+        // Romanization: If user selected 'roman' or 'both', OR if we auto-detect a language that benefits from romanization
+        let userScriptType = (video as any).scriptType || 'native';
+
+        // SMART DEFAULT: For languages like Urdu/Hindi where Romanization is preferred often, 
+        // if the user left it as 'native' (default), we automatically upgrade to 'roman'.
+        const AUTO_ROMANIZE_LANGS = ['ur', 'hi', 'ar', 'fa'];
+        if (userScriptType === 'native' && AUTO_ROMANIZE_LANGS.includes(finalLanguage)) {
+            console.log(`[Orchestrator] 🚀 Smart Auto-Correction: Upgrading scriptType from 'native' to 'roman' for language '${finalLanguage}'`);
+            userScriptType = 'roman';
+
+            // Update DB so the UI knows
+            await prisma.video.update({
+                where: { id: videoId },
+                data: { scriptType: 'roman' }
+            });
+        }
+
+        console.log(`[Orchestrator] Final scriptType to use: "${userScriptType}"`);
 
         if (userScriptType === 'roman' || userScriptType === 'both') {
             console.log(`[Orchestrator] *** STARTING ROMANIZATION for ${finalLanguage} ***`);
