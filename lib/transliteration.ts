@@ -102,17 +102,26 @@ Respond with ONLY the numbered romanized words:`;
 
     try {
         let content = "";
-        const isReplicate = modelId.includes('replicate') || modelId === 'openai/gpt-5' || !apiKey || apiKey === 'undefined';
+        // Check if model is on Replicate (starts with 'replicate/' OR is a known Replicate model like 'openai/gpt-5')
+        const isReplicateModel = modelId.startsWith('replicate/') || modelId === 'openai/gpt-5' || modelId.startsWith('victor-upmeet/whisperx');
 
-        if (isReplicate) {
-            const replicateToken = process.env.REPLICATE_API_TOKEN;
+        // Fallback: If usage is forced or API key missing, default to Replicate if token exists
+        const replicateToken = process.env.REPLICATE_API_TOKEN;
+        const useReplicate = isReplicateModel || (!apiKey && !!replicateToken);
+
+        if (useReplicate) {
             if (!replicateToken) throw new Error("Missing Replicate API Token");
 
             const replicate = new Replicate({ auth: replicateToken });
-            console.log(`[Transliteration] Using Replicate model: ${modelId}`);
+            console.log(`[Transliteration] Using Replicate path for model: ${modelId}`);
 
-            // Strip 'replicate/' prefix if present for the actual API call
-            const cleanModelId = modelId.replace(/^replicate\//, '');
+            // Prepare correct model ID for Replicate SDK
+            // The SDK expects 'owner/model_name'
+            // If our ID is 'replicate/owner/model', strip 'replicate/'
+            // If it is 'openai/gpt-5', keep it as is.
+            const cleanModelId = modelId.startsWith('replicate/') ? modelId.replace(/^replicate\//, '') : modelId;
+
+            console.log(`[Transliteration] Actual Model ID sent to Replicate: ${cleanModelId}`);
 
             // Replicate run with Retry Logic
             const runReplicate = async () => {

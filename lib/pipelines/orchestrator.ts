@@ -320,10 +320,13 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const romanUrl = await saveToLocalStorage(JSON.stringify(romanizedData), romanFileName, 'transcripts');
                     console.log(`[Orchestrator] Romanized file saved: ${romanFileName}`);
 
-                    // Update video with romanized text URL
+                    // Update video with romanized text URL AND force LTR direction
                     await prisma.video.update({
                         where: { id: videoId },
-                        data: { romanizedText: romanUrl }
+                        data: {
+                            romanizedText: romanUrl,
+                            textDirection: 'ltr'
+                        }
                     });
 
                     console.log(`[Orchestrator] ✅ Romanized URL saved: ${romanUrl}`);
@@ -719,7 +722,8 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     data: {
                         status: 'COMPLETED',
                         processingStartedAt: null,
-                        processingHeartbeat: null
+                        processingHeartbeat: null,
+                        processedAt: new Date()
                     } as any
                 });
                 console.log(`[Orchestrator] Video ${videoId} COMPLETED with ${processedClips.length} clips.`);
