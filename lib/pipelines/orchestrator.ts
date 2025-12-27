@@ -639,7 +639,14 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                                 wordTimestampUrl: video.wordTimestampUrl,
                                 hasWordTimestamps: video.hasWordTimestamps || false,
                                 withCaptions: true, // Auto-generated clips have captions if parent has them
-                                subtitleUrl: video.subtitleUrl || video.wordTimestampUrl // Fallback to wordTimestamps
+                                subtitleUrl: video.subtitleUrl || video.wordTimestampUrl, // Fallback to wordTimestamps
+
+                                // Copy Language & Romanization metadata
+                                // This is CRITICAL for maintaining the user's Romanization preference in the clips
+                                language: (video as any).language,
+                                scriptType: (video as any).scriptType,
+                                textDirection: (video as any).textDirection,
+                                romanizedText: (video as any).romanizedText
                             }
                         });
 
