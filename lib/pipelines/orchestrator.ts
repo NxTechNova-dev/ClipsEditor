@@ -288,12 +288,15 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
 
         console.log(`[Orchestrator] Final scriptType to use: "${userScriptType}"`);
 
+        let romanizedTranscriptData: any = null;
+
         if (userScriptType === 'roman' || userScriptType === 'both') {
             console.log(`[Orchestrator] *** STARTING ROMANIZATION for ${finalLanguage} ***`);
             console.log(`[Orchestrator] Transcript has ${transcriptData?.segments?.length || 0} segments`);
 
             // Wrap entire romanization in a 60-second timeout to prevent blocking
             const ROMANIZATION_TIMEOUT_MS = 120000; // 120 seconds max
+
             const romanizationPromise = (async () => {
                 const startTime = Date.now();
 
@@ -331,6 +334,9 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
                     const romanFileName = `transcript-roman-${videoId}-${Date.now()}.json`;
                     const romanUrl = await saveToLocalStorage(JSON.stringify(romanizedData), romanFileName, 'transcripts');
                     console.log(`[Orchestrator] Romanized file saved: ${romanFileName}`);
+
+                    // Update the local variable for LLM use
+                    romanizedTranscriptData = romanizedData;
 
                     // Update video with romanized text URL AND force LTR direction
                     await prisma.video.update({
@@ -388,7 +394,8 @@ export async function advancePipeline(videoId: string, transcriptData: any) {
 
         // 3. Intelligence (LLM) - Get Viral Segments
         console.log(`[Orchestrator] Running LLM Analysis...`);
-        const formattedTranscript = formatTranscript(transcriptData);
+        // Use Romanized transcript for LLM if available, so titles/hooks are in Latin
+        const formattedTranscript = formatTranscript(romanizedTranscriptData || transcriptData);
         const result = await executePipelineStep('LONG_TO_SHORT', 'clip_selection', {
             transcript: formattedTranscript,
             minDuration: video.minClipDuration || 15,

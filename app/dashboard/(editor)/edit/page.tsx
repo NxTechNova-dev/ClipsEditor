@@ -17,6 +17,7 @@ import PaddingSection from "@/components/edit/PaddingSection";
 import { useToast } from "@/hooks/use-toast";
 import { Film, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
 interface Subtitle {
   startTime: number;
@@ -83,12 +84,17 @@ function VideoEditorContent() {
   const [musicTrim, setMusicTrim] = useState<[number, number]>([0, 100]); // Percentage
   const [musicOffset, setMusicOffset] = useState(0); // Seconds
 
-  const [fetchedWordTimestampsUrl, setFetchedWordTimestampsUrl] = useState<string | null>(null);
-  // Prioritize fetching from API (which supports romanization info) over URL param (which might be stale/native)
-  const activeTimestampsUrl = fetchedWordTimestampsUrl || wordTimestampsUrl;
+  // Editor State
+  const [activeTimestampsUrl, setActiveTimestampsUrl] = useState<string | null>(null);
+  const [loadedTimestampsUrl, setLoadedTimestampsUrl] = useState<string | null>(null); // Track which URL is currently loaded
+  const [wordTimestampsData, setWordTimestampsData] = useState<any>(null);
+
+  // Script Type Strategy: 'auto' means use whatever is default/best. 'native' or 'roman' forces choice.
+  // We initialize to 'roman' if available, otherwise 'native'.
+  const [activeScriptType, setActiveScriptType] = useState<'native' | 'roman'>('roman');
+  const [availableScripts, setAvailableScripts] = useState<{ native: boolean; roman: boolean }>({ native: true, roman: false });
 
   const [subtitles, setSubtitles] = useState<Subtitle[]>([]);
-  const [wordTimestampsData, setWordTimestampsData] = useState<any>(null);
   const [selectedPreset, setSelectedPreset] = useState<CaptionPreset | null>(
     PRESET_OPTIONS.find(p => p.id === 'minimal') || null
   );
@@ -158,17 +164,32 @@ function VideoEditorContent() {
               setVideoMetadata(data.metadata);
             }
 
-            // Set timestamp URL to trigger effect loading
-            // Use romanizedText if user selected 'roman' scriptType, otherwise use original
-            const scriptType = data.scriptType as string | undefined;
-            const romanizedUrl = data.romanizedText as string | undefined;
+            // Determine script availability and selected URL
+            let timestampsUrl = null;
+            const nativeUrl = data.wordTimestampUrl || data.subtitleUrl;
+            const romanUrl = data.romanizedText;
 
-            if (scriptType === 'roman' && romanizedUrl) {
-              console.log("[Editor] Using romanized captions:", romanizedUrl);
-              setFetchedWordTimestampsUrl(romanizedUrl);
-            } else if (data.wordTimestampUrl) {
-              console.log("Found timestamps in API data:", data.wordTimestampUrl);
-              setFetchedWordTimestampsUrl(data.wordTimestampUrl);
+            setAvailableScripts({
+              native: !!nativeUrl,
+              roman: !!romanUrl
+            });
+
+            // Smart Selection Logic
+            if (activeScriptType === 'roman' && romanUrl) {
+              timestampsUrl = romanUrl;
+            } else {
+              // Fallback to native if roman requested but missing, or if native requested
+              timestampsUrl = nativeUrl;
+              if (activeScriptType === 'roman' && !romanUrl) {
+                console.log("Roman script requested but not available, falling back to Native");
+                setActiveScriptType('native');
+              }
+            }
+
+            console.log(`[Editor] final timestampsUrl: ${timestampsUrl} (Type: ${activeScriptType})`);
+
+            if (timestampsUrl) {
+              setActiveTimestampsUrl(timestampsUrl);
             }
           }
         } else {
@@ -189,45 +210,73 @@ function VideoEditorContent() {
       try {
         const res = await fetch(`/api/clips/${clipId}`);
         if (res.ok) {
-          const data = await res.json();
-          console.log("[Editor] Loaded Clip Data:", data);
+          const clipData = await res.json();
+          console.log("[Editor] Loaded Clip Data:", clipData);
 
-          // Set caption URL from clip data
-          // Check for romanized text preference from parent video
-          const scriptType = data.scriptType as string | undefined;
-          const romanizedUrl = data.romanizedText as string | undefined;
+          // Fetch parent video data to get romanized text if clip doesn't have it directly
+          let videoData = null;
+          if (clipData.videoId) {
+            const videoRes = await fetch(`/api/videos/${clipData.videoId}`);
+            if (videoRes.ok) {
+              videoData = await videoRes.json();
+            }
+          }
 
-          if (scriptType === 'roman' && romanizedUrl) {
-            console.log("[Editor] Using romanized captions for clip:", romanizedUrl);
-            setFetchedWordTimestampsUrl(romanizedUrl);
-          } else if (data.wordTimestampUrl) {
-            console.log("[Editor] Found wordTimestampUrl in clip data:", data.wordTimestampUrl);
-            setFetchedWordTimestampsUrl(data.wordTimestampUrl);
-          } else if (data.subtitleUrl) {
-            console.log("[Editor] Found subtitleUrl in clip data:", data.subtitleUrl);
-            setFetchedWordTimestampsUrl(data.subtitleUrl);
+          // Determine script availability and selected URL
+          let timestampsUrl = null;
+          let romanUrl = null;
+          let nativeUrl = null;
+
+          if (clipData) {
+            nativeUrl = clipData.wordTimestampUrl || clipData.subtitleUrl;
+            // Clips might inherit romanized text from video or have their own (if we implemented per-clip romanization, which orchestrator does copy)
+            romanUrl = clipData.romanizedText || (videoData as any)?.romanizedText;
+          } else if (videoData) {
+            nativeUrl = videoData.wordTimestampUrl || videoData.subtitleUrl;
+            romanUrl = (videoData as any)?.romanizedText;
+          }
+
+          setAvailableScripts({
+            native: !!nativeUrl,
+            roman: !!romanUrl
+          });
+
+          // Smart Selection Logic
+          if (activeScriptType === 'roman' && romanUrl) {
+            timestampsUrl = romanUrl;
           } else {
-            console.warn("[Editor] Clip has no caption URL:", data);
+            // Fallback to native if roman requested but missing, or if native requested
+            timestampsUrl = nativeUrl;
+            if (activeScriptType === 'roman' && !romanUrl) {
+              console.log("Roman script requested but not available, falling back to Native");
+              setActiveScriptType('native');
+            }
+          }
+
+          console.log(`[Editor] final timestampsUrl: ${timestampsUrl} (Type: ${activeScriptType})`);
+
+          if (timestampsUrl) {
+            setActiveTimestampsUrl(timestampsUrl);
           }
 
           // Set title if available
-          if (data.title) {
-            setVideoTitle(data.title);
+          if (clipData.title) {
+            setVideoTitle(clipData.title);
           }
 
           // Set video metadata (title, hook, highlights) for padding text variables
           setVideoMetadata({
-            title: data.title || '',
-            hook: data.hook || '',
-            highlights: data.highlights || ''
+            title: clipData.title || '',
+            hook: clipData.hook || '',
+            highlights: clipData.highlights || ''
           });
 
           // Pre-fill padding config if clip has saved text/colors
-          if (data.title || data.hook) {
+          if (clipData.title || clipData.hook) {
             setPaddingConfig(prev => ({
               ...prev,
-              topText: { ...prev.topText, content: data.title || prev.topText.content },
-              bottomText: { ...prev.bottomText, content: data.hook || prev.bottomText.content }
+              topText: { ...prev.topText, content: clipData.title || prev.topText.content },
+              bottomText: { ...prev.bottomText, content: clipData.hook || prev.bottomText.content }
             }));
           }
 
@@ -248,7 +297,7 @@ function VideoEditorContent() {
     } else if (videoId) {
       loadVideoById();
     }
-  }, [videoUrl, videoId, clipId]);
+  }, [videoUrl, videoId, clipId, activeScriptType]); // Added activeScriptType so checking available scripts re-runs if type changes
 
   // Load Music from Params
   useEffect(() => {
@@ -357,14 +406,11 @@ function VideoEditorContent() {
     setCaptionsError(null);
 
     console.log("[Captions Debug] loadWordTimestamps called");
-    console.log("[Captions Debug] wordTimestampsUrl from URL param:", wordTimestampsUrl);
-    console.log("[Captions Debug] fetchedWordTimestampsUrl from API:", fetchedWordTimestampsUrl);
-    console.log("[Captions Debug] activeTimestampsUrl (combined):", activeTimestampsUrl);
-    console.log("[Captions Debug] videoId:", videoId);
-    console.log("[Captions Debug] isLoading:", isLoading);
+    console.log("[Captions Debug] activeTimestampsUrl:", activeTimestampsUrl);
 
     // If we have data but logic/preset changed, just re-parse
-    if (wordTimestampsData && activeTimestampsUrl) {
+    // Fix: Ensure we re-fetch if the URL has changed (e.g. upgraded from Native to Roman)
+    if (wordTimestampsData && activeTimestampsUrl && activeTimestampsUrl === loadedTimestampsUrl) {
       console.log("[Captions Debug] Re-parsing existing timestamp data with preset:", selectedPreset?.id);
       const parsedSubtitles = parseWordTimestamps(wordTimestampsData, selectedPreset);
       setSubtitles(parsedSubtitles);
@@ -372,20 +418,9 @@ function VideoEditorContent() {
     }
 
     if (!activeTimestampsUrl) {
-      console.log("[Captions Debug] No activeTimestampsUrl available");
-      // If we're on the edit page and expected captions but don't have URL, maybe it's still processing?
-      if (!isLoading && videoId && !fetchedWordTimestampsUrl) {
-        const errorMsg = "No captions URL found. The video may not have been transcribed yet.";
-        console.error("[Captions Debug]", errorMsg);
-        setCaptionsError(errorMsg);
-        toast({
-          variant: "destructive",
-          title: "No Captions Available",
-          description: "This clip doesn't have caption data. Try regenerating with auto-captions enabled."
-        });
-      } else if (!isLoading && !videoId && !wordTimestampsUrl) {
-        console.log("[Captions Debug] No videoId and no wordTimestampsUrl in URL params - cannot load captions");
-        setCaptionsError("No caption source available.");
+      // Only show error if we expected to load but couldn't
+      if ((videoId || clipId) && !isLoading) {
+        console.warn("[Captions Debug] No activeTimestampsUrl available despite video/clip ID present");
       }
       return;
     }
@@ -396,18 +431,11 @@ function VideoEditorContent() {
       console.log("[Captions Debug] Fetching captions from:", decodedUrl);
 
       const response = await fetch(decodedUrl);
-      console.log("[Captions Debug] Fetch response status:", response.status);
-
       if (!response.ok) {
-        const errorText = await response.text().catch(() => 'Unknown error');
-        console.error("[Captions Debug] Fetch failed:", response.status, errorText);
         throw new Error(`Failed to load captions: HTTP ${response.status}`);
       }
 
       const jsonData = await response.json();
-      console.log("[Captions Debug] Received JSON data");
-      console.log("[Captions Debug] Has segments:", !!jsonData.segments);
-      console.log("[Captions Debug] Segment count:", jsonData.segments?.length || 0);
 
       if (!jsonData.segments || jsonData.segments.length === 0) {
         throw new Error("Caption file is empty or has no segments");
@@ -415,10 +443,10 @@ function VideoEditorContent() {
 
       // Store the original word timestamps data
       setWordTimestampsData(jsonData);
+      setLoadedTimestampsUrl(activeTimestampsUrl); // Mark this URL as loaded
 
       // Parse word timestamps to the subtitle format using the selected preset
       const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
-      console.log("[Captions Debug] Parsed subtitles count:", parsedSubtitles.length);
       setSubtitles(parsedSubtitles);
       setIsCaptionsLoading(false);
 
@@ -430,22 +458,20 @@ function VideoEditorContent() {
 
     } catch (error: any) {
       console.error("[Captions Debug] Error loading word timestamps:", error);
-      const errorMsg = error.message || "Failed to load captions";
-      setCaptionsError(errorMsg);
+      setCaptionsError(error.message || "Failed to load captions");
       setIsCaptionsLoading(false);
 
-      // Show error toast
       toast({
         variant: "destructive",
         title: "Caption Loading Failed",
-        description: errorMsg
+        description: error.message || "Failed to load captions"
       });
     }
   };
 
   useEffect(() => {
     loadWordTimestamps();
-  }, [activeTimestampsUrl, selectedPreset, clipStartTime]); // Added clipStartTime dependence
+  }, [activeTimestampsUrl, selectedPreset, clipStartTime, activeScriptType]); // Added activeScriptType dependence to reload on toggle
 
   // Also load captions when caption tab is selected (redundant but safe)
   useEffect(() => {
@@ -478,15 +504,12 @@ function VideoEditorContent() {
         );
 
         if (wordsInRange.length > 0) {
-          console.log(`Found ${wordsInRange.length} words to update in segment`);
-
           // If this segment contains words in our subtitle range
           const words = newText.split(' ');
           const wordCount = Math.min(wordsInRange.length, words.length);
 
           // Update words that match our range
           for (let i = 0; i < wordCount; i++) {
-            console.log(`Updating word ${i} from "${wordsInRange[i].word}" to "${words[i]}"`);
             wordsInRange[i].word = words[i];
           }
 
@@ -502,7 +525,7 @@ function VideoEditorContent() {
     }
 
     // Update the wordTimestampsData state
-    console.log("Setting updated word timestamps data", updatedData);
+    console.log("Setting updated word timestamps data");
     setWordTimestampsData(updatedData);
 
     // Also update the subtitles array to reflect changes immediately in the UI
@@ -512,7 +535,35 @@ function VideoEditorContent() {
       text: newText
     };
     setSubtitles(updatedSubtitles);
+
+    // SAVE TO BACKEND (New Logic)
+    saveCaptionsToBackend(updatedData.segments);
   };
+
+  const saveCaptionsToBackend = async (segments: any[]) => {
+    try {
+      const res = await fetch('/api/captions/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videoId: videoId,
+          clipId: clipId,
+          segments: segments,
+          urlType: activeScriptType
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        toast({ title: 'Error saving captions', description: err.error, variant: 'destructive' });
+      } else {
+        console.log("Captions saved to disk successfully");
+      }
+    } catch (e) {
+      console.error("Failed to save captions", e);
+      toast({ title: 'Save Error', description: 'Could not persist caption changes.', variant: 'destructive' });
+    }
+  }
 
   // Handle preset selection from EditSection
   const handlePresetChange = (preset: CaptionPreset) => {
@@ -595,238 +646,191 @@ function VideoEditorContent() {
           router.push(`/dashboard/edit?videoId=${data.video.id}`);
           setVideoSrc(window.URL.createObjectURL(file)); // Optimistic load
         } else {
-          throw new Error(data.error || "Upload failed");
+          toast({ title: "Error", description: data.error || "Upload failed", variant: "destructive" });
         }
       } else {
-        throw new Error("Upload failed");
+        toast({ title: "Error", description: "Upload failed", variant: "destructive" });
       }
 
-    } catch (error: any) {
-      console.error(error);
-      toast({ title: "Error", description: error.message || "Failed to upload video", variant: "destructive" });
+    } catch (e: any) {
+      console.error(e);
+      toast({ title: "Error", description: e.message || "Upload failed", variant: "destructive" });
     } finally {
       setIsUploading(false);
     }
   };
 
-  // If no video is loaded, show the upload screen
-  const showUploadScreen = !videoSrc && !isLoading;
-
-  if (showUploadScreen) {
-    return (
-      <div
-        className="bg-[#0a0118] h-screen flex flex-col items-center justify-center p-8 relative"
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-      >
-        <div className={`
-                    w-full max-w-2xl h-96 border-4 border-dashed rounded-3xl flex flex-col items-center justify-center gap-6 transition-all
-                    ${isDragging ? 'border-purple-500 bg-purple-500/10 scale-105' : 'border-white/10 hover:border-white/20 hover:bg-white/5'}
-                `}>
-          {isUploading ? (
-            <div className="flex flex-col items-center animate-in fade-in">
-              <div className="w-16 h-16 rounded-full border-4 border-white/10 border-t-purple-500 animate-spin mb-4" />
-              <h3 className="text-xl font-bold text-white">Uploading Video...</h3>
-              <p className="text-gray-400">Preparing your editor workspace</p>
-            </div>
-          ) : (
-            <>
-              <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center">
-                <Film className="w-10 h-10 text-gray-400" />
-              </div>
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl font-bold text-white">Upload a Video to Start Editing</h2>
-                <p className="text-gray-400">Drag and drop your video file anywhere here</p>
-              </div>
-              <Button
-                variant="secondary"
-                size="lg"
-                className="mt-4"
-                onClick={() => document.getElementById('editor-upload-input')?.click()}
-              >
-                <UploadCloud className="w-5 h-5 mr-2" />
-                Browse Files
-              </Button>
-              <input
-                id="editor-upload-input"
-                type="file"
-                accept="video/*"
-                className="hidden"
-                onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
-              />
-            </>
-          )}
-        </div>
-
-        {/* Global Overlay when dragging file over window but not yet dropped */}
-        {isDragging && !isUploading && (
-          <div className="absolute inset-0 bg-black/80 z-50 flex items-center justify-center backdrop-blur-sm pointer-events-none">
-            <div className="text-center animate-bounce">
-              <UploadCloud className="w-24 h-24 text-purple-500 mx-auto mb-4" />
-              <h2 className="text-3xl font-bold text-white">Drop Video Here</h2>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
   return (
     <div
-      className="bg-[#0a0118] h-screen flex flex-col overflow-hidden text-white relative"
+      className="flex h-screen bg-[#0a0118] text-white overflow-hidden relative"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      {/* Drag Overlay for Main Editor */}
+      {/* Drag Overlay */}
       {isDragging && (
-        <div className="absolute inset-0 bg-purple-600/20 z-[100] border-4 border-purple-500 border-dashed m-4 rounded-3xl flex items-center justify-center backdrop-blur-sm pointer-events-none">
-          <div className="bg-black/80 p-8 rounded-2xl flex flex-col items-center">
-            <UploadCloud className="w-16 h-16 text-purple-400 mb-4" />
-            <h3 className="text-2xl font-bold">Drop needed to replace video</h3>
+        <div className="absolute inset-0 z-50 bg-purple-600/20 backdrop-blur-sm border-2 border-dashed border-purple-500 flex items-center justify-center">
+          <div className="text-center p-8 bg-[#130720] rounded-xl border border-purple-500/50 shadow-2xl">
+            <UploadCloud className="w-16 h-16 text-purple-400 mx-auto mb-4 animate-bounce" />
+            <h3 className="text-2xl font-bold text-white mb-2">Drop Video to Upload</h3>
+            <p className="text-gray-400">Release to start editing immediately</p>
           </div>
         </div>
       )}
 
-      {/* Uploading Overlay */}
-      {isUploading && (
-        <div className="absolute inset-0 bg-black/90 z-[100] flex items-center justify-center backdrop-blur-md">
-          <div className="flex flex-col items-center">
-            <div className="w-16 h-16 rounded-full border-4 border-white/10 border-t-purple-500 animate-spin mb-4" />
-            <h3 className="text-xl font-bold text-white">Processing New Video...</h3>
+      {/* LEFT PANEL - Navigation */}
+      <div className="w-16 flex-shrink-0 border-r border-white/10 bg-[#0a0118] flex flex-col z-20">
+        <Navbar selectedTool={selectedTool} onSelectTool={setSelectedTool} />
+      </div>
+
+      {/* MIDDLE PANEL - Canvas / Preview */}
+      <div className="flex-1 flex flex-col min-w-0 z-10 relative">
+        {/* Top Header */}
+        <header className="h-14 border-b border-white/10 flex items-center justify-between px-4 bg-[#0a0118]">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white" onClick={() => router.back()}>
+              &larr; Leave
+            </Button>
+            <div className="h-4 w-[1px] bg-white/10"></div>
+            <h1 className="text-sm font-medium text-white truncate max-w-[200px]">{videoTitle}</h1>
           </div>
-        </div>
-      )}
 
-      <Navbar
-        selectedTool={selectedTool}
-        setSelectedTool={setSelectedTool}
-        videoTitle={videoTitle}
-        videoSrc={videoSrc}
-        wordTimestampsUrl={wordTimestampsUrl ? decodeURIComponent(wordTimestampsUrl) : undefined}
-        selectedPreset={selectedPreset}
-        wordTimestampsData={wordTimestampsData}
-        clipStartTime={clipStartTime}
-        videoVolume={videoVolume}
-        musicTrack={musicTrack}
-        musicVolume={musicVolume}
-        musicTrim={musicTrim}
-        musicOffset={musicOffset}
-        paddingConfig={paddingConfig}
-        textOverlays={textOverlays}
-        videoMetadata={videoMetadata}
-      />
-
-      {/* Main Workspace (Middle Section) */}
-      <div className="flex flex-1 overflow-hidden relative">
-
-        {/* LEFT: Tool Content Panel */}
-        <div className="w-80 bg-[#130720] border-r border-white/10 flex flex-col overflow-hidden">
-          <div className="flex-1 overflow-y-auto">
-            {/* Conditional rendering based on selected top nav tool */}
-            {selectedTool === "crop" && <CropSection />}
-            {selectedTool === "library" && (
-              <LibrarySection
-                onSelectVideo={(url, id) => {
-                  window.location.href = `/dashboard/edit?videoId=${id}`;
-                }}
-              />
+          <div className="flex items-center gap-2">
+            {/* Script Toggle - visible only if both scripts are effectively available or we want to allow toggle attempt */}
+            {availableScripts.native && availableScripts.roman && (
+              <div className="flex items-center gap-2 mr-4 bg-white/5 px-2 py-1 rounded-full border border-white/10">
+                <span className={`text-xs ${activeScriptType === 'native' ? 'text-white font-medium' : 'text-gray-500'}`}>Native</span>
+                <Switch
+                  checked={activeScriptType === 'roman'}
+                  onCheckedChange={(c) => setActiveScriptType(c ? 'roman' : 'native')}
+                  className="data-[state=checked]:bg-purple-600"
+                />
+                <span className={`text-xs ${activeScriptType === 'roman' ? 'text-white font-medium' : 'text-gray-500'}`}>Latin</span>
+              </div>
             )}
-            {selectedTool === "caption" && (
-              <CaptionSection
-                subtitles={subtitles}
-                onSubtitleEdit={handleSubtitleEdit}
-                onReload={loadWordTimestamps}
-                isLoading={isCaptionsLoading}
-                error={captionsError}
-                videoId={videoId}
-                clipId={clipId}
-                onTranscriptionComplete={(url) => {
-                  setFetchedWordTimestampsUrl(url);
-                  loadWordTimestamps();
-                }}
-              />
-            )}
-            {selectedTool === "padding" && (
-              <PaddingSection
-                paddingConfig={paddingConfig}
-                onConfigChange={setPaddingConfig}
-              />
-            )}
-            {selectedTool === "translate" && <AutoTranslateSection />}
-            {selectedTool === "timeline" && <TimelineSection />}
-            {selectedTool === "audio" && (
-              <AudioSection
-                videoVolume={videoVolume}
-                setVideoVolume={setVideoVolume}
-                musicVolume={musicVolume}
-                setMusicVolume={setMusicVolume}
-                onAddMusic={handleAddMusic}
-                musicTrack={musicTrack}
-                onRemoveMusic={() => setMusicTrack(null)}
-                musicTrim={musicTrim}
-                setMusicTrim={setMusicTrim}
-                musicOffset={musicOffset}
-                setMusicOffset={setMusicOffset}
-                videoDuration={60}
-              />
-            )}
+            <Button variant="ghost" size="sm" className="text-gray-400">
+              Tall Portrait (9:16)
+            </Button>
+            <Button size="sm" className="bg-white text-black hover:bg-gray-200" onClick={() => toast({ title: "Exporting...", description: "Rendering your video." })}>
+              Export <Film className="w-4 h-4 ml-2" />
+            </Button>
           </div>
+        </header>
+
+        {/* Main Canvas Area */}
+        <div className="flex-1 relative bg-[#05010d] flex items-center justify-center p-4 overflow-hidden">
+          {videoSrc ? (
+            <VideoPreview
+              ref={videoRef}
+              videoSrc={videoSrc}
+              subtitles={subtitles}
+              paddingConfig={paddingConfig} // Pass padding config
+              textOverlays={textOverlays} // Pass text overlays
+              cropConfig={{ x: 0, y: 0, width: 100, height: 100 }}
+              isYoutube={isYoutube}
+            />
+          ) : (
+            <div className="text-center text-gray-500">
+              <Film className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>No video selected</p>
+            </div>
+          )}
         </div>
 
-        {/* CENTER: Preview Area */}
-        <div className="flex-1 bg-black/50 flex items-center justify-center relative p-8">
-          <VideoPreview
-            videoUrl={videoSrc}
-            selectedPreset={selectedPreset || PRESET_OPTIONS.find((p: CaptionPreset) => p.id === 'basic')!}
-            wordTimestampsUrl={activeTimestampsUrl ? decodeURIComponent(activeTimestampsUrl) : undefined}
-            videoRef={videoRef}
-            wordTimestampsData={wordTimestampsData}
-            timestampOffset={clipStartTime}
-            // Music Props
-            musicTrack={musicTrack}
-            musicVolume={musicVolume}
-            musicTrim={musicTrim}
-            musicOffset={musicOffset}
-            videoVolume={videoVolume}
-            metadata={videoMetadata}
-            paddingConfig={paddingConfig}
-          />
-        </div>
-
-        {/* RIGHT: Dynamic Properties Panel */}
-        <div className="w-0 md:w-[420px] bg-[#130720] border-l border-white/10 shadow-sm flex-shrink-0 z-20 hidden md:block">
-          <RightPanel
-            selectedType={selectedTool === 'caption' ? 'caption' : 'video'}
-            onPresetChange={handlePresetChange}
-            selectedPreset={selectedPreset}
+        {/* Bottom Timeline */}
+        <div className="h-64 border-t border-white/10 bg-[#0a0118]">
+          <Timeline
+            duration={videoRef.current?.duration || 0}
+            currentTime={0}
+            subtitles={subtitles}
+            onSeek={(t) => {
+              if (videoRef.current) videoRef.current.currentTime = t;
+            }}
           />
         </div>
       </div>
 
-      {/* BOTTOM: Timeline */}
-      <div className="h-72 bg-[#130720] border-t border-white/10 z-30 flex-shrink-0 flex flex-col">
-        <div className="flex-none p-2 border-b border-white/5 bg-black/20">
-          <VideoControls videoRef={videoRef} />
-        </div>
-        <div className="flex-1 overflow-hidden">
-          <Timeline
-            videoUrl={videoSrc}
-            subtitles={subtitles}
-            onCutVideo={handleCutVideo}
-            videoRef={videoRef}
-          />
+      {/* RIGHT PANEL - Tools */}
+      <div className="w-80 flex-shrink-0 border-l border-white/10 bg-[#0a0118] overflow-y-auto z-20">
+        <div className="p-4">
+          {selectedTool === 'timeline' && (
+            <TimelineSection onCut={handleCutVideo} onAddMusic={handleAddMusic} />
+          )}
+
+          {selectedTool === 'crop' && (
+            <CropSection />
+          )}
+
+          {selectedTool === 'caption' && (
+            <CaptionSection
+              subtitles={subtitles}
+              onSubtitleEdit={handleSubtitleEdit} // Pass the handler
+              onReload={loadWordTimestamps}
+              isLoading={isCaptionsLoading}
+              error={captionsError}
+              videoId={videoId}
+              clipId={clipId}
+            />
+          )}
+
+          {selectedTool === 'padding' && (
+            <PaddingSection
+              config={paddingConfig}
+              onChange={setPaddingConfig}
+              videoMetadata={videoMetadata}
+            />
+          )}
+
+          {selectedTool === 'settings' && (
+            <AutoTranslateSection onTranslate={() => { }} isTranslating={false} />
+          )}
+
+          {selectedTool === 'audio' && (
+            <AudioSection
+              videoVolume={videoVolume}
+              setVideoVolume={setVideoVolume}
+              musicVolume={musicVolume}
+              setMusicVolume={setMusicVolume}
+              musicTrack={musicTrack}
+              setMusicTrack={setMusicTrack}
+              musicTrim={musicTrim}
+              setMusicTrim={setMusicTrim}
+              musicOffset={musicOffset}
+              setMusicOffset={setMusicOffset}
+            />
+          )}
+
+          {selectedTool === 'library' && (
+            <LibrarySection onSelect={(url) => setVideoSrc(url)} />
+          )}
+
+          {/* New Edit Section for Styles (Always visible or toggleable?) 
+              Ideally this should be inside CaptionSection or its own tab. 
+              For now keeping it separate as requested or integrating it.
+          */}
+          {selectedTool === 'caption' && (
+            <div className="mt-8 pt-6 border-t border-white/10">
+              <EditSection
+                selectedPreset={selectedPreset}
+                onPresetChange={handlePresetChange}
+              />
+            </div>
+          )}
+
         </div>
       </div>
     </div>
   );
 }
 
-// Wrap the component with Suspense in the default export
-export default function VideoEditor() {
+// Wrap in Suspense boundary
+export default function EditorPage() {
   return (
-    <Suspense fallback={<div className="p-4">Loading editor...</div>}>
+    <Suspense fallback={
+      <div className="flex h-screen items-center justify-center bg-[#0a0118] text-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+      </div>
+    }>
       <VideoEditorContent />
     </Suspense>
   );

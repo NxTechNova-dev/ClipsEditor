@@ -506,7 +506,15 @@ export default function ClipsGenerator() {
                   {/* Language */}
                   <div className="space-y-2">
                     <Label className="text-xs text-gray-400">Language</Label>
-                    <Select value={language} onValueChange={setLanguage} disabled={isFileUploading}>
+                    <Select value={language} onValueChange={(val) => {
+                      setLanguage(val);
+                      // Auto-select Romanized for specific languages
+                      if (['ur', 'hi', 'ar', 'fa'].includes(val)) {
+                        setScriptType('roman');
+                      } else {
+                        setScriptType('native');
+                      }
+                    }} disabled={isFileUploading}>
                       <SelectTrigger className="bg-[#130720] border-white/20 text-white h-9 hover:border-white/40">
                         <SelectValue placeholder="Auto-Detect" />
                       </SelectTrigger>

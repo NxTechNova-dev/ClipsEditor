@@ -53,3 +53,4 @@ ffmpeg
 # User uploads and outputs
 public/uploads/
 public/outputs/
+storage/
