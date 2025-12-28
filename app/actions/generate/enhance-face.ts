@@ -66,14 +66,52 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
 
         const replicate = new Replicate({ auth: token });
 
-        // 1. Process reference images and get URLs
+        // 1. Process reference images and get valid PUBLIC URLs
+        // Replicate requires proper HTTP/HTTPS URLs, not blob: or data: URLs
         const processedUrls: string[] = [];
         for (const url of imageUrls) {
             try {
                 let imageUrl = url;
+                console.log(`[Enhance] Processing URL type: ${url.substring(0, 50)}...`);
 
+                // Handle blob: URLs - these need to be fetched and re-uploaded
+                if (url.startsWith("blob:")) {
+                    console.log(`[Enhance] Blob URL detected, needs re-upload`);
+                    // Blob URLs can't be processed server-side, skip them
+                    // The client should send actual file data or public URLs
+                    console.warn(`[Enhance] Skipping blob URL - client needs to upload file first`);
+                    continue;
+                }
+
+                // Handle data: URLs (base64 encoded images)
+                if (url.startsWith("data:")) {
+                    console.log(`[Enhance] Data URL detected, uploading to storage...`);
+                    try {
+                        // Extract base64 data from data URL
+                        const matches = url.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+                        if (!matches || matches.length !== 3) {
+                            console.warn(`[Enhance] Invalid data URL format`);
+                            continue;
+                        }
+                        const mimeType = matches[1];
+                        const base64Data = matches[2];
+                        const buffer = Buffer.from(base64Data, 'base64');
+
+                        // Upload to storage to get public URL
+                        const provider = await storageService.getProvider();
+                        const timestamp = Date.now();
+                        const ext = mimeType.includes('png') ? 'png' : 'jpg';
+                        const storagePath = `temp/face_input_${timestamp}_${Math.random().toString(36).slice(2)}.${ext}`;
+                        const result = await provider.upload(buffer, storagePath, mimeType);
+                        imageUrl = result.url;
+                        console.log(`[Enhance] Uploaded data URL to: ${imageUrl}`);
+                    } catch (dataErr) {
+                        console.error("[Enhance] Failed to process data URL:", dataErr);
+                        continue;
+                    }
+                }
                 // Handle Local Files - need to upload to get public URL
-                if (url.startsWith("/")) {
+                else if (url.startsWith("/")) {
                     const localPath = path.join(process.cwd(), "public", url);
                     console.log(`[Enhance] Reading local file: ${localPath}`);
                     try {
@@ -84,20 +122,34 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
                         const storagePath = `temp/face_input_${timestamp}_${Math.random().toString(36).slice(2)}.jpg`;
                         const result = await provider.upload(buffer, storagePath, "image/jpeg");
                         imageUrl = result.url;
+                        console.log(`[Enhance] Uploaded local file to: ${imageUrl}`);
                     } catch (readErr) {
                         console.error("[Enhance] Failed to read local file:", localPath, readErr);
                         continue;
                     }
                 }
+                // Validate URL is a proper HTTP/HTTPS URL
+                else if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    console.warn(`[Enhance] Invalid URL format (not http/https): ${url.substring(0, 50)}`);
+                    continue;
+                }
 
-                processedUrls.push(imageUrl);
+                // Final validation - ensure it's a proper URL
+                try {
+                    new URL(imageUrl);
+                    processedUrls.push(imageUrl);
+                    console.log(`[Enhance] Valid URL added: ${imageUrl.substring(0, 80)}...`);
+                } catch (urlErr) {
+                    console.warn(`[Enhance] URL validation failed for: ${imageUrl.substring(0, 50)}`);
+                    continue;
+                }
             } catch (e) {
-                console.warn("Failed to process reference image:", url, e);
+                console.warn("Failed to process reference image:", url.substring(0, 50), e);
             }
         }
 
         if (processedUrls.length === 0) {
-            return { success: false, candidates: [], error: "Failed to process reference images" };
+            return { success: false, candidates: [], error: "Failed to process reference images. Please ensure images are properly uploaded." };
         }
 
         console.log(`[Enhance] Processing ${processedUrls.length} images with Replicate model: ${modelId}`);
