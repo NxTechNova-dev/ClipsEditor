@@ -104,53 +104,122 @@ export default function Navbar({
     return stages.indexOf(stage) < stages.indexOf(exportStage);
   };
 
+  // Handle start export - calls burn-captions API and auto-downloads
   const startExport = async () => {
-    setIsExporting(true);
     setShowExportOptions(false);
-    setExportProgress(0);
-    setExportStage("preparing");
 
-    // Simulate export process for UX feedback
-    try {
-      await new Promise(r => setTimeout(r, 800));
-      setExportStage("fetchingCaptions");
-      setExportProgress(20);
-
-      await new Promise(r => setTimeout(r, 1000));
-      setExportStage("generatingSubtitles");
-      setExportProgress(40);
-
-      await new Promise(r => setTimeout(r, 1500));
-      setExportStage("processingVideo");
-      setExportProgress(70);
-
-      // TODO: Enable actual server save when backend is ready
-      /*
-      await saveEditedVideoToDatabase({
-          videoSrc,
-          title: editableTitle,
-          subtitles: [], // pass subtitles
-          trim: clipStartTime,
-          music: musicTrack
+    if (!videoSrc || (!wordTimestampsUrl && !wordTimestampsData) || !selectedPreset) {
+      toast({
+        title: "Missing Requirements",
+        description: "Please ensure a video and captions are loaded",
+        variant: "destructive",
       });
-      */
+      return;
+    }
 
-      await new Promise(r => setTimeout(r, 1000));
+    try {
+      setIsExporting(true);
+      setExportStage("preparing");
+      setExportProgress(0);
+      await new Promise(resolve => setTimeout(resolve, 500)); // Small delay for UI
+
+      // Get word timestamps data either from prop or by fetching
+      setExportStage("fetchingCaptions");
+      let captionsData;
+
+      if (wordTimestampsData) {
+        // Use already loaded data
+        captionsData = wordTimestampsData;
+      } else if (wordTimestampsUrl) {
+        // Fetch from URL if data not provided
+        console.log("Fetching word timestamps from:", wordTimestampsUrl);
+        const response = await fetch(decodeURIComponent(wordTimestampsUrl));
+        if (!response.ok) {
+          throw new Error('Failed to fetch word timestamps');
+        }
+        captionsData = await response.json();
+      } else {
+        throw new Error('No captions data available');
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 500)); // Small delay for UI
+
+      // Generate subtitles (preparation)
+      setExportStage("generatingSubtitles");
+      await new Promise(resolve => setTimeout(resolve, 700)); // Small delay for UI
+
+      // Call the API with current preset
+      setExportStage("processingVideo");
+      console.log("Sending data to burn-captions API");
+      const apiResponse = await fetch('/api/burn-captions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          videoUrl: videoSrc,
+          wordTimestamps: captionsData,
+          preset: selectedPreset,
+          resolution: selectedResolution,
+          clipStartTime: clipStartTime || 0,
+          // Audio settings
+          audioSettings: {
+            videoVolume: videoVolume,
+            musicTrack: musicTrack,
+            musicVolume: musicVolume,
+            musicTrim: musicTrim,
+            musicOffset: musicOffset
+          },
+          // Padding config for text overlays
+          paddingConfig: paddingConfig,
+          textOverlays: textOverlays,
+          videoMetadata: videoMetadata
+        }),
+      });
+
+      if (!apiResponse.ok) {
+        const errorData = await apiResponse.json();
+        throw new Error(`Server error: ${errorData.details || 'Unknown error'}`);
+      }
+
+      // Get the video blob
       setExportStage("finalizing");
-      setExportProgress(90);
+      const videoBlob = await apiResponse.blob();
 
-      await new Promise(r => setTimeout(r, 500));
+      // Create a temporary URL for the video blob
+      const blobUrl = URL.createObjectURL(videoBlob);
+
+      // Mark as completed
       setExportStage("completed");
-      setExportProgress(100);
+      await new Promise(resolve => setTimeout(resolve, 500)); // Show completed state briefly
+
+      // AUTO-DOWNLOAD: Automatically download the video when processing is complete
+      toast({
+        title: "Download Started",
+        description: "Your video is being downloaded automatically",
+        variant: "default",
+      });
+
+      // Trigger automatic download IMMEDIATELY after processing
+      console.log("Starting automatic download...");
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `${editableTitle || 'video'}_with_captions.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      // Clean up the blob URL after a delay
+      setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 1000);
 
       setIsExporting(false);
-      setShowSaveDialog(true);
-      setSavedVideoUrl(videoSrc || null);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Export failed:", error);
       setIsExporting(false);
-      toast({ title: "Export Failed", description: "An error occurred while exporting.", variant: "destructive" });
+      toast({ title: "Export Failed", description: error.message || "An error occurred while exporting.", variant: "destructive" });
     }
   };
 
