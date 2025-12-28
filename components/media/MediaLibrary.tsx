@@ -336,6 +336,22 @@ export function MediaLibrary() {
         }
     };
 
+    // Delete image handler
+    const handleDeleteImage = async (id: string) => {
+        try {
+            const res = await fetch(`/api/images?id=${id}`, { method: "DELETE" });
+            if (res.ok) {
+                setImages(prev => prev.filter(img => img.id !== id));
+                toast({ title: "Deleted", description: "Image deleted." });
+            } else {
+                const data = await res.json();
+                throw new Error(data.error || "Delete failed");
+            }
+        } catch (err: any) {
+            toast({ title: "Error", description: err.message || "Could not delete image.", variant: "destructive" });
+        }
+    };
+
     return (
         <div className="space-y-8">
             {/* Upload Section */}
@@ -412,7 +428,7 @@ export function MediaLibrary() {
                     ) : (
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             {images.map((image) => (
-                                <ImageCard key={image.id} image={image} onDelete={() => { }} />
+                                <ImageCard key={image.id} image={image} onDelete={handleDeleteImage} />
                             ))}
                         </div>
                     )}

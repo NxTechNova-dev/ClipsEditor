@@ -104,3 +104,46 @@ export async function POST(req: NextRequest) {
     }
 }
 
+// DELETE - Delete an image
+export async function DELETE(req: NextRequest) {
+    try {
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const { searchParams } = new URL(req.url);
+        const id = searchParams.get("id");
+
+        if (!id) {
+            return NextResponse.json({ error: "Image ID required" }, { status: 400 });
+        }
+
+        // Find the image
+        const image = await prisma.image.findUnique({ where: { id } });
+        if (!image) {
+            return NextResponse.json({ error: "Image not found" }, { status: 404 });
+        }
+
+        // Verify ownership
+        if (image.userId !== session.user.id) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+        }
+
+        // Delete from filesystem
+        const filePath = path.join(STORAGE_BASE, image.path);
+        if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+            console.log(`[Images] Deleted file: ${filePath}`);
+        }
+
+        // Delete from database
+        await prisma.image.delete({ where: { id } });
+
+        return NextResponse.json({ success: true });
+
+    } catch (error: any) {
+        console.error("[API Images DELETE]", error);
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+}
