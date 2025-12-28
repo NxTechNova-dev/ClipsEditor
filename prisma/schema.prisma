@@ -39,6 +39,7 @@ model User {
   featurePurchases       UserFeaturePurchase[]
   videos                 Video[]
   templates              Template[]
+  images                 Image[]
 }
 
 model Subscription {
@@ -719,6 +720,28 @@ model AIPersona {
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Image storage model for Media Library
+model Image {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String?
+  filename    String
+  url         String   // Public URL to access the image
+  path        String   // Storage path (relative)
+  mimeType    String   @default("image/jpeg")
+  size        Int      @default(0) // File size in bytes
+  width       Int?
+  height      Int?
+  category    String   @default("general") // general, training, generated, etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([category])
 }
 
 model UGCTemplate {

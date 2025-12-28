@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { UploadZone, UploadOptions } from "./UploadZone";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Trash2, Video, Clock, Play, Scissors, Music, Crop } from "lucide-react";
+import { Loader2, Trash2, Video, Clock, Play, Scissors, Music, Crop, Copy, Image as ImageIcon } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,8 +44,10 @@ export function MediaLibrary() {
     const { data: session } = useSession();
     const [videos, setVideos] = useState<VideoData[]>([]);
     const [clips, setClips] = useState<any[]>([]);
+    const [images, setImages] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isClipsLoading, setIsClipsLoading] = useState(false);
+    const [isImagesLoading, setIsImagesLoading] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [statusMessage, setStatusMessage] = useState("");
@@ -93,10 +95,27 @@ export function MediaLibrary() {
         }
     };
 
+    // Fetch images
+    const fetchImages = async () => {
+        try {
+            setIsImagesLoading(true);
+            const response = await fetch("/api/images");
+            if (response.ok) {
+                const data = await response.json();
+                setImages(data.images || []);
+            }
+        } catch (error) {
+            console.error("Error fetching images:", error);
+        } finally {
+            setIsImagesLoading(false);
+        }
+    };
+
     useEffect(() => {
         if (session?.user) {
             fetchVideos();
             fetchClips();
+            fetchImages();
         }
     }, [session]);
 
@@ -297,11 +316,35 @@ export function MediaLibrary() {
             <Tabs defaultValue="all" className="w-full">
                 <TabsList className="mb-4 bg-black/40 border border-white/10 text-gray-400">
                     <TabsTrigger value="all" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">All Media</TabsTrigger>
+                    <TabsTrigger value="images" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">🖼️ Images ({images.length})</TabsTrigger>
                     <TabsTrigger value="reels" className="data-[state=active]:bg-pink-600 data-[state=active]:text-white">🎬 Reels ({clips.length})</TabsTrigger>
                     <TabsTrigger value="9:16" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Portrait (9:16)</TabsTrigger>
                     <TabsTrigger value="16:9" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Landscape (16:9)</TabsTrigger>
                     <TabsTrigger value="1:1" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Square (1:1)</TabsTrigger>
                 </TabsList>
+
+                {/* Images Tab */}
+                <TabsContent value="images" className="mt-0">
+                    {isImagesLoading ? (
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            {[1, 2, 3, 4].map(i => (
+                                <div key={i} className="aspect-square bg-muted animate-pulse rounded-xl" />
+                            ))}
+                        </div>
+                    ) : images.length === 0 ? (
+                        <div className="text-center py-20 text-muted-foreground">
+                            <ImageIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                            <p>No images uploaded yet.</p>
+                            <p className="text-sm mt-2">Upload images to see them here.</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            {images.map((image) => (
+                                <ImageCard key={image.id} image={image} onDelete={() => { }} />
+                            ))}
+                        </div>
+                    )}
+                </TabsContent>
 
                 {/* Reels Tab */}
                 <TabsContent value="reels" className="mt-0">
@@ -596,6 +639,97 @@ function ClipCard({ clip }: { clip: any }) {
                     Edit Clip
                 </Button>
             </CardFooter>
+        </Card>
+    );
+}
+
+// Image Card for Images tab
+function ImageCard({ image, onDelete }: { image: any, onDelete: (id: string) => void }) {
+    const getRelativeTime = (dateString: string) => {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return "Recently";
+        const now = new Date();
+        const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+        if (diffInSeconds < 60) return `${Math.max(1, diffInSeconds)}s ago`;
+        const minutes = Math.floor(diffInSeconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        const days = Math.floor(hours / 24);
+        return `${days}d ago`;
+    };
+
+    const formatSize = (bytes: number) => {
+        if (!bytes) return "";
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const copyLink = async () => {
+        const baseUrl = window.location.origin;
+        const fullUrl = `${baseUrl}${image.url}`;
+        try {
+            await navigator.clipboard.writeText(fullUrl);
+            toast({
+                title: "Link Copied!",
+                description: "Image URL copied to clipboard.",
+            });
+        } catch (err) {
+            toast({
+                title: "Copy Failed",
+                description: "Could not copy link.",
+                variant: "destructive",
+            });
+        }
+    };
+
+    return (
+        <Card className="overflow-hidden group hover:shadow-lg transition-shadow bg-[#130720] border-white/10">
+            <div className="aspect-square bg-black relative">
+                <img
+                    src={image.url}
+                    alt={image.title || "Image"}
+                    className="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300"
+                />
+                {/* Copy Link Button Overlay */}
+                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                    <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8 bg-black/70 hover:bg-purple-600 text-white backdrop-blur-sm"
+                        title="Copy Link"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            copyLink();
+                        }}
+                    >
+                        <Copy className="w-4 h-4" />
+                    </Button>
+                </div>
+                {/* Size Badge */}
+                {image.size > 0 && (
+                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded z-10">
+                        {formatSize(image.size)}
+                    </div>
+                )}
+            </div>
+            <CardContent className="p-3">
+                <h3 className="font-medium truncate text-sm text-white" title={image.title}>
+                    {image.title || "Untitled"}
+                </h3>
+                <div className="flex items-center justify-between mt-1">
+                    <span className="text-xs text-gray-400">{getRelativeTime(image.createdAt)}</span>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-destructive hover:text-destructive/90 hover:bg-destructive/10"
+                        onClick={() => onDelete(image.id)}
+                    >
+                        <Trash2 className="w-3 h-3" />
+                    </Button>
+                </div>
+            </CardContent>
         </Card>
     );
 }
