@@ -156,9 +156,14 @@ export async function POST(request: NextRequest) {
                 // Combine scripts
                 const fullScript = scenes.map((s: any) => s.script).join(" ").substring(0, 400);
 
+                console.log(`[Video Ad] Processing: adType=${adType}, faceUrl=${faceImageUrl ? 'yes' : 'no'}`);
+
                 let resultVideoUrl: string;
 
-                if (adType === 'talking_head' && faceImageUrl) {
+                // talking_head, mixed with face, or ugc_ad all use the talking head generation
+                const useTalkingHead = (adType === 'talking_head' || adType === 'ugc_ad' || adType === 'mixed') && faceImageUrl;
+
+                if (useTalkingHead) {
                     // ============================================
                     // TALKING HEAD GENERATION (TTS + SadTalker)
                     // ============================================
@@ -273,9 +278,12 @@ export async function POST(request: NextRequest) {
 
                 } else {
                     // ============================================
-                    // FALLBACK (placeholder video)
+                    // FALLBACK (no face selected - use placeholder)
                     // ============================================
-                    await updateProgress(video.id, 50, 'Using placeholder...');
+                    console.log(`[Video Ad] No face selected, using placeholder video`);
+                    await updateProgress(video.id, 20, 'No Face ID selected - using placeholder...');
+                    await new Promise(r => setTimeout(r, 1000)); // Brief delay for visibility
+                    await updateProgress(video.id, 50, 'Preparing placeholder video...');
                     resultVideoUrl = "https://files.vidstack.io/sprite-fight/720p.mp4";
                 }
 
