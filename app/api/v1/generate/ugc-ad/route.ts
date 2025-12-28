@@ -1,7 +1,61 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { StockMediaService } from '@/lib/services/stock-media';
 import { auth } from '@/auth';
+import { storageService } from '@/lib/storage/storage.service';
+import path from 'path';
+import fs from 'fs';
+
+// Storage base - Railway volume in production
+const STORAGE_BASE = process.env.STORAGE_PATH ||
+    (process.env.NODE_ENV === 'production' ? '/app/storage' : path.join(process.cwd(), 'public', 'storage'));
+
+// Verified working Replicate models
+const MODELS = {
+    tts: "684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e", // lucataco/xtts-v2
+    sadTalker: "3aa3dac9353cc4d6bd62a8f95957bd844003b401ca4e4a9b33baa574c549d376",
+};
+
+// Update video progress in database
+async function updateProgress(videoId: string, progress: number, stage: string) {
+    await prisma.video.update({
+        where: { id: videoId },
+        data: {
+            description: JSON.stringify({ progress, stage, timestamp: Date.now() })
+        }
+    });
+    console.log(`[UGC Ad] ${videoId}: ${stage} (${progress}%)`);
+}
+
+// Wait for Replicate prediction to complete
+async function waitForPrediction(predictionId: string, apiToken: string, videoId: string, progressStart: number, progressEnd: number): Promise<any> {
+    let attempts = 0;
+    while (attempts < 120) {
+        await new Promise(r => setTimeout(r, 2000));
+        attempts++;
+
+        const response = await fetch(`https://api.replicate.com/v1/predictions/${predictionId}`, {
+            headers: { "Authorization": `Bearer ${apiToken}` }
+        });
+
+        const data = await response.json();
+
+        // Calculate progress within the range
+        const progressRange = progressEnd - progressStart;
+        const currentProgress = Math.min(progressEnd, progressStart + Math.floor((attempts / 60) * progressRange));
+
+        if (data.status === 'processing') {
+            await updateProgress(videoId, currentProgress, `Processing AI model (${attempts}/60)...`);
+        }
+
+        if (data.status === 'succeeded') {
+            await updateProgress(videoId, progressEnd, 'AI processing complete');
+            return data;
+        } else if (data.status === 'failed' || data.status === 'canceled') {
+            throw new Error(`AI processing failed: ${JSON.stringify(data.error)}`);
+        }
+    }
+    throw new Error("AI processing timeout");
+}
 
 export async function POST(request: NextRequest) {
     try {
@@ -10,7 +64,7 @@ export async function POST(request: NextRequest) {
 
         if (!userId) {
             const user = await prisma.user.findFirst();
-            userId = user?.id; // Fallback for dev/demo
+            userId = user?.id;
         }
 
         if (!userId) {
@@ -32,12 +86,12 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Missing product name" }, { status: 400 });
         }
 
-        // 1. Create DB Record
+        // Create DB Record with initial progress
         const video = await prisma.video.create({
             data: {
                 userId: userId,
                 title: `UGC: ${product}`,
-                description: `UGC Ad for ${product}. Pattern: ${pattern}. Background: ${background}.`,
+                description: JSON.stringify({ progress: 0, stage: 'Starting...', timestamp: Date.now() }),
                 status: 'PROCESSING',
                 originalUrl: '',
                 uploadPath: '',
@@ -47,53 +101,172 @@ export async function POST(request: NextRequest) {
             }
         });
 
-        // 2. Process in background (async IIFE)
+        // Process in background
         (async () => {
             try {
-                console.log(`[UGC Ad] Starting generation for job ${video.id}`);
-
-                // --- PIPELINE-BASED CONFIGURATION ---
-                const pipeline = await prisma.featurePipeline.findUnique({
-                    where: { featureKey: 'UGC_AD' }
-                });
-
-                if (pipeline?.config && typeof pipeline.config === 'object') {
-                    const config = pipeline.config as any;
-                    console.log(`[UGC Ad] Using pipeline config:`, config.type || 'Default');
+                const replicateToken = process.env.REPLICATE_API_TOKEN;
+                if (!replicateToken) {
+                    throw new Error("Replicate API token not configured");
                 }
 
-                // Find relevant stock video based on product/script
-                let resultVideoUrl = "https://files.vidstack.io/sprite-fight/720p.mp4"; // Fallback
+                await updateProgress(video.id, 5, 'Initializing...');
 
-                // Build search query
-                const searchQuery = `${product} ${benefit} ${pattern}`.substring(0, 50);
-                console.log(`[UGC Ad] Searching stock for: ${searchQuery}`);
+                console.log(`[UGC Ad] Starting generation: pattern=${pattern}, characterId=${characterId}`);
+
+                // Get face image if character selected
+                let faceImageUrl: string | null = null;
+                if (characterId && !characterId.startsWith('stock_')) {
+                    const persona = await prisma.aIPersona.findUnique({
+                        where: { id: characterId }
+                    });
+                    if (persona && persona.type === 'FACE') {
+                        const data = persona.data as any;
+                        faceImageUrl = data?.mainImage || null;
+
+                        // Convert to full public URL
+                        if (faceImageUrl && !faceImageUrl.startsWith('http')) {
+                            const baseUrl = process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://www.editur.ai';
+                            faceImageUrl = `${baseUrl}${faceImageUrl}`;
+                        }
+                        console.log(`[UGC Ad] Using face: ${faceImageUrl}`);
+                    }
+                }
+
+                await updateProgress(video.id, 10, 'Configuration ready');
+
+                // Get script text
+                const fullScript = script || `Check out this amazing ${product}! ${benefit}`;
+
+                let resultVideoUrl: string;
+
+                if (faceImageUrl) {
+                    // ============================================
+                    // TALKING HEAD GENERATION (TTS + SadTalker)
+                    // ============================================
+
+                    await updateProgress(video.id, 15, 'Generating voice...');
+
+                    // Step 1: Generate TTS with XTTS
+                    const ttsResponse = await fetch("https://api.replicate.com/v1/predictions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${replicateToken}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            version: MODELS.tts,
+                            input: {
+                                text: fullScript.substring(0, 400),
+                                language: "en",
+                                speaker: "https://replicate.delivery/pbxt/Jt79w0xsT64R1JsiJ0LQRL8UcWspg5J4RFrU6YwEKpOT1ukS/male.wav"
+                            }
+                        })
+                    });
+
+                    if (!ttsResponse.ok) {
+                        throw new Error(`TTS API error: ${ttsResponse.status}`);
+                    }
+
+                    const ttsData = await ttsResponse.json();
+                    const ttsResult = await waitForPrediction(ttsData.id, replicateToken, video.id, 15, 40);
+                    const audioUrl = ttsResult.output;
+
+                    if (!audioUrl) {
+                        throw new Error("TTS generation failed - no audio output");
+                    }
+
+                    await updateProgress(video.id, 45, 'Generating UGC video...');
+
+                    // Step 2: Generate Talking Head with SadTalker
+                    const sadTalkerResponse = await fetch("https://api.replicate.com/v1/predictions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${replicateToken}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            version: MODELS.sadTalker,
+                            input: {
+                                source_image: faceImageUrl,
+                                driven_audio: audioUrl,
+                                preprocess: "crop",
+                                still_mode: false,
+                                use_enhancer: true,
+                                result_format: "mp4"
+                            }
+                        })
+                    });
+
+                    if (!sadTalkerResponse.ok) {
+                        throw new Error(`SadTalker API error: ${sadTalkerResponse.status}`);
+                    }
+
+                    const sadTalkerData = await sadTalkerResponse.json();
+                    const sadTalkerResult = await waitForPrediction(sadTalkerData.id, replicateToken, video.id, 45, 90);
+                    resultVideoUrl = sadTalkerResult.output;
+
+                    if (!resultVideoUrl) {
+                        throw new Error("Talking head generation failed - no video output");
+                    }
+
+                } else {
+                    // ============================================
+                    // FALLBACK (no face selected - use placeholder)
+                    // ============================================
+                    console.log(`[UGC Ad] No face selected, using placeholder video`);
+                    await updateProgress(video.id, 20, 'No Creator selected - using placeholder...');
+                    await new Promise(r => setTimeout(r, 1000));
+                    await updateProgress(video.id, 50, 'Preparing placeholder video...');
+                    resultVideoUrl = "https://files.vidstack.io/sprite-fight/720p.mp4";
+                }
+
+                await updateProgress(video.id, 95, 'Finalizing...');
+
+                // Download and save video to storage
+                const videoFileName = `ugc_ad_${video.id}_${Date.now()}.mp4`;
+                const videoDir = path.join(STORAGE_BASE, 'videos', 'ugc');
+                if (!fs.existsSync(videoDir)) {
+                    fs.mkdirSync(videoDir, { recursive: true });
+                }
+
+                const localVideoPath = path.join(videoDir, videoFileName);
 
                 try {
-                    const stockResults = await StockMediaService.searchVideo(searchQuery);
-                    if (stockResults && stockResults.length > 0) {
-                        resultVideoUrl = stockResults[0].url;
-                        console.log(`[UGC Ad] Found stock video: ${resultVideoUrl}`);
+                    const videoResponse = await fetch(resultVideoUrl);
+                    if (videoResponse.ok) {
+                        const videoBuffer = await videoResponse.arrayBuffer();
+                        fs.writeFileSync(localVideoPath, Buffer.from(videoBuffer));
+
+                        // Update URL to local storage
+                        resultVideoUrl = process.env.NODE_ENV === 'production'
+                            ? `/api/files/videos/ugc/${videoFileName}`
+                            : `/storage/videos/ugc/${videoFileName}`;
                     }
-                } catch (stockError) {
-                    console.warn(`[UGC Ad] Stock search failed, using fallback:`, stockError);
+                } catch (downloadErr) {
+                    console.warn("[UGC Ad] Failed to download video, using remote URL");
                 }
 
-                // Estimated duration based on script length
-                const estimatedDuration = Math.max(15, Math.min(60, Math.ceil((script?.length || 100) / 10)));
+                // Calculate duration
+                const estimatedDuration = Math.max(15, Math.min(60, Math.ceil(fullScript.length / 15)));
 
-                // Update video as completed with stock video
+                // Complete!
                 await prisma.video.update({
                     where: { id: video.id },
                     data: {
                         status: 'COMPLETED',
                         originalUrl: resultVideoUrl,
                         duration: estimatedDuration,
-                        description: `UGC Ad for ${product}. Pattern: ${pattern}. Character: ${characterId || 'None'}. Background: ${background}.`
+                        description: JSON.stringify({
+                            progress: 100,
+                            stage: 'Complete!',
+                            product,
+                            pattern,
+                            timestamp: Date.now()
+                        })
                     }
                 });
 
-                console.log(`[UGC Ad] Job ${video.id} completed successfully`);
+                console.log(`[UGC Ad] Job ${video.id} completed: ${resultVideoUrl}`);
 
             } catch (err: any) {
                 console.error("[UGC Ad] Generation failed:", err);
@@ -101,7 +274,8 @@ export async function POST(request: NextRequest) {
                     where: { id: video.id },
                     data: {
                         status: 'FAILED',
-                        error: err.message || 'UGC video generation failed'
+                        error: err.message || 'UGC video generation failed',
+                        description: JSON.stringify({ progress: 0, stage: 'Failed', error: err.message })
                     }
                 });
             }

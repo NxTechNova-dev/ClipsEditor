@@ -19,6 +19,8 @@ export default function UGCAdWizard() {
     const router = useRouter();
     const [step, setStep] = useState(1);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [progress, setProgress] = useState(0);
+    const [progressStage, setProgressStage] = useState("");
 
     const [templates, setTemplates] = useState<any[]>([]);
 
@@ -109,14 +111,14 @@ export default function UGCAdWizard() {
             const data = await res.json();
             const jobId = data.jobId;
 
-            // Poll for status
+            // Poll for status with progress
             let attempts = 0;
             const poll = setInterval(async () => {
                 attempts++;
-                if (attempts > 60) {
+                if (attempts > 180) { // 6 minutes max
                     clearInterval(poll);
                     setIsGenerating(false);
-                    toast({ title: "Timeout", description: "Taking too long.", variant: "destructive" });
+                    toast({ title: "Timeout", description: "Processing took too long. Please try again.", variant: "destructive" });
                     return;
                 }
 
@@ -124,13 +126,28 @@ export default function UGCAdWizard() {
                     const statusRes = await fetch(`/api/v1/videos/${jobId}/status`);
                     if (statusRes.ok) {
                         const sData = await statusRes.json();
+
+                        // Parse progress from description
+                        if (sData.video?.description) {
+                            try {
+                                const progressData = JSON.parse(sData.video.description);
+                                if (progressData.progress) setProgress(progressData.progress);
+                                if (progressData.stage) setProgressStage(progressData.stage);
+                            } catch (e) { }
+                        }
+
                         if (sData.video?.status === 'COMPLETED') {
                             clearInterval(poll);
+                            setProgress(100);
+                            setProgressStage('Complete!');
                             toast({ title: "UGC Video Created!", description: "Redirecting to editor..." });
-                            router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(sData.video.originalUrl)}&videoName=${encodeURIComponent(formData.product)}`);
+                            setTimeout(() => {
+                                router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(sData.video.originalUrl)}&videoName=${encodeURIComponent(formData.product)}`);
+                            }, 1000);
                         } else if (sData.video?.status === 'FAILED') {
                             clearInterval(poll);
                             setIsGenerating(false);
+                            setProgress(0);
                             toast({ title: "Failed", description: sData.video.error || "Generation failed.", variant: "destructive" });
                         }
                     }
@@ -262,29 +279,61 @@ export default function UGCAdWizard() {
             {step === 4 && (
                 <div className="flex flex-col items-center justify-center space-y-6 py-10">
                     <div className="w-20 h-20 bg-gradient-to-br from-orange-500 to-red-500 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(249,115,22,0.4)]">
-                        <Smartphone className="w-10 h-10 text-white animate-pulse" />
+                        <Smartphone className={`w-10 h-10 text-white ${isGenerating ? 'animate-spin' : 'animate-pulse'}`} />
                     </div>
                     <div className="text-center space-y-2">
-                        <h2 className="text-2xl font-bold">Ready to Record</h2>
+                        <h2 className="text-2xl font-bold">
+                            {isGenerating ? 'Creating UGC Video...' : 'Ready to Record'}
+                        </h2>
                         <p className="text-gray-400 max-w-md">
-                            Generating authentic UGC video with selected creator.
+                            {isGenerating
+                                ? progressStage || 'Starting AI processing...'
+                                : 'Generating authentic UGC video with selected creator.'
+                            }
                         </p>
                     </div>
 
-                    <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 w-full max-w-md space-y-4 text-sm">
-                        <div className="flex justify-between">
-                            <span className="text-gray-400">Pattern</span>
-                            <span className="text-white capitalize">{formData.pattern}</span>
+                    {/* Progress Bar */}
+                    {isGenerating && (
+                        <div className="w-full max-w-md space-y-2">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-400">Progress</span>
+                                <span className="text-orange-400 font-medium">{progress}%</span>
+                            </div>
+                            <div className="h-3 bg-white/10 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-gradient-to-r from-orange-500 to-red-500 transition-all duration-500 ease-out"
+                                    style={{ width: `${progress}%` }}
+                                />
+                            </div>
+                            <p className="text-xs text-gray-500 text-center">
+                                AI video generation typically takes 2-3 minutes
+                            </p>
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-gray-400">Setting</span>
-                            <span className="text-white capitalize">{formData.background}</span>
+                    )}
+
+                    {!isGenerating && (
+                        <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 w-full max-w-md space-y-4 text-sm">
+                            <div className="flex justify-between">
+                                <span className="text-gray-400">Pattern</span>
+                                <span className="text-white capitalize">{formData.pattern}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-400">Setting</span>
+                                <span className="text-white capitalize">{formData.background}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-400">Est. Duration</span>
+                                <span className="text-white">~30s</span>
+                            </div>
+                            {formData.characterId && (
+                                <div className="flex justify-between">
+                                    <span className="text-gray-400">Creator</span>
+                                    <span className="text-orange-400">Face ID Selected</span>
+                                </div>
+                            )}
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-gray-400">Est. Duration</span>
-                            <span className="text-white">~30s</span>
-                        </div>
-                    </div>
+                    )}
                 </div>
             )}
         </WizardLayout>
