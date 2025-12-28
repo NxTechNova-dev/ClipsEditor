@@ -91,11 +91,16 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
             };
         }
 
+        // Storage base - use Railway volume in production
+        const STORAGE_BASE = process.env.STORAGE_PATH ||
+            (process.env.NODE_ENV === 'production' ? '/app/storage' : path.join(process.cwd(), 'public', 'storage'));
+
         // Ensure the storage directory exists
-        const storageDir = path.join(process.cwd(), "public", "storage", "training", "face");
+        const storageDir = path.join(STORAGE_BASE, 'training', 'face');
         if (!fs.existsSync(storageDir)) {
             fs.mkdirSync(storageDir, { recursive: true });
         }
+        console.log(`[Enhance] Storage dir: ${storageDir}`);
 
         // 1. Process reference images - convert ALL to full public URLs
         const processedUrls: string[] = [];
@@ -198,8 +203,13 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
                 fs.writeFileSync(localPath, buffer);
                 console.log(`[Enhance] Saved enhanced image to: ${localPath}`);
 
-                // Return the public URL path
-                const publicPath = `/storage/training/face/${filename}`;
+                // Return the public URL path via /api/files route
+                // In production: /api/files/training/face/... 
+                // In dev: /storage/training/face/...
+                const publicPath = process.env.NODE_ENV === 'production'
+                    ? `/api/files/training/face/${filename}`
+                    : `/storage/training/face/${filename}`;
+                console.log(`[Enhance] Public URL: ${publicPath}`);
                 return publicPath;
 
             } catch (e: any) {
