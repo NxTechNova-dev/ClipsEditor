@@ -6,10 +6,6 @@ import { revalidatePath } from "next/cache";
 import { getTrainingLimits } from "./features";
 import { storageService } from "@/lib/storage/storage.service";
 
-// Cast prisma to any to avoid "Property 'aiFace' does not exist" type errors
-// caused by stale Prisma Client generation during dev.
-const prismaAny = prisma as any;
-
 // --- Face ID Actions ---
 
 export async function createFaceId(name: string, mainImage: string, backupImages: string[]) {
@@ -23,20 +19,27 @@ export async function createFaceId(name: string, mainImage: string, backupImages
         throw new Error("Face Training is not enabled for your plan.");
     }
 
-    const currentCount = await prismaAny.aiFace.count({ where: { userId } });
+    // Count existing Face personas
+    const currentCount = await prisma.aIPersona.count({
+        where: { userId, type: "FACE" }
+    });
+
     if (currentCount >= limits.maxFaceModels) {
         throw new Error(`You have reached the limit of ${limits.maxFaceModels} Face IDs.`);
     }
 
-    // Create the Face ID record
-    const face = await prismaAny.aiFace.create({
+    // Create the Face ID record using AIPersona model
+    const face = await prisma.aIPersona.create({
         data: {
             userId,
+            type: "FACE",
             name,
-            mainImage,
-            backupImages,
-            originalImages: [mainImage, ...backupImages], // Store originals if needed
-            status: "ready",
+            status: "READY",
+            data: {
+                mainImage,
+                backupImages,
+                originalImages: [mainImage, ...backupImages]
+            }
         }
     });
 
@@ -51,27 +54,29 @@ export async function deleteFaceId(id: string) {
     const userId = session.user.id;
 
     // Verify ownership
-    const face = await prismaAny.aiFace.findUnique({ where: { id } });
-    if (!face || face.userId !== userId) {
+    const face = await prisma.aIPersona.findUnique({ where: { id } });
+    if (!face || face.userId !== userId || face.type !== "FACE") {
         throw new Error("Face ID not found or unauthorized");
     }
 
     // Delete associated files from storage
-    const provider = await storageService.getProvider();
-
-    // Attempt helper to extract key
-    const extractKey = (url: string) => {
-        if (url.includes('/uploads/')) return url.split('/uploads/')[1]; // Local
-        if (url.includes('amazonaws.com/')) return url.split('.com/')[1]; // S3
-        if (url.includes('storage.googleapis.com/')) return url.split('.com/')[1]?.split('/').slice(1).join('/'); // GCS
-        return null;
-    };
-
-    const mainKey = extractKey(face.mainImage);
-    if (mainKey) await provider.delete(mainKey);
+    try {
+        const data = face.data as any;
+        if (data?.mainImage) {
+            const provider = await storageService.getProvider();
+            // Extract key from URL path
+            const url = data.mainImage;
+            const key = url.includes('/api/files/')
+                ? url.replace('/api/files/', '')
+                : url.replace('/storage/', '');
+            if (key) await provider.delete(key);
+        }
+    } catch (e) {
+        console.warn("[FaceID] Failed to delete files:", e);
+    }
 
     // Delete from DB
-    await prismaAny.aiFace.delete({ where: { id } });
+    await prisma.aIPersona.delete({ where: { id } });
 
     revalidatePath("/dashboard/generate/training");
     return { success: true };
@@ -81,9 +86,22 @@ export async function getFaceIds() {
     const session = await auth();
     if (!session?.user?.id) return [];
 
-    return prismaAny.aiFace.findMany({
-        where: { userId: session.user.id },
+    const faces = await prisma.aIPersona.findMany({
+        where: { userId: session.user.id, type: "FACE" },
         orderBy: { createdAt: 'desc' }
+    });
+
+    // Transform to expected format for UI
+    return faces.map(f => {
+        const data = f.data as any;
+        return {
+            id: f.id,
+            name: f.name,
+            status: f.status.toLowerCase(),
+            mainImage: data?.mainImage || null,
+            backupImages: data?.backupImages || [],
+            createdAt: f.createdAt
+        };
     });
 }
 
@@ -100,17 +118,23 @@ export async function createVoiceClone(name: string, fileUrl: string) {
         throw new Error("Voice Cloning is not enabled for your plan.");
     }
 
-    const currentCount = await prismaAny.aiVoice.count({ where: { userId } });
+    const currentCount = await prisma.aIPersona.count({
+        where: { userId, type: "VOICE" }
+    });
+
     if (currentCount >= limits.maxVoiceModels) {
         throw new Error(`You have reached the limit of ${limits.maxVoiceModels} custom voices.`);
     }
 
-    const voice = await prismaAny.aiVoice.create({
+    const voice = await prisma.aIPersona.create({
         data: {
             userId,
+            type: "VOICE",
             name,
-            sampleUrl: fileUrl,
-            status: "ready", // Assume ready for simple cloning
+            status: "READY",
+            data: {
+                sampleUrl: fileUrl
+            }
         }
     });
 
@@ -122,25 +146,12 @@ export async function deleteVoiceClone(id: string) {
     const session = await auth();
     if (!session?.user?.id) throw new Error("Unauthorized");
 
-    const voice = await prismaAny.aiVoice.findUnique({ where: { id } });
-    if (!voice || voice.userId !== session.user.id) {
+    const voice = await prisma.aIPersona.findUnique({ where: { id } });
+    if (!voice || voice.userId !== session.user.id || voice.type !== "VOICE") {
         throw new Error("Voice not found");
     }
 
-    // Attempt file cleanup
-    if (voice.sampleUrl) {
-        const provider = await storageService.getProvider();
-        // Simple key extraction for now
-        const key = voice.sampleUrl.split('/').pop();
-        if (key) {
-            // We need full path. If we saved `users/id/timestamp_name`, we need that.
-            // Our upload action returns full URL. 
-            // Without storing the 'Key', reliable deletion is hard across providers.
-            // For now, we focus on DB deletion.
-        }
-    }
-
-    await prismaAny.aiVoice.delete({ where: { id } });
+    await prisma.aIPersona.delete({ where: { id } });
     revalidatePath("/dashboard/generate/training");
     return { success: true };
 }
@@ -149,9 +160,20 @@ export async function getVoiceClones() {
     const session = await auth();
     if (!session?.user?.id) return [];
 
-    return prismaAny.aiVoice.findMany({
-        where: { userId: session.user.id },
+    const voices = await prisma.aIPersona.findMany({
+        where: { userId: session.user.id, type: "VOICE" },
         orderBy: { createdAt: 'desc' }
+    });
+
+    return voices.map(v => {
+        const data = v.data as any;
+        return {
+            id: v.id,
+            name: v.name,
+            status: v.status.toLowerCase(),
+            sampleUrl: data?.sampleUrl || null,
+            createdAt: v.createdAt
+        };
     });
 }
 
@@ -161,12 +183,16 @@ export async function createSpeechPersona(name: string, prompt: string, style: s
     const session = await auth();
     if (!session?.user?.id) throw new Error("Unauthorized");
 
-    const persona = await prismaAny.aiPersona.create({
+    const persona = await prisma.aIPersona.create({
         data: {
             userId: session.user.id,
+            type: "TEXT",
             name,
-            prompt,
-            style
+            status: "READY",
+            data: {
+                prompt,
+                style
+            }
         }
     });
 
@@ -178,10 +204,12 @@ export async function deleteSpeechPersona(id: string) {
     const session = await auth();
     if (!session?.user?.id) throw new Error("Unauthorized");
 
-    const persona = await prismaAny.aiPersona.findUnique({ where: { id } });
-    if (!persona || persona.userId !== session.user.id) throw new Error("Unauthorized");
+    const persona = await prisma.aIPersona.findUnique({ where: { id } });
+    if (!persona || persona.userId !== session.user.id || persona.type !== "TEXT") {
+        throw new Error("Unauthorized");
+    }
 
-    await prismaAny.aiPersona.delete({ where: { id } });
+    await prisma.aIPersona.delete({ where: { id } });
     revalidatePath("/dashboard/generate/training");
     return { success: true };
 }
@@ -190,8 +218,19 @@ export async function getSpeechPersonas() {
     const session = await auth();
     if (!session?.user?.id) return [];
 
-    return prismaAny.aiPersona.findMany({
-        where: { userId: session.user.id },
+    const personas = await prisma.aIPersona.findMany({
+        where: { userId: session.user.id, type: "TEXT" },
         orderBy: { createdAt: 'desc' }
+    });
+
+    return personas.map(p => {
+        const data = p.data as any;
+        return {
+            id: p.id,
+            name: p.name,
+            prompt: data?.prompt || "",
+            style: data?.style || "",
+            createdAt: p.createdAt
+        };
     });
 }
