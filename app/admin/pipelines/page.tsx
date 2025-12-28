@@ -61,16 +61,16 @@ const DEFAULT_STEPS: PipelineStep[] = [
     {
         id: 'transcription',
         name: 'Transcription (STT)',
-        description: 'Convert audio to text with timestamps',
+        description: 'Convert audio to text with word-level timestamps',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'victor-upmeet/whisperx' }
     },
     {
         id: 'clip_selection',
         name: 'Clip Selection (LLM)',
         description: 'Analyze transcript for viral moments',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'SYSTEM_DEFAULT' }
     }
 ];
 
@@ -80,21 +80,21 @@ const DEFAULT_FACELESS_STEPS: PipelineStep[] = [
         name: 'Script Generation',
         description: 'Generate viral script from topic/prompt',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'SYSTEM_DEFAULT' }
     },
     {
         id: 'voiceover_generation',
         name: 'Voiceover (TTS)',
-        description: 'Generate audio from script',
+        description: 'Generate audio from script using XTTS-v2',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'lucataco/xtts-v2' }
     },
     {
         id: 'visual_generation',
         name: 'Visual Assets',
-        description: 'Generate or Retrieve relevant visuals',
+        description: 'Generate visuals using Flux 1.1 Pro',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'black-forest-labs/flux-1.1-pro' }
     },
     {
         id: 'rendering',
@@ -109,16 +109,16 @@ const DEFAULT_AI_TRAINING_STEPS: PipelineStep[] = [
     {
         id: 'face_enhancement',
         name: 'Face Enhancement',
-        description: 'Enhance face photos using AI (GFPGAN)',
+        description: 'Enhance face photos using GFPGAN v1.4',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'tencentarc/gfpgan:0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'tencentarc/gfpgan' }
     },
     {
         id: 'face_training',
         name: 'Face ID Training',
-        description: 'Train face model for recognition',
+        description: 'Train face model using Flux LoRA',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'ostris/flux-dev-lora-trainer' }
     }
 ];
 
@@ -126,9 +126,9 @@ const DEFAULT_VIDEO_AD_STEPS: PipelineStep[] = [
     {
         id: 'script_generation',
         name: 'Script Generation',
-        description: 'Generate ad script from product info',
+        description: 'Generate ad script (uses System Default LLM)',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'SYSTEM_DEFAULT' }
     },
     {
         id: 'stock_search',
@@ -140,9 +140,9 @@ const DEFAULT_VIDEO_AD_STEPS: PipelineStep[] = [
     {
         id: 'voiceover_generation',
         name: 'Voiceover (TTS)',
-        description: 'Generate audio for ad narration',
+        description: 'Generate audio narration using XTTS-v2',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'lucataco/xtts-v2' }
     },
     {
         id: 'rendering',
@@ -157,16 +157,16 @@ const DEFAULT_UGC_AD_STEPS: PipelineStep[] = [
     {
         id: 'script_generation',
         name: 'UGC Script',
-        description: 'Generate authentic creator-style script',
+        description: 'Generate creator-style script (uses System Default LLM)',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'SYSTEM_DEFAULT' }
     },
     {
         id: 'avatar_generation',
         name: 'Avatar Video',
-        description: 'Generate talking head video',
+        description: 'Generate talking head using SadTalker',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'cjwbw/sadtalker' }
     },
     {
         id: 'rendering',
@@ -181,9 +181,9 @@ const DEFAULT_TEXT_GENERATION_STEPS: PipelineStep[] = [
     {
         id: 'text_generation',
         name: 'Text/Script Generation',
-        description: 'Generate text using LLM',
+        description: 'Generate text using System Default LLM (GPT-5)',
         source: 'EXTERNAL_API',
-        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'meta/llama-2-70b-chat' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'SYSTEM_DEFAULT' }
     }
 ];
 
