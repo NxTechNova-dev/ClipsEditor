@@ -17,6 +17,7 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
         }
 
         console.log(`[Enhance] Starting enhancement for ${imageUrls.length} images`);
+        console.log(`[Enhance] Received URLs:`, JSON.stringify(imageUrls.map(u => u.substring(0, 80)), null, 2));
 
         // --- PIPELINE-BASED PROVIDER RESOLUTION ---
         let apiKey: string | null = null;
