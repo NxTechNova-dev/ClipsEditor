@@ -8,10 +8,17 @@ import path from "path";
 
 // Get the base URL for constructing full public URLs
 function getBaseUrl(): string {
-    // In production, use the APP_URL or NEXTAUTH_URL
-    return process.env.APP_URL || process.env.NEXTAUTH_URL || process.env.VERCEL_URL
-        ? `https://${process.env.VERCEL_URL}`
-        : 'http://localhost:3000';
+    // Priority: APP_URL > NEXTAUTH_URL > VERCEL_URL > localhost
+    if (process.env.APP_URL) {
+        return process.env.APP_URL.replace(/\/$/, ''); // Remove trailing slash
+    }
+    if (process.env.NEXTAUTH_URL) {
+        return process.env.NEXTAUTH_URL.replace(/\/$/, '');
+    }
+    if (process.env.VERCEL_URL) {
+        return `https://${process.env.VERCEL_URL}`;
+    }
+    return 'http://localhost:3000';
 }
 
 // Convert a relative path to a full public URL

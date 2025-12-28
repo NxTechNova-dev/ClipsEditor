@@ -34,15 +34,29 @@ export default function UGCAdWizard() {
 
     const [isScriptLoading, setIsScriptLoading] = useState(false);
 
-    // Fetch templates on mount
+    // Fetch templates on mount (auto-seed if empty)
     useEffect(() => {
-        getActiveUGCTemplates().then(res => {
+        const loadTemplates = async () => {
+            let res = await getActiveUGCTemplates();
+
+            // Auto-seed if no templates exist
+            if (res.length === 0) {
+                console.log("[UGC] No templates found, seeding defaults...");
+                try {
+                    const { seedUGCTemplates } = await import("../../../../actions/admin/seed-ugc-templates");
+                    await seedUGCTemplates();
+                    res = await getActiveUGCTemplates();
+                } catch (e) {
+                    console.error("[UGC] Failed to seed templates:", e);
+                }
+            }
+
             setTemplates(res);
-            // Optional: Set default if none selected
             if (!formData.pattern && res.length > 0) {
                 setFormData(prev => ({ ...prev, pattern: res[0].code }));
             }
-        });
+        };
+        loadTemplates();
     }, []);
 
     const handleNext = () => setStep(s => Math.min(4, s + 1));
