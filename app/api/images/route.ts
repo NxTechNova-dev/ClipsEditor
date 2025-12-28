@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import path from "path";
 import fs from "fs";
 
+// Storage base path - use /app/storage for Railway volume
+const STORAGE_BASE = process.env.STORAGE_PATH || (process.env.NODE_ENV === 'production' ? '/app/storage' : path.join(process.cwd(), 'public', 'storage'));
+
 // GET - Fetch user's images
 export async function GET(req: NextRequest) {
     try {
@@ -51,8 +54,8 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "File size exceeds 10MB limit" }, { status: 400 });
         }
 
-        // Create storage directory
-        const storageDir = path.join(process.cwd(), "public", "storage", "images");
+        // Create storage directory at /app/storage/images
+        const storageDir = path.join(STORAGE_BASE, "images");
         if (!fs.existsSync(storageDir)) {
             fs.mkdirSync(storageDir, { recursive: true });
         }
@@ -67,12 +70,10 @@ export async function POST(req: NextRequest) {
         const buffer = Buffer.from(await file.arrayBuffer());
         fs.writeFileSync(filePath, buffer);
 
-        // Get image dimensions (simple approach for now)
-        let width = null, height = null;
-        // Could use sharp or similar for dimensions, skipping for now
+        console.log(`[Images] Saved to: ${filePath}`);
 
-        // Public URL path
-        const publicUrl = `/storage/images/${filename}`;
+        // Public URL - served via API route
+        const publicUrl = `/api/files/images/${filename}`;
 
         // Save to database
         const image = await prisma.image.create({
@@ -81,11 +82,9 @@ export async function POST(req: NextRequest) {
                 title: file.name,
                 filename,
                 url: publicUrl,
-                path: `storage/images/${filename}`,
+                path: `images/${filename}`,
                 mimeType: file.type,
                 size: file.size,
-                width,
-                height,
                 category,
             },
         });
@@ -104,3 +103,4 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
+
