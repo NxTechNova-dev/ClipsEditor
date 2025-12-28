@@ -55,6 +55,45 @@ async function updateProgress(videoId: string, progress: number, stage: string) 
     console.log(`[Video Ad] ${videoId}: ${stage} (${progress}%)`);
 }
 
+// Make a Replicate prediction with retry logic for rate limits
+async function createPrediction(
+    apiToken: string,
+    version: string,
+    input: Record<string, any>,
+    videoId: string,
+    retries = 3
+): Promise<any> {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+        const response = await fetch("https://api.replicate.com/v1/predictions", {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${apiToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ version, input })
+        });
+
+        if (response.ok) {
+            return response.json();
+        }
+
+        // Handle rate limiting (429)
+        if (response.status === 429) {
+            const retryAfter = parseInt(response.headers.get('retry-after') || '15');
+            const waitTime = Math.max(retryAfter, 15) * 1000; // At least 15 seconds
+            console.log(`[Video Ad] Rate limited (429), waiting ${waitTime / 1000}s before retry ${attempt}/${retries}`);
+            await updateProgress(videoId, -1, `Rate limited, retrying in ${waitTime / 1000}s...`);
+            await new Promise(r => setTimeout(r, waitTime));
+            continue;
+        }
+
+        // Other errors
+        const errorText = await response.text();
+        throw new Error(`Replicate API error ${response.status}: ${errorText}`);
+    }
+    throw new Error("Replicate API rate limit exceeded after retries");
+}
+
 // Wait for Replicate prediction to complete
 async function waitForPrediction(predictionId: string, apiToken: string, videoId: string, progressStart: number, progressEnd: number): Promise<any> {
     let attempts = 0;
@@ -197,28 +236,18 @@ export async function POST(request: NextRequest) {
 
                     await updateProgress(video.id, 15, 'Generating voice...');
 
-                    // Step 1: Generate TTS with XTTS
-                    const ttsResponse = await fetch("https://api.replicate.com/v1/predictions", {
-                        method: "POST",
-                        headers: {
-                            "Authorization": `Bearer ${replicateToken}`,
-                            "Content-Type": "application/json"
+                    // Step 1: Generate TTS with XTTS (with retry for rate limits)
+                    const ttsData = await createPrediction(
+                        replicateToken,
+                        MODELS.tts,
+                        {
+                            text: fullScript,
+                            language: "en",
+                            speaker: "https://replicate.delivery/pbxt/Jt79w0xsT64R1JsiJ0LQRL8UcWspg5J4RFrU6YwEKpOT1ukS/male.wav"
                         },
-                        body: JSON.stringify({
-                            version: MODELS.tts,
-                            input: {
-                                text: fullScript,
-                                language: "en",
-                                speaker: "https://replicate.delivery/pbxt/Jt79w0xsT64R1JsiJ0LQRL8UcWspg5J4RFrU6YwEKpOT1ukS/male.wav"
-                            }
-                        })
-                    });
+                        video.id
+                    );
 
-                    if (!ttsResponse.ok) {
-                        throw new Error(`TTS API error: ${ttsResponse.status}`);
-                    }
-
-                    const ttsData = await ttsResponse.json();
                     const ttsResult = await waitForPrediction(ttsData.id, replicateToken, video.id, 15, 40);
                     const audioUrl = ttsResult.output;
 
@@ -228,37 +257,28 @@ export async function POST(request: NextRequest) {
 
                     await updateProgress(video.id, 45, 'Generating talking head video...');
 
-                    // Step 2: Generate Talking Head with SadTalker
-                    const sadTalkerResponse = await fetch("https://api.replicate.com/v1/predictions", {
-                        method: "POST",
-                        headers: {
-                            "Authorization": `Bearer ${replicateToken}`,
-                            "Content-Type": "application/json"
+                    // Step 2: Generate Talking Head with SadTalker (with retry for rate limits)
+                    const sadTalkerData = await createPrediction(
+                        replicateToken,
+                        MODELS.sadTalker,
+                        {
+                            source_image: faceImageUrl,
+                            driven_audio: audioUrl,
+                            preprocess: "crop",
+                            still_mode: false,
+                            use_enhancer: true,
+                            result_format: "mp4"
                         },
-                        body: JSON.stringify({
-                            version: MODELS.sadTalker,
-                            input: {
-                                source_image: faceImageUrl,
-                                driven_audio: audioUrl,
-                                preprocess: "crop",
-                                still_mode: false,
-                                use_enhancer: true,
-                                result_format: "mp4"
-                            }
-                        })
-                    });
+                        video.id
+                    );
 
-                    if (!sadTalkerResponse.ok) {
-                        throw new Error(`SadTalker API error: ${sadTalkerResponse.status}`);
-                    }
-
-                    const sadTalkerData = await sadTalkerResponse.json();
                     const sadTalkerResult = await waitForPrediction(sadTalkerData.id, replicateToken, video.id, 45, 90);
                     resultVideoUrl = sadTalkerResult.output;
 
                     if (!resultVideoUrl) {
                         throw new Error("Talking head generation failed - no video output");
                     }
+
 
                 } else if (adType === 'faceless') {
                     // ============================================
