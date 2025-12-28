@@ -287,6 +287,55 @@ export function MediaLibrary() {
         return videos.filter(v => v.aspectRatio === tab);
     };
 
+    // Image upload handler
+    const imageInputRef = useRef<HTMLInputElement>(null);
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        // Validate type
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+        if (!allowedTypes.includes(file.type)) {
+            toast({ title: "Invalid file type", description: "Please upload JPEG, PNG, WebP, or GIF", variant: "destructive" });
+            return;
+        }
+
+        try {
+            setStatusMessage("Uploading image...");
+            setIsUploading(true);
+            setUploadProgress(30);
+
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("category", "general");
+
+            const response = await fetch("/api/images", {
+                method: "POST",
+                body: formData,
+            });
+
+            setUploadProgress(80);
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || "Upload failed");
+            }
+
+            const result = await response.json();
+            setUploadProgress(100);
+            toast({ title: "Success", description: "Image uploaded!" });
+            fetchImages();
+
+        } catch (err: any) {
+            toast({ title: "Upload Failed", description: err.message, variant: "destructive" });
+        } finally {
+            setIsUploading(false);
+            setUploadProgress(0);
+            if (imageInputRef.current) imageInputRef.current.value = "";
+        }
+    };
+
     return (
         <div className="space-y-8">
             {/* Upload Section */}
@@ -307,7 +356,30 @@ export function MediaLibrary() {
                             </div>
                         </div>
                     ) : (
-                        <UploadZone onUpload={handleUpload} disabled={isUploading} />
+                        <div className="space-y-4">
+                            <UploadZone onUpload={handleUpload} disabled={isUploading} />
+
+                            {/* Image Upload */}
+                            <div className="flex items-center justify-center gap-2 pt-2 border-t border-border/30">
+                                <span className="text-sm text-muted-foreground">Or upload an image:</span>
+                                <input
+                                    type="file"
+                                    ref={imageInputRef}
+                                    accept="image/jpeg,image/png,image/webp,image/gif"
+                                    onChange={handleImageUpload}
+                                    className="hidden"
+                                />
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => imageInputRef.current?.click()}
+                                    className="gap-2"
+                                >
+                                    <ImageIcon className="w-4 h-4" />
+                                    Upload Image
+                                </Button>
+                            </div>
+                        </div>
                     )}
                 </CardContent>
             </Card>
@@ -539,9 +611,29 @@ function VideoCard({ video, onDelete }: { video: VideoData & { resolution?: stri
                 </div>
             </CardContent>
             <CardFooter className="p-4 pt-0 flex justify-between items-center gap-2">
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive/90 hover:bg-destructive/10" onClick={() => onDelete(video.id)}>
-                    <Trash2 className="w-4 h-4" />
-                </Button>
+                <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive/90 hover:bg-destructive/10" onClick={() => onDelete(video.id)}>
+                        <Trash2 className="w-4 h-4" />
+                    </Button>
+                    {/* Copy Link */}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-gray-400 hover:text-white hover:bg-white/10"
+                        title="Copy Link"
+                        onClick={async () => {
+                            try {
+                                const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+                                await navigator.clipboard.writeText(`${baseUrl}${video.originalUrl}`);
+                                toast({ title: "Link Copied!", description: "Video URL copied to clipboard." });
+                            } catch {
+                                toast({ title: "Copy Failed", description: "Could not copy link.", variant: "destructive" });
+                            }
+                        }}
+                    >
+                        <Copy className="w-4 h-4" />
+                    </Button>
+                </div>
 
                 <div className="flex gap-2">
                     {/* Add Music */}
