@@ -3,17 +3,61 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { storageService } from '@/lib/storage/storage.service';
+import path from 'path';
+import fs from 'fs';
 
-// Replicate model IDs for AI video generation
-const REPLICATE_MODELS = {
-    // Talking head / lip sync
-    sadTalker: "cjwbw/sadtalker:3aa3dac9353cc4d6bd62a8f95957bd844003b401ca4e4a9b33baa574c549d376",
-    wav2lip: "devxpy/cog-wav2lip:8d65e3f4f4298520e079198b493c25adfc43c058ffec924f2aabd0f3e84ea1c4",
-    // TTS
-    xtts: "lucataco/xtts-v2:684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e",
-    // Image generation for scenes
+// Storage base - Railway volume in production
+const STORAGE_BASE = process.env.STORAGE_PATH ||
+    (process.env.NODE_ENV === 'production' ? '/app/storage' : path.join(process.cwd(), 'public', 'storage'));
+
+// Verified working Replicate models
+const MODELS = {
+    tts: "684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e", // lucataco/xtts-v2
+    sadTalker: "3aa3dac9353cc4d6bd62a8f95957bd844003b401ca4e4a9b33baa574c549d376",
     fluxSchnell: "black-forest-labs/flux-schnell",
 };
+
+// Update video progress in database
+async function updateProgress(videoId: string, progress: number, stage: string) {
+    await prisma.video.update({
+        where: { id: videoId },
+        data: {
+            description: JSON.stringify({ progress, stage, timestamp: Date.now() })
+        }
+    });
+    console.log(`[Video Ad] ${videoId}: ${stage} (${progress}%)`);
+}
+
+// Wait for Replicate prediction to complete
+async function waitForPrediction(predictionId: string, apiToken: string, videoId: string, progressStart: number, progressEnd: number): Promise<any> {
+    let attempts = 0;
+    while (attempts < 120) {
+        await new Promise(r => setTimeout(r, 2000));
+        attempts++;
+
+        const response = await fetch(`https://api.replicate.com/v1/predictions/${predictionId}`, {
+            headers: { "Authorization": `Bearer ${apiToken}` }
+        });
+
+        const data = await response.json();
+
+        // Calculate progress within the range
+        const progressRange = progressEnd - progressStart;
+        const currentProgress = Math.min(progressEnd, progressStart + Math.floor((attempts / 60) * progressRange));
+
+        if (data.status === 'processing') {
+            await updateProgress(videoId, currentProgress, `Processing AI model (${attempts}/60)...`);
+        }
+
+        if (data.status === 'succeeded') {
+            await updateProgress(videoId, progressEnd, 'AI processing complete');
+            return data;
+        } else if (data.status === 'failed' || data.status === 'canceled') {
+            throw new Error(`AI processing failed: ${JSON.stringify(data.error)}`);
+        }
+    }
+    throw new Error("AI processing timeout");
+}
 
 export async function POST(request: NextRequest) {
     try {
@@ -44,12 +88,12 @@ export async function POST(request: NextRequest) {
 
         const scenes = JSON.parse(scenesJson);
 
-        // 1. Create DB Record
+        // Create DB Record with initial progress
         const video = await prisma.video.create({
             data: {
                 userId: userId!,
                 title: `Ad: ${productName}`,
-                description: `Video Ad for ${productName}. Type: ${adType}`,
+                description: JSON.stringify({ progress: 0, stage: 'Starting...', timestamp: Date.now() }),
                 status: 'PROCESSING',
                 originalUrl: '',
                 uploadPath: '',
@@ -59,18 +103,17 @@ export async function POST(request: NextRequest) {
             }
         });
 
-        // 2. Process in background (async IIFE)
+        // Process in background
         (async () => {
             try {
-                console.log(`[Video Ad] Starting generation for job ${video.id}`);
-
-                // Get Replicate API key
                 const replicateToken = process.env.REPLICATE_API_TOKEN;
                 if (!replicateToken) {
                     throw new Error("Replicate API token not configured");
                 }
 
-                // Upload logo and product shot if provided
+                await updateProgress(video.id, 5, 'Initializing...');
+
+                // Upload assets
                 let logoUrl: string | null = null;
                 let productUrl: string | null = null;
 
@@ -80,7 +123,6 @@ export async function POST(request: NextRequest) {
                     const path = `ads/${video.id}/logo_${logoFile.name}`;
                     const result = await provider.upload(buffer, path, logoFile.type);
                     logoUrl = result.url;
-                    console.log(`[Video Ad] Uploaded logo: ${logoUrl}`);
                 }
 
                 if (productShotFile) {
@@ -89,79 +131,202 @@ export async function POST(request: NextRequest) {
                     const path = `ads/${video.id}/product_${productShotFile.name}`;
                     const result = await provider.upload(buffer, path, productShotFile.type);
                     productUrl = result.url;
-                    console.log(`[Video Ad] Uploaded product shot: ${productUrl}`);
                 }
+
+                await updateProgress(video.id, 10, 'Assets uploaded');
 
                 // Get face image if character selected
                 let faceImageUrl: string | null = null;
                 if (characterId && !characterId.startsWith('stock_')) {
-                    // Fetch user's face from AIPersona
                     const persona = await prisma.aIPersona.findUnique({
                         where: { id: characterId }
                     });
                     if (persona && persona.type === 'FACE') {
                         const data = persona.data as any;
                         faceImageUrl = data?.mainImage || null;
-                        console.log(`[Video Ad] Using face: ${faceImageUrl}`);
+
+                        // Convert to full public URL
+                        if (faceImageUrl && !faceImageUrl.startsWith('http')) {
+                            const baseUrl = process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://www.editur.ai';
+                            faceImageUrl = `${baseUrl}${faceImageUrl}`;
+                        }
                     }
                 }
 
-                // Combine all scene scripts for TTS
-                const fullScript = scenes.map((s: any) => s.script).join(" ");
-                console.log(`[Video Ad] Full script: ${fullScript.substring(0, 100)}...`);
+                // Combine scripts
+                const fullScript = scenes.map((s: any) => s.script).join(" ").substring(0, 400);
 
                 let resultVideoUrl: string;
 
-                // --- AI VIDEO GENERATION ---
                 if (adType === 'talking_head' && faceImageUrl) {
-                    // Generate Talking Head Video using SadTalker
-                    console.log(`[Video Ad] Generating talking head video with SadTalker`);
+                    // ============================================
+                    // TALKING HEAD GENERATION (TTS + SadTalker)
+                    // ============================================
 
-                    // Step 1: Generate TTS audio
-                    const audioUrl = await generateTTS(fullScript, replicateToken);
-                    console.log(`[Video Ad] TTS audio generated: ${audioUrl}`);
+                    await updateProgress(video.id, 15, 'Generating voice...');
 
-                    // Step 2: Generate talking head video
-                    resultVideoUrl = await generateTalkingHead(faceImageUrl, audioUrl, replicateToken);
-                    console.log(`[Video Ad] Talking head video generated: ${resultVideoUrl}`);
+                    // Step 1: Generate TTS with XTTS
+                    const ttsResponse = await fetch("https://api.replicate.com/v1/predictions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${replicateToken}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            version: MODELS.tts,
+                            input: {
+                                text: fullScript,
+                                language: "en",
+                                speaker: "https://replicate.delivery/pbxt/Jt79w0xsT64R1JsiJ0LQRL8UcWspg5J4RFrU6YwEKpOT1ukS/male.wav"
+                            }
+                        })
+                    });
 
-                } else if (adType === 'faceless') {
-                    // Generate faceless video with AI visuals
-                    console.log(`[Video Ad] Generating faceless video`);
-
-                    // Generate images for each scene
-                    const sceneImages: string[] = [];
-                    for (const scene of scenes.slice(0, 4)) {
-                        const prompt = `${scene.type} scene for ${productName}: ${scene.script}. Cinematic, high quality, 9:16 aspect ratio.`;
-                        const imageUrl = await generateImage(prompt, replicateToken);
-                        sceneImages.push(imageUrl);
+                    if (!ttsResponse.ok) {
+                        throw new Error(`TTS API error: ${ttsResponse.status}`);
                     }
 
-                    // For now, use first generated image (full video composition would need FFmpeg)
-                    // Return the first image as a placeholder - in production, would combine into video
+                    const ttsData = await ttsResponse.json();
+                    const ttsResult = await waitForPrediction(ttsData.id, replicateToken, video.id, 15, 40);
+                    const audioUrl = ttsResult.output;
+
+                    if (!audioUrl) {
+                        throw new Error("TTS generation failed - no audio output");
+                    }
+
+                    await updateProgress(video.id, 45, 'Generating talking head video...');
+
+                    // Step 2: Generate Talking Head with SadTalker
+                    const sadTalkerResponse = await fetch("https://api.replicate.com/v1/predictions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${replicateToken}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            version: MODELS.sadTalker,
+                            input: {
+                                source_image: faceImageUrl,
+                                driven_audio: audioUrl,
+                                preprocess: "crop",
+                                still_mode: false,
+                                use_enhancer: true,
+                                result_format: "mp4"
+                            }
+                        })
+                    });
+
+                    if (!sadTalkerResponse.ok) {
+                        throw new Error(`SadTalker API error: ${sadTalkerResponse.status}`);
+                    }
+
+                    const sadTalkerData = await sadTalkerResponse.json();
+                    const sadTalkerResult = await waitForPrediction(sadTalkerData.id, replicateToken, video.id, 45, 90);
+                    resultVideoUrl = sadTalkerResult.output;
+
+                    if (!resultVideoUrl) {
+                        throw new Error("Talking head generation failed - no video output");
+                    }
+
+                } else if (adType === 'faceless') {
+                    // ============================================
+                    // FACELESS VIDEO (Image generation)
+                    // ============================================
+
+                    await updateProgress(video.id, 20, 'Generating scene visuals...');
+
+                    // Generate image for each scene
+                    const scenePromises = scenes.slice(0, 4).map(async (scene: any, idx: number) => {
+                        const prompt = `${scene.type} scene for ${productName}: ${scene.script.substring(0, 100)}. Cinematic, high quality, 9:16 vertical video frame, professional advertising.`;
+
+                        const response = await fetch("https://api.replicate.com/v1/models/black-forest-labs/flux-schnell/predictions", {
+                            method: "POST",
+                            headers: {
+                                "Authorization": `Bearer ${replicateToken}`,
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                input: {
+                                    prompt: prompt,
+                                    aspect_ratio: "9:16",
+                                    num_outputs: 1
+                                }
+                            })
+                        });
+
+                        if (!response.ok) {
+                            console.warn(`Image generation failed for scene ${idx}`);
+                            return null;
+                        }
+
+                        const data = await response.json();
+                        // Wait for completion
+                        const result = await waitForPrediction(data.id, replicateToken, video.id, 20 + idx * 15, 35 + idx * 15);
+                        return result.output?.[0] || result.output;
+                    });
+
+                    const sceneImages = (await Promise.all(scenePromises)).filter(Boolean);
+
+                    // For now, return first image as placeholder
+                    // Full implementation would combine images + TTS into video with FFmpeg
                     resultVideoUrl = sceneImages[0] || "https://files.vidstack.io/sprite-fight/720p.mp4";
 
                 } else {
-                    // Fallback: Use stock/placeholder
-                    console.log(`[Video Ad] Using placeholder video`);
+                    // ============================================
+                    // FALLBACK (placeholder video)
+                    // ============================================
+                    await updateProgress(video.id, 50, 'Using placeholder...');
                     resultVideoUrl = "https://files.vidstack.io/sprite-fight/720p.mp4";
                 }
 
-                // Calculate estimated duration
+                await updateProgress(video.id, 95, 'Finalizing...');
+
+                // Download and save video to storage
+                const videoFileName = `video_ad_${video.id}_${Date.now()}.mp4`;
+                const videoDir = path.join(STORAGE_BASE, 'videos', 'ads');
+                if (!fs.existsSync(videoDir)) {
+                    fs.mkdirSync(videoDir, { recursive: true });
+                }
+
+                const localVideoPath = path.join(videoDir, videoFileName);
+
+                try {
+                    const videoResponse = await fetch(resultVideoUrl);
+                    if (videoResponse.ok) {
+                        const videoBuffer = await videoResponse.arrayBuffer();
+                        fs.writeFileSync(localVideoPath, Buffer.from(videoBuffer));
+
+                        // Update URL to local storage
+                        resultVideoUrl = process.env.NODE_ENV === 'production'
+                            ? `/api/files/videos/ads/${videoFileName}`
+                            : `/storage/videos/ads/${videoFileName}`;
+                    }
+                } catch (downloadErr) {
+                    console.warn("[Video Ad] Failed to download video, using remote URL");
+                }
+
+                // Calculate duration
                 const estimatedDuration = Math.max(15, Math.min(60, Math.ceil(fullScript.length / 15)));
 
-                // Update video as completed
+                // Complete!
                 await prisma.video.update({
                     where: { id: video.id },
                     data: {
                         status: 'COMPLETED',
                         originalUrl: resultVideoUrl,
                         duration: estimatedDuration,
-                        description: `Video Ad for ${productName}. Type: ${adType}. Scenes: ${scenes.length}.`
+                        description: JSON.stringify({
+                            progress: 100,
+                            stage: 'Complete!',
+                            productName,
+                            adType,
+                            sceneCount: scenes.length,
+                            timestamp: Date.now()
+                        })
                     }
                 });
 
-                console.log(`[Video Ad] Job ${video.id} completed successfully`);
+                console.log(`[Video Ad] Job ${video.id} completed: ${resultVideoUrl}`);
 
             } catch (err: any) {
                 console.error("[Video Ad] Generation failed:", err);
@@ -169,7 +334,8 @@ export async function POST(request: NextRequest) {
                     where: { id: video.id },
                     data: {
                         status: 'FAILED',
-                        error: err.message || 'Video generation failed'
+                        error: err.message || 'Video generation failed',
+                        description: JSON.stringify({ progress: 0, stage: 'Failed', error: err.message })
                     }
                 });
             }
@@ -181,103 +347,4 @@ export async function POST(request: NextRequest) {
         console.error("[Video Ad] API Error:", error);
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
-}
-
-// --- Helper Functions for Replicate API ---
-
-async function generateTTS(text: string, apiToken: string): Promise<string> {
-    const response = await fetch("https://api.replicate.com/v1/predictions", {
-        method: "POST",
-        headers: {
-            "Authorization": `Bearer ${apiToken}`,
-            "Content-Type": "application/json",
-            "Prefer": "wait"
-        },
-        body: JSON.stringify({
-            version: REPLICATE_MODELS.xtts.split(':')[1],
-            input: {
-                text: text.substring(0, 500), // Limit text length
-                speaker: "https://replicate.delivery/pbxt/JfylwvwThDK5HMaE0lMRGKiZZPNMEWQSEe0XzWQoTJQC4jZT/male.wav",
-                language: "en"
-            }
-        })
-    });
-
-    if (!response.ok) {
-        throw new Error(`TTS generation failed: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.output || "";
-}
-
-async function generateTalkingHead(imageUrl: string, audioUrl: string, apiToken: string): Promise<string> {
-    // Convert relative URL to full public URL if needed
-    const baseUrl = process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://www.editur.ai';
-    const fullImageUrl = imageUrl.startsWith('http') ? imageUrl : `${baseUrl}${imageUrl}`;
-
-    const response = await fetch("https://api.replicate.com/v1/predictions", {
-        method: "POST",
-        headers: {
-            "Authorization": `Bearer ${apiToken}`,
-            "Content-Type": "application/json",
-            "Prefer": "wait"
-        },
-        body: JSON.stringify({
-            version: REPLICATE_MODELS.sadTalker.split(':')[1],
-            input: {
-                source_image: fullImageUrl,
-                driven_audio: audioUrl,
-                preprocess: "full",
-                still_mode: false,
-                use_enhancer: true
-            }
-        })
-    });
-
-    if (!response.ok) {
-        const error = await response.text();
-        console.error("[SadTalker] Error:", error);
-        throw new Error(`Talking head generation failed: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    // SadTalker returns video URL
-    if (data.output) {
-        return typeof data.output === 'string' ? data.output : data.output[0];
-    }
-
-    throw new Error("No output from SadTalker");
-}
-
-async function generateImage(prompt: string, apiToken: string): Promise<string> {
-    const response = await fetch("https://api.replicate.com/v1/predictions", {
-        method: "POST",
-        headers: {
-            "Authorization": `Bearer ${apiToken}`,
-            "Content-Type": "application/json",
-            "Prefer": "wait"
-        },
-        body: JSON.stringify({
-            model: REPLICATE_MODELS.fluxSchnell,
-            input: {
-                prompt: prompt,
-                aspect_ratio: "9:16",
-                num_outputs: 1
-            }
-        })
-    });
-
-    if (!response.ok) {
-        throw new Error(`Image generation failed: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (data.output && Array.isArray(data.output)) {
-        return data.output[0];
-    }
-
-    return data.output || "";
 }

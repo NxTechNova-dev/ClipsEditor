@@ -17,6 +17,8 @@ export default function VideoAdWizard() {
     const router = useRouter();
     const [step, setStep] = useState(1);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [progress, setProgress] = useState(0);
+    const [progressStage, setProgressStage] = useState("");
 
     const [formData, setFormData] = useState({
         goal: "conversion",
@@ -112,14 +114,14 @@ export default function VideoAdWizard() {
             const data = await res.json();
             const jobId = data.jobId;
 
-            // Poll for status
+            // Poll for status with progress
             let attempts = 0;
             const poll = setInterval(async () => {
                 attempts++;
-                if (attempts > 60) {
+                if (attempts > 180) { // 6 minutes max (180 * 2 seconds)
                     clearInterval(poll);
                     setIsGenerating(false);
-                    toast({ title: "Timeout", description: "Taking too long.", variant: "destructive" });
+                    toast({ title: "Timeout", description: "Processing took too long. Please try again.", variant: "destructive" });
                     return;
                 }
 
@@ -127,14 +129,30 @@ export default function VideoAdWizard() {
                     const statusRes = await fetch(`/api/v1/videos/${jobId}/status`);
                     if (statusRes.ok) {
                         const sData = await statusRes.json();
+
+                        // Parse progress from description
+                        if (sData.video?.description) {
+                            try {
+                                const progressData = JSON.parse(sData.video.description);
+                                if (progressData.progress) setProgress(progressData.progress);
+                                if (progressData.stage) setProgressStage(progressData.stage);
+                            } catch (e) { }
+                        }
+
                         if (sData.video?.status === 'COMPLETED') {
                             clearInterval(poll);
+                            setProgress(100);
+                            setProgressStage('Complete!');
                             toast({ title: "Ad Created!", description: "Redirecting to editor..." });
-                            router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(sData.video.originalUrl)}&videoName=${encodeURIComponent(formData.productName)}`);
+                            setTimeout(() => {
+                                router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(sData.video.originalUrl)}&videoName=${encodeURIComponent(formData.productName)}`);
+                            }, 1000);
                         } else if (sData.video?.status === 'FAILED') {
                             clearInterval(poll);
                             setIsGenerating(false);
-                            toast({ title: "Failed", description: "Generation failed.", variant: "destructive" });
+                            setProgress(0);
+                            const errorMsg = sData.video?.error || 'Generation failed';
+                            toast({ title: "Failed", description: errorMsg, variant: "destructive" });
                         }
                     }
                 } catch (e) { }
@@ -338,29 +356,61 @@ export default function VideoAdWizard() {
             {step === 5 && (
                 <div className="flex flex-col items-center justify-center space-y-6 py-10">
                     <div className="w-20 h-20 bg-gradient-to-br from-pink-500 to-orange-500 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(236,72,153,0.4)]">
-                        <Sparkles className="w-10 h-10 text-white animate-pulse" />
+                        <Sparkles className={`w-10 h-10 text-white ${isGenerating ? 'animate-spin' : 'animate-pulse'}`} />
                     </div>
                     <div className="text-center space-y-2">
-                        <h2 className="text-2xl font-bold">Ready to Launch</h2>
+                        <h2 className="text-2xl font-bold">
+                            {isGenerating ? 'Creating Your Ad...' : 'Ready to Launch'}
+                        </h2>
                         <p className="text-gray-400 max-w-md">
-                            We'll assemble your {formData.length}s ad with {formData.scenes.length} scenes.
+                            {isGenerating
+                                ? progressStage || 'Starting AI processing...'
+                                : `We'll assemble your ${formData.length}s ad with ${formData.scenes.length} scenes.`
+                            }
                         </p>
                     </div>
 
-                    <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 w-full max-w-md space-y-4 text-sm">
-                        <div className="flex justify-between">
-                            <span className="text-gray-400">Goal</span>
-                            <span className="text-white capitalize">{formData.goal}</span>
+                    {/* Progress Bar */}
+                    {isGenerating && (
+                        <div className="w-full max-w-md space-y-2">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-400">Progress</span>
+                                <span className="text-pink-400 font-medium">{progress}%</span>
+                            </div>
+                            <div className="h-3 bg-white/10 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-gradient-to-r from-pink-500 to-purple-500 transition-all duration-500 ease-out"
+                                    style={{ width: `${progress}%` }}
+                                />
+                            </div>
+                            <p className="text-xs text-gray-500 text-center">
+                                AI video generation typically takes 2-3 minutes
+                            </p>
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-gray-400">Platform</span>
-                            <span className="text-white capitalize">{formData.platform}</span>
+                    )}
+
+                    {!isGenerating && (
+                        <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 w-full max-w-md space-y-4 text-sm">
+                            <div className="flex justify-between">
+                                <span className="text-gray-400">Goal</span>
+                                <span className="text-white capitalize">{formData.goal}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-400">Platform</span>
+                                <span className="text-white capitalize">{formData.platform}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-400">Format</span>
+                                <span className="text-white capitalize">{formData.adType.replace('_', ' ')}</span>
+                            </div>
+                            {formData.characterId && (
+                                <div className="flex justify-between">
+                                    <span className="text-gray-400">Character</span>
+                                    <span className="text-pink-400">Face ID Selected</span>
+                                </div>
+                            )}
                         </div>
-                        <div className="flex justify-between">
-                            <span className="text-gray-400">Formatting</span>
-                            <span className="text-white capitalize">{formData.adType.replace('_', ' ')}</span>
-                        </div>
-                    </div>
+                    )}
                 </div>
             )}
         </WizardLayout>
