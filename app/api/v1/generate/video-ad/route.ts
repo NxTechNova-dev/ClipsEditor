@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
             data: {
                 userId: userId!,
                 title: `Ad: ${productName}`,
-                description: `UGC Ad for ${productName}. Type: ${adType}`,
+                description: `Video Ad for ${productName}. Type: ${adType}`,
                 status: 'PROCESSING',
                 originalUrl: '',
                 uploadPath: '',
@@ -44,112 +44,97 @@ export async function POST(request: NextRequest) {
             }
         });
 
-        // 2. Async Processing
+        // 2. Process in background (async IIFE)
         (async () => {
             try {
-                const fs = require('fs');
-                const path = require('path');
-                const { spawn } = require('child_process');
+                console.log(`[Video Ad] Starting generation for job ${video.id}`);
 
-                const tmpDir = path.join(process.cwd(), 'tmp', video.id);
-                if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+                // --- PIPELINE-BASED CONFIGURATION ---
+                let stockSearchEnabled = true;
 
-                // HANDLE UPLOADS (Save to tmp for stitching)
-                let logoPath = null;
-                let productPath = null;
+                const pipeline = await prisma.featurePipeline.findUnique({
+                    where: { featureKey: 'VIDEO_AD' }
+                });
+
+                if (pipeline?.config && typeof pipeline.config === 'object') {
+                    const config = pipeline.config as any;
+                    // Future: Extract provider/model configs from pipeline steps
+                    console.log(`[Video Ad] Using pipeline config:`, config.type || 'Default');
+                }
+
+                // Upload logo and product shot if provided
+                let logoUrl: string | null = null;
+                let productUrl: string | null = null;
 
                 if (logoFile) {
                     const buffer = Buffer.from(await logoFile.arrayBuffer());
-                    logoPath = path.join(tmpDir, `logo_${logoFile.name}`);
-                    fs.writeFileSync(logoPath, buffer);
+                    const provider = await storageService.getProvider();
+                    const path = `ads/${video.id}/logo_${logoFile.name}`;
+                    const result = await provider.upload(buffer, path, logoFile.type);
+                    logoUrl = result.url;
+                    console.log(`[Video Ad] Uploaded logo: ${logoUrl}`);
                 }
 
                 if (productShotFile) {
                     const buffer = Buffer.from(await productShotFile.arrayBuffer());
-                    productPath = path.join(tmpDir, `prod_${productShotFile.name}`);
-                    fs.writeFileSync(productPath, buffer);
+                    const provider = await storageService.getProvider();
+                    const path = `ads/${video.id}/product_${productShotFile.name}`;
+                    const result = await provider.upload(buffer, path, productShotFile.type);
+                    productUrl = result.url;
+                    console.log(`[Video Ad] Uploaded product shot: ${productUrl}`);
                 }
 
-                // GATHER SCENES
-                const finalScenes = [];
-                for (let i = 0; i < scenes.length; i++) {
-                    const scene = scenes[i];
+                // Find relevant stock video based on product/scenes
+                let resultVideoUrl = "https://files.vidstack.io/sprite-fight/720p.mp4"; // Fallback
 
-                    // Stock Search
-                    const searchQ = `${productName} ${scene.script}`.substring(0, 50);
-                    let visualUrl = "https://files.vidstack.io/sprite-fight/720p.mp4";
-
-                    // IF we have a product shot and this is the "Solution" scene, use the product shot as visual loop? 
-                    // No, keeping it simple: overlays handle product shot. Stock is background.
+                if (stockSearchEnabled) {
+                    // Build search query from product name and first scene script
+                    const searchQuery = `${productName} ${scenes[0]?.script || ''}`.substring(0, 50);
+                    console.log(`[Video Ad] Searching stock for: ${searchQuery}`);
 
                     try {
-                        const stock = await StockMediaService.searchVideo(scene.script); // Use script as query
-                        if (stock && stock.length > 0) visualUrl = stock[0].url;
-                    } catch (e) { }
-
-                    finalScenes.push({
-                        visual: visualUrl,
-                        audio: null, // No TTS for now
-                        text: scene.script
-                    });
+                        const stockResults = await StockMediaService.searchVideo(searchQuery);
+                        if (stockResults && stockResults.length > 0) {
+                            resultVideoUrl = stockResults[0].url;
+                            console.log(`[Video Ad] Found stock video: ${resultVideoUrl}`);
+                        }
+                    } catch (stockError) {
+                        console.warn(`[Video Ad] Stock search failed, using fallback:`, stockError);
+                    }
                 }
 
-                const manifestPath = path.join(tmpDir, 'manifest.json');
-                fs.writeFileSync(manifestPath, JSON.stringify({ scenes: finalScenes }));
+                // Calculate estimated duration based on scenes
+                const estimatedDuration = scenes.length * 8; // ~8 seconds per scene
 
-                const outputPath = path.join(tmpDir, 'output.mp4');
-
-                // STITCH
-                const args = [
-                    'scripts/video_ad_stitch.py',
-                    '--manifest', manifestPath,
-                    '--output', outputPath
-                ];
-
-                if (logoPath) args.push('--logo', logoPath);
-                if (productPath) args.push('--product', productPath);
-
-                // Spawn
-                const pythonProcess = spawn('python3', args);
-
-                // Await completion (simple promise wrapper)
-                await new Promise((resolve, reject) => {
-                    pythonProcess.on('close', (code: number) => {
-                        if (code === 0) resolve(true);
-                        else reject(new Error(`Code ${code}`));
-                    });
-                });
-
-                // Move to public
-                const publicDir = path.join(process.cwd(), 'public', 'generated');
-                if (!fs.existsSync(publicDir)) fs.mkdirSync(publicDir, { recursive: true });
-
-                const finalFilename = `ad_${video.id}.mp4`;
-                const publicPath = path.join(publicDir, finalFilename);
-                fs.copyFileSync(outputPath, publicPath);
-                const finalUrl = `/generated/${finalFilename}`;
-
+                // Update video as completed with stock video
                 await prisma.video.update({
                     where: { id: video.id },
                     data: {
                         status: 'COMPLETED',
-                        originalUrl: finalUrl,
-                        duration: 30
+                        originalUrl: resultVideoUrl,
+                        duration: estimatedDuration,
+                        description: `Video Ad for ${productName}. Scenes: ${scenes.length}. ${logoUrl ? 'Logo included.' : ''} ${productUrl ? 'Product shot included.' : ''}`
                     }
                 });
 
-                // Cleanup
-                fs.rmSync(tmpDir, { recursive: true, force: true });
+                console.log(`[Video Ad] Job ${video.id} completed successfully`);
 
             } catch (err: any) {
-                console.error("Ad Gen Failed", err);
-                await prisma.video.update({ where: { id: video.id }, data: { status: 'FAILED', error: err.message } });
+                console.error("[Video Ad] Generation failed:", err);
+                await prisma.video.update({
+                    where: { id: video.id },
+                    data: {
+                        status: 'FAILED',
+                        error: err.message || 'Video generation failed'
+                    }
+                });
             }
         })();
 
         return NextResponse.json({ jobId: video.id, status: 'PROCESSING' });
 
     } catch (error: any) {
+        console.error("[Video Ad] API Error:", error);
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }

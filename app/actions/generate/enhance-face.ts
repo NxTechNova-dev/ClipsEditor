@@ -1,13 +1,11 @@
 "use server";
 
-import { GoogleMediaService } from "@/lib/ai/google-media";
-import { uploadFile } from "@/app/actions/upload";
 import { storageService } from "@/lib/storage/storage.service";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import fs from "fs";
 import path from "path";
-
-const googleService = new GoogleMediaService();
+import Replicate from "replicate";
 
 export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success: boolean; candidates: string[]; error?: string }> {
     try {
@@ -20,101 +18,147 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
 
         console.log(`[Enhance] Starting enhancement for ${imageUrls.length} images`);
 
-        // 1. Fetch and convert reference images to base64
-        const referenceImages: string[] = [];
+        // --- PIPELINE-BASED PROVIDER RESOLUTION ---
+        let apiKey: string | null = null;
+        let modelId: string = "tencentarc/gfpgan:0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c"; // Default to GFPGAN
+
+        // Try to get AI_TRAINING pipeline config
+        const pipeline = await prisma.featurePipeline.findUnique({
+            where: { featureKey: 'AI_TRAINING' }
+        });
+
+        if (pipeline?.config && typeof pipeline.config === 'object') {
+            const config = pipeline.config as any;
+            const faceStep = config.steps?.find((s: any) => s.id === 'face_enhancement');
+            if (faceStep?.config) {
+                if (faceStep.config.modelId) {
+                    modelId = faceStep.config.modelId;
+                }
+                if (faceStep.config.providerId) {
+                    const provider = await prisma.aiProvider.findUnique({ where: { id: faceStep.config.providerId } });
+                    if (provider?.apiKey && provider.apiKey !== 'configured-in-env') {
+                        apiKey = provider.apiKey;
+                    }
+                }
+            }
+        }
+
+        // Fallback to Replicate provider from DB or env
+        if (!apiKey) {
+            const replicateProvider = await prisma.aiProvider.findFirst({
+                where: { slug: { contains: 'replicate' } }
+            });
+            if (replicateProvider?.apiKey && replicateProvider.apiKey !== 'configured-in-env') {
+                apiKey = replicateProvider.apiKey;
+            }
+        }
+
+        // Final fallback to env
+        const token = apiKey || process.env.REPLICATE_API_TOKEN;
+
+        if (!token) {
+            return {
+                success: false,
+                candidates: [],
+                error: "Missing Replicate API Key. Please configure it in Admin Panel > AI Providers."
+            };
+        }
+
+        const replicate = new Replicate({ auth: token });
+
+        // 1. Process reference images and get URLs
+        const processedUrls: string[] = [];
         for (const url of imageUrls) {
             try {
-                let buffer: Buffer;
+                let imageUrl = url;
 
-                // Handle Local Files directly to avoid localhost fetch deadlocks
+                // Handle Local Files - need to upload to get public URL
                 if (url.startsWith("/")) {
                     const localPath = path.join(process.cwd(), "public", url);
                     console.log(`[Enhance] Reading local file: ${localPath}`);
                     try {
-                        buffer = await fs.promises.readFile(localPath);
+                        const buffer = await fs.promises.readFile(localPath);
+                        // Upload to storage to get public URL
+                        const provider = await storageService.getProvider();
+                        const timestamp = Date.now();
+                        const storagePath = `temp/face_input_${timestamp}_${Math.random().toString(36).slice(2)}.jpg`;
+                        const result = await provider.upload(buffer, storagePath, "image/jpeg");
+                        imageUrl = result.url;
                     } catch (readErr) {
                         console.error("[Enhance] Failed to read local file:", localPath, readErr);
                         continue;
                     }
-                } else {
-                    // Remote URLs
-                    console.log(`[Enhance] Fetching remote url: ${url}`);
-                    const res = await fetch(url);
-                    if (!res.ok) {
-                        console.warn(`[Enhance] Failed to fetch ${url}: ${res.status}`);
-                        continue;
-                    }
-                    const arrayBuffer = await res.arrayBuffer();
-                    buffer = Buffer.from(arrayBuffer);
                 }
 
-                const base64 = buffer.toString("base64");
-                referenceImages.push(base64);
+                processedUrls.push(imageUrl);
             } catch (e) {
                 console.warn("Failed to process reference image:", url, e);
             }
         }
 
-        if (referenceImages.length === 0) {
+        if (processedUrls.length === 0) {
             return { success: false, candidates: [], error: "Failed to process reference images" };
         }
 
-        console.log(`[Enhance] Prepare to generate. References: ${referenceImages.length}`);
+        console.log(`[Enhance] Processing ${processedUrls.length} images with Replicate model: ${modelId}`);
 
-        // 2. Generate variations using Google Nano Banana (Gemini)
-        // Reduced to 2 for debugging speed and stability
-        const prompt = "Generate a professional, high-quality headshot of the person in these reference images. The person should be facing forward, with soft studio lighting. 8k resolution, highly detailed, photorealistic.";
+        // 2. Enhance each image using Replicate GFPGAN
+        const enhancePromises = processedUrls.slice(0, 5).map(async (imageUrl, index) => {
+            try {
+                console.log(`[Enhance] Processing image ${index + 1}...`);
 
-        console.log("[Enhance] Calling Google AI...");
-        const generatePromises = Array(5).fill(0).map(() => googleService.generateImage(prompt, referenceImages));
+                // Use GFPGAN for face enhancement
+                const output = await replicate.run(modelId as `${string}/${string}:${string}`, {
+                    input: {
+                        img: imageUrl,
+                        version: "v1.4",
+                        scale: 2
+                    }
+                });
 
-        const results = await Promise.allSettled(generatePromises);
-        console.log("[Enhance] AI Generation completed");
+                // GFPGAN returns a single URL string
+                const resultUrl = typeof output === 'string' ? output : (output as any)?.output || null;
 
-        const successfulBase64s = results
-            .filter(r => r.status === "fulfilled")
-            .map(r => (r as PromiseFulfilledResult<string>).value);
-
-        if (successfulBase64s.length === 0) {
-            // Check errors
-            const errors = results
-                .filter(r => r.status === "rejected")
-                .map(r => (r as PromiseRejectedResult).reason);
-
-            console.error("All generations failed:", errors);
-
-            // Extract the most meaningful error message
-            let errorMessage = "Failed to generate variations.";
-            if (errors.length > 0) {
-                const firstError = errors[0];
-                if (firstError instanceof Error) {
-                    errorMessage = firstError.message;
-                } else if (typeof firstError === "string") {
-                    errorMessage = firstError;
-                } else {
-                    errorMessage = JSON.stringify(firstError);
+                if (!resultUrl) {
+                    console.warn(`[Enhance] No output for image ${index + 1}`);
+                    return null;
                 }
+
+                // Download and re-upload to our storage for persistence
+                const response = await fetch(resultUrl);
+                if (!response.ok) {
+                    console.warn(`[Enhance] Failed to fetch result for image ${index + 1}`);
+                    return null;
+                }
+
+                const arrayBuffer = await response.arrayBuffer();
+                const buffer = Buffer.from(arrayBuffer);
+
+                const provider = await storageService.getProvider();
+                const timestamp = Date.now();
+                const storagePath = `users/${session.user!.id}/enhanced_face_${timestamp}_${index}.jpg`;
+                const uploadResult = await provider.upload(buffer, storagePath, "image/jpeg");
+
+                return uploadResult.url;
+            } catch (e: any) {
+                console.error(`[Enhance] Failed to process image ${index + 1}:`, e);
+                return null;
             }
-
-            return { success: false, candidates: [], error: errorMessage };
-        }
-
-        // 3. Upload generated images to storage to get stable URLs
-        const uploadPromises = successfulBase64s.map(async (base64, index) => {
-            const buffer = Buffer.from(base64, "base64");
-
-            // We use the storage provider directly to avoid FormData overhead/mocking
-            const provider = await storageService.getProvider();
-            const timestamp = Date.now();
-            const path = `users/${session.user.id}/generated_face_${timestamp}_${index}.jpg`;
-
-            const result = await provider.upload(buffer, path, "image/jpeg");
-            return result.url;
         });
 
-        const uploadedUrls = await Promise.all(uploadPromises);
+        const results = await Promise.all(enhancePromises);
+        const successfulUrls = results.filter((url): url is string => url !== null);
 
-        return { success: true, candidates: uploadedUrls };
+        if (successfulUrls.length === 0) {
+            return {
+                success: false,
+                candidates: [],
+                error: "Failed to enhance images. Please try again."
+            };
+        }
+
+        console.log(`[Enhance] Successfully enhanced ${successfulUrls.length} images`);
+        return { success: true, candidates: successfulUrls };
 
     } catch (error: any) {
         console.error("Enhancement Action Error:", error);

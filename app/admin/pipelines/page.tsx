@@ -94,7 +94,7 @@ const DEFAULT_FACELESS_STEPS: PipelineStep[] = [
         name: 'Visual Assets',
         description: 'Generate or Retrieve relevant visuals',
         source: 'EXTERNAL_API',
-        config: { providerId: 'FAL_AI', modelId: 'fal-ai/flux/schnell' }
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
     },
     {
         id: 'rendering',
@@ -102,6 +102,88 @@ const DEFAULT_FACELESS_STEPS: PipelineStep[] = [
         description: 'Stitch audio and visuals into final video',
         source: 'BUILT_IN',
         config: {}
+    }
+];
+
+const DEFAULT_AI_TRAINING_STEPS: PipelineStep[] = [
+    {
+        id: 'face_enhancement',
+        name: 'Face Enhancement',
+        description: 'Enhance face photos using AI (GFPGAN)',
+        source: 'EXTERNAL_API',
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'tencentarc/gfpgan:0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c' }
+    },
+    {
+        id: 'face_training',
+        name: 'Face ID Training',
+        description: 'Train face model for recognition',
+        source: 'EXTERNAL_API',
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+    }
+];
+
+const DEFAULT_VIDEO_AD_STEPS: PipelineStep[] = [
+    {
+        id: 'script_generation',
+        name: 'Script Generation',
+        description: 'Generate ad script from product info',
+        source: 'EXTERNAL_API',
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+    },
+    {
+        id: 'stock_search',
+        name: 'Stock Media Search',
+        description: 'Find relevant stock videos/images',
+        source: 'BUILT_IN',
+        config: {}
+    },
+    {
+        id: 'voiceover_generation',
+        name: 'Voiceover (TTS)',
+        description: 'Generate audio for ad narration',
+        source: 'EXTERNAL_API',
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+    },
+    {
+        id: 'rendering',
+        name: 'Video Assembly',
+        description: 'Assemble final video ad',
+        source: 'BUILT_IN',
+        config: {}
+    }
+];
+
+const DEFAULT_UGC_AD_STEPS: PipelineStep[] = [
+    {
+        id: 'script_generation',
+        name: 'UGC Script',
+        description: 'Generate authentic creator-style script',
+        source: 'EXTERNAL_API',
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+    },
+    {
+        id: 'avatar_generation',
+        name: 'Avatar Video',
+        description: 'Generate talking head video',
+        source: 'EXTERNAL_API',
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'default' }
+    },
+    {
+        id: 'rendering',
+        name: 'Final Render',
+        description: 'Render UGC-style video',
+        source: 'BUILT_IN',
+        config: {}
+    }
+];
+
+const DEFAULT_TEXT_GENERATION_STEPS: PipelineStep[] = [
+    {
+        id: 'text_generation',
+        name: 'Text/Script Generation',
+        description: 'Generate text using LLM',
+        source: 'EXTERNAL_API',
+        config: { providerId: 'SYSTEM_DEFAULT', modelId: 'meta/llama-2-70b-chat' }
     }
 ];
 
@@ -263,7 +345,13 @@ export default function AdminPipelinesPage() {
             const pRes = await fetch(`/api/admin/pipelines?featureKey=${featureKey}`);
             const pData = await pRes.json();
 
-            const defaults = featureKey === 'FACELESS_VIDEO' ? DEFAULT_FACELESS_STEPS : DEFAULT_STEPS;
+            const defaults =
+                featureKey === 'FACELESS_VIDEO' ? DEFAULT_FACELESS_STEPS :
+                    featureKey === 'AI_TRAINING' ? DEFAULT_AI_TRAINING_STEPS :
+                        featureKey === 'VIDEO_AD' ? DEFAULT_VIDEO_AD_STEPS :
+                            featureKey === 'UGC_AD' ? DEFAULT_UGC_AD_STEPS :
+                                featureKey === 'TEXT_GENERATION' ? DEFAULT_TEXT_GENERATION_STEPS :
+                                    DEFAULT_STEPS;
 
             if (pData.success && pData.data) {
                 const savedSteps = pData.data.config?.steps || [];
@@ -621,15 +709,31 @@ export default function AdminPipelinesPage() {
             </Dialog>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-                <TabsList>
-                    <TabsTrigger value="LONG_TO_SHORT">Long → Short (Clipping)</TabsTrigger>
+                <TabsList className="flex-wrap h-auto gap-2">
+                    <TabsTrigger value="LONG_TO_SHORT">Long → Short</TabsTrigger>
                     <TabsTrigger value="FACELESS_VIDEO">Faceless Video</TabsTrigger>
+                    <TabsTrigger value="AI_TRAINING">AI Training</TabsTrigger>
+                    <TabsTrigger value="VIDEO_AD">Video Ad</TabsTrigger>
+                    <TabsTrigger value="UGC_AD">UGC Ad</TabsTrigger>
+                    <TabsTrigger value="TEXT_GENERATION">Text Generation</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="LONG_TO_SHORT">
                     {renderPipelineEditor()}
                 </TabsContent>
                 <TabsContent value="FACELESS_VIDEO">
+                    {renderPipelineEditor()}
+                </TabsContent>
+                <TabsContent value="AI_TRAINING">
+                    {renderPipelineEditor()}
+                </TabsContent>
+                <TabsContent value="VIDEO_AD">
+                    {renderPipelineEditor()}
+                </TabsContent>
+                <TabsContent value="UGC_AD">
+                    {renderPipelineEditor()}
+                </TabsContent>
+                <TabsContent value="TEXT_GENERATION">
                     {renderPipelineEditor()}
                 </TabsContent>
             </Tabs>

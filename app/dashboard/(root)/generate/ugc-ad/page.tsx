@@ -68,11 +68,66 @@ export default function UGCAdWizard() {
         }
     };
 
-    const handleGenerate = () => {
+    const handleGenerate = async () => {
         setIsGenerating(true);
-        setTimeout(() => {
-            router.push("/dashboard/edit?projectId=new-ugc-" + Date.now());
-        }, 2000);
+
+        try {
+            // Build FormData for API call
+            const payload = new FormData();
+            payload.append('pattern', formData.pattern);
+            payload.append('product', formData.product);
+            payload.append('benefit', formData.benefit);
+            payload.append('script', formData.script);
+            payload.append('characterId', formData.characterId);
+            payload.append('background', formData.background);
+            payload.append('cameraAngle', formData.cameraAngle);
+
+            const res = await fetch("/api/v1/generate/ugc-ad", {
+                method: "POST",
+                body: payload
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || "Failed to start generation");
+            }
+
+            const data = await res.json();
+            const jobId = data.jobId;
+
+            // Poll for status
+            let attempts = 0;
+            const poll = setInterval(async () => {
+                attempts++;
+                if (attempts > 60) {
+                    clearInterval(poll);
+                    setIsGenerating(false);
+                    toast({ title: "Timeout", description: "Taking too long.", variant: "destructive" });
+                    return;
+                }
+
+                try {
+                    const statusRes = await fetch(`/api/v1/videos/${jobId}/status`);
+                    if (statusRes.ok) {
+                        const sData = await statusRes.json();
+                        if (sData.video?.status === 'COMPLETED') {
+                            clearInterval(poll);
+                            toast({ title: "UGC Video Created!", description: "Redirecting to editor..." });
+                            router.push(`/dashboard/edit?videoUrl=${encodeURIComponent(sData.video.originalUrl)}&videoName=${encodeURIComponent(formData.product)}`);
+                        } else if (sData.video?.status === 'FAILED') {
+                            clearInterval(poll);
+                            setIsGenerating(false);
+                            toast({ title: "Failed", description: sData.video.error || "Generation failed.", variant: "destructive" });
+                        }
+                    }
+                } catch (e) { }
+            }, 2000);
+
+        } catch (e: any) {
+            console.error(e);
+            setIsGenerating(false);
+            toast({ title: "Error", description: e.message || "Could not start generation", variant: "destructive" });
+        }
     };
 
     return (

@@ -172,7 +172,7 @@ export default function FacelessWizard() {
             title="AI Documentaries & B-Roll"
             description="Create complete documentaries, stories, and B-roll sequences created with AI."
             currentStep={step}
-            totalSteps={4}
+            totalSteps={5}
             steps={["Topic", "Asset Source", "Script Beats", "Style", "Generate"]}
             onNext={step === 5 ? handleGenerate : handleNext}
             onBack={handleBack}
