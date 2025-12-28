@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { checkVideoStatus, advancePipeline } from "@/lib/pipelines/orchestrator";
 
 export async function GET(
@@ -15,18 +16,40 @@ export async function GET(
 
         const { id: videoId } = await params;
 
-        // Use Orchestrator
+        // Get the video directly for progress info
+        const video = await prisma.video.findUnique({
+            where: { id: videoId }
+        });
+
+        if (!video) {
+            return NextResponse.json({ error: "Video not found" }, { status: 404 });
+        }
+
+        // For Video Ad generation, return the video object directly
+        // This allows the frontend to read progress from description field
+        if (video.status === 'PROCESSING' || video.status === 'COMPLETED' || video.status === 'FAILED') {
+            return NextResponse.json({
+                success: true,
+                video: {
+                    id: video.id,
+                    status: video.status,
+                    originalUrl: video.originalUrl,
+                    description: video.description,
+                    error: video.error
+                }
+            });
+        }
+
+        // For other video types, use the orchestrator
         const result = await checkVideoStatus(videoId);
 
         if (result.error) {
-            // If video not found or other non-fatal error that implies 404
             if (result.status === 'NOT_FOUND') {
                 return NextResponse.json({ error: result.error }, { status: 404 });
             }
         }
 
-        // If returned ANALYZING with transcript, it means we just finished transcription.
-        // Trigger the next phase (Fire & Forget)
+        // If returned ANALYZING with transcript, trigger the next phase
         if (result.status === 'ANALYZING' && result.transcript) {
             console.log(`[Status Route] Triggering background advancement for ${videoId}`);
             (async () => {
@@ -40,6 +63,12 @@ export async function GET(
 
         return NextResponse.json({
             success: true,
+            video: {
+                id: videoId,
+                status: result.status,
+                originalUrl: result.originalUrl,
+                error: result.error
+            },
             data: {
                 status: result.status,
                 processingId: videoId,
