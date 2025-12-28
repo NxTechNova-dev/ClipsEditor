@@ -84,12 +84,19 @@ export async function deleteFaceId(id: string) {
 
 export async function getFaceIds() {
     const session = await auth();
-    if (!session?.user?.id) return [];
+    console.log('[getFaceIds] Session user:', session?.user?.id, session?.user?.email);
+
+    if (!session?.user?.id) {
+        console.log('[getFaceIds] No session, returning empty');
+        return [];
+    }
 
     const faces = await prisma.aIPersona.findMany({
         where: { userId: session.user.id, type: "FACE" },
         orderBy: { createdAt: 'desc' }
     });
+
+    console.log(`[getFaceIds] Found ${faces.length} faces for user ${session.user.id}`);
 
     // Transform to expected format for UI
     return faces.map(f => {
