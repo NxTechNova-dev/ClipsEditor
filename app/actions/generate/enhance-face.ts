@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import fs from "fs";
 import path from "path";
-import Replicate from "replicate";
+// Note: Using raw API instead of Replicate SDK for GFPGAN (SDK returns {} but raw API works)
 
 // Get the base URL for constructing full public URLs
 function getBaseUrl(): string {
@@ -84,8 +84,6 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
             };
         }
 
-        const replicate = new Replicate({ auth: token });
-
         // Ensure the storage directory exists
         const storageDir = path.join(process.cwd(), "public", "storage", "training", "face");
         if (!fs.existsSync(storageDir)) {
@@ -130,39 +128,59 @@ export async function enhanceFaceWithAI(imageUrls: string[]): Promise<{ success:
             modelId = "tencentarc/gfpgan:0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c";
         }
 
-        // 2. Enhance each image using Replicate GFPGAN
+        // 2. Enhance each image using Replicate GFPGAN via raw API
+        // (SDK returns {} but raw API works)
         const enhancePromises = processedUrls.slice(0, 5).map(async (imageUrl, index) => {
             try {
                 console.log(`[Enhance] Sending to Replicate: ${imageUrl}`);
 
-                // Use GFPGAN for face enhancement
-                const output = await replicate.run(modelId as `${string}/${string}:${string}`, {
-                    input: {
-                        img: imageUrl,
-                        version: "v1.4",
-                        scale: 2
-                    }
+                // Use raw API instead of SDK (SDK returns {} for some reason)
+                const versionHash = modelId.includes(':')
+                    ? modelId.split(':')[1]
+                    : "0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c";
+
+                const response = await fetch("https://api.replicate.com/v1/predictions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                        "Prefer": "wait"  // Wait for completion
+                    },
+                    body: JSON.stringify({
+                        version: versionHash,
+                        input: {
+                            img: imageUrl,
+                            version: "v1.4",
+                            scale: 2
+                        }
+                    })
                 });
 
-                console.log(`[Enhance] Replicate output for image ${index + 1}:`, typeof output, output);
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    console.error(`[Enhance] Replicate API error:`, errorData);
+                    return null;
+                }
 
-                // GFPGAN returns a single URL string
-                const resultUrl = typeof output === 'string' ? output : (output as any)?.output || null;
+                const data = await response.json();
+                console.log(`[Enhance] Replicate response for image ${index + 1}:`, data.status, data.output ? "has output" : "no output");
+
+                const resultUrl = data.output;
 
                 if (!resultUrl) {
-                    console.warn(`[Enhance] No output for image ${index + 1}`);
+                    console.warn(`[Enhance] No output for image ${index + 1}, status: ${data.status}`);
                     return null;
                 }
 
                 // Download the enhanced image from Replicate's temporary URL
                 console.log(`[Enhance] Downloading enhanced image from: ${resultUrl}`);
-                const response = await fetch(resultUrl);
-                if (!response.ok) {
-                    console.warn(`[Enhance] Failed to download result for image ${index + 1}: ${response.status}`);
+                const downloadRes = await fetch(resultUrl);
+                if (!downloadRes.ok) {
+                    console.warn(`[Enhance] Failed to download result for image ${index + 1}: ${downloadRes.status}`);
                     return null;
                 }
 
-                const arrayBuffer = await response.arrayBuffer();
+                const arrayBuffer = await downloadRes.arrayBuffer();
                 const buffer = Buffer.from(arrayBuffer);
 
                 // Save to local storage in /storage/training/face/

@@ -1,16 +1,15 @@
 "use strict";
 /**
- * Test script for face enhancement using Replicate GFPGAN
+ * Test script for face enhancement using Replicate GFPGAN via raw API
  * 
  * Usage: npx ts-node scripts/test-face-enhance.ts
  */
 
-import Replicate from "replicate";
 import fs from "fs";
 import path from "path";
 
 async function testFaceEnhancement() {
-    console.log("=== FACE ENHANCEMENT TEST ===\n");
+    console.log("=== FACE ENHANCEMENT TEST (RAW API) ===\n");
 
     // 1. Check for Replicate API Token
     const token = process.env.REPLICATE_API_TOKEN;
@@ -21,55 +20,66 @@ async function testFaceEnhancement() {
     }
     console.log("✅ Replicate API Token found");
 
-    // 2. Initialize Replicate client
-    const replicate = new Replicate({ auth: token });
-    console.log("✅ Replicate client initialized");
+    // 2. Test image URL
+    const testImageUrl = "https://www.editur.ai/api/files/images/cmj7j5p9l0000qf34odpv70vl_1766928387080_azeem_dp_whitebg.jpeg";
+    console.log(`\n📷 Testing with image: ${testImageUrl}`);
 
-    // 3. Use a public test image URL (since Replicate needs public URLs)
-    // We'll use a well-known public face image for testing
-    const testImageUrl = "https://replicate.delivery/pbxt/KgXvJqKo4ELjNr9qGGmGvM8dMWB38RGLw3Q3xVcjT5bCIWQR/elon_musk.jpg";
-
-    console.log(`\n📷 Testing with public image: ${testImageUrl}`);
-
-    // 4. Call GFPGAN model
-    console.log("\n🔄 Calling Replicate GFPGAN...");
-    const modelId = "tencentarc/gfpgan:0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c";
+    // 3. Create prediction via raw API
+    console.log("\n🔄 Creating Replicate prediction...");
 
     try {
-        const startTime = Date.now();
-
-        const output = await replicate.run(modelId as `${string}/${string}:${string}`, {
-            input: {
-                img: testImageUrl,
-                version: "v1.4",
-                scale: 2
-            }
+        // Create prediction
+        const createRes = await fetch("https://api.replicate.com/v1/predictions", {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json",
+                "Prefer": "wait"  // Wait for completion
+            },
+            body: JSON.stringify({
+                version: "0fbacf7afc6c144e5be9767cff80f25aff23e52b0708f17e20f9879b2f21516c",
+                input: {
+                    img: testImageUrl,
+                    version: "v1.4",
+                    scale: 2
+                }
+            })
         });
 
-        const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-        console.log(`✅ Replicate completed in ${elapsed}s`);
-        console.log(`📤 Output type: ${typeof output}`);
-        console.log(`📤 Output: ${JSON.stringify(output).substring(0, 200)}`);
+        console.log(`Create response status: ${createRes.status}`);
+        const createData = await createRes.json();
+        console.log("Create response:", JSON.stringify(createData, null, 2));
 
-        // 5. Download the result
-        const resultUrl = typeof output === "string" ? output : (output as any)?.output;
-
-        if (!resultUrl) {
-            console.error("❌ No result URL returned from Replicate");
+        if (!createRes.ok) {
+            console.error("❌ Failed to create prediction:", createData);
             return;
         }
 
-        console.log(`\n📥 Downloading result from: ${resultUrl}`);
+        // Check output
+        const output = createData.output;
+        console.log("\n📤 Output:", output);
 
-        const response = await fetch(resultUrl);
+        if (!output) {
+            console.log("Status:", createData.status);
+            if (createData.status === "processing" || createData.status === "starting") {
+                console.log("⏳ Still processing... Would need to poll for result");
+                console.log("Prediction ID:", createData.id);
+            }
+            return;
+        }
+
+        // Download result
+        console.log(`\n📥 Downloading result from: ${output}`);
+
+        const response = await fetch(output);
         if (!response.ok) {
-            console.error(`❌ Failed to download: ${response.status} ${response.statusText}`);
+            console.error(`❌ Failed to download: ${response.status}`);
             return;
         }
 
         const buffer = Buffer.from(await response.arrayBuffer());
 
-        // 6. Save to output folder
+        // Save to output folder
         const outputDir = path.join(process.cwd(), "public", "storage", "training", "face");
         if (!fs.existsSync(outputDir)) {
             fs.mkdirSync(outputDir, { recursive: true });
@@ -82,17 +92,11 @@ async function testFaceEnhancement() {
         console.log(`📊 File size: ${(buffer.length / 1024).toFixed(1)} KB`);
 
         console.log("\n=== TEST PASSED ===");
-        console.log("Replicate GFPGAN is working correctly!");
 
     } catch (error: any) {
         console.error("\n❌ ERROR:", error.message);
-        if (error.response) {
-            console.error("Response status:", error.response.status);
-            console.error("Response body:", await error.response.text?.() || error.response);
-        }
         console.log("\n=== TEST FAILED ===");
     }
 }
 
-// Run the test
 testFaceEnhancement().catch(console.error);
