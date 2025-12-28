@@ -97,6 +97,7 @@ export default function VideoAdWizard() {
             payload.append('productName', formData.productName);
             payload.append('adType', formData.adType);
             payload.append('scenes', JSON.stringify(formData.scenes));
+            payload.append('characterId', formData.characterId || '');
 
             if (formData.logoFile) payload.append('logoFile', formData.logoFile);
             if (formData.productShotFile) payload.append('productShotFile', formData.productShotFile);
