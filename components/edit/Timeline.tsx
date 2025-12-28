@@ -130,7 +130,12 @@ const TimeLine: React.FC<VideoEditorProps> = ({ videoUrl, subtitles, onCutVideo,
   };
 
   useEffect(() => {
-    onCutVideo(startTime, endTime);
+    if (typeof onCutVideo === 'function') {
+      onCutVideo(startTime, endTime);
+    } else {
+      console.warn("onCutVideo is not a function or missing in Timeline props");
+    }
+
     if (videoRef.current) {
       const updateCurrentTime = () => {
         const time = videoRef.current?.currentTime || 0;

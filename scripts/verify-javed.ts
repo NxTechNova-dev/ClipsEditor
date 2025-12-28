@@ -35,7 +35,13 @@ const MOCK_PRESET: CaptionPreset = {
     fontWeight: 'bold',
     renderQuality: 'STANDARD',
     scale: 1.0,
-    marginY: 20
+    marginY: 20,
+    // Fix missing properties
+    bgColor: 'transparent',
+    bgOpacity: 0,
+    textShadow: false,
+    animation: 'highlight',
+    position: 'center'
 };
 
 async function main() {

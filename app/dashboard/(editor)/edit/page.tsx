@@ -15,7 +15,7 @@ import TimelineSection from "@/components/edit/TimelineSection";
 import LibrarySection from "@/components/edit/LibrarySection";
 import PaddingSection from "@/components/edit/PaddingSection";
 import { useToast } from "@/hooks/use-toast";
-import { Film, UploadCloud } from "lucide-react";
+import { Film, UploadCloud, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 
@@ -83,6 +83,7 @@ function VideoEditorContent() {
   const [musicTrack, setMusicTrack] = useState<{ url: string; title: string } | null>(null);
   const [musicTrim, setMusicTrim] = useState<[number, number]>([0, 100]); // Percentage
   const [musicOffset, setMusicOffset] = useState(0); // Seconds
+  const [videoDuration, setVideoDuration] = useState(0); // Video Duration in seconds
 
   // Editor State
   const [activeTimestampsUrl, setActiveTimestampsUrl] = useState<string | null>(null);
@@ -137,6 +138,12 @@ function VideoEditorContent() {
       if (videoUrl) {
         setVideoSrc(decodeURIComponent(videoUrl));
         setIsYoutube(videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be"));
+
+        // Load metadata for duration if possible
+        const vid = document.createElement('video');
+        vid.preload = 'metadata';
+        vid.onloadedmetadata = () => setVideoDuration(vid.duration);
+        vid.src = decodeURIComponent(videoUrl);
       }
     };
 
@@ -152,6 +159,7 @@ function VideoEditorContent() {
           if (data.originalUrl) {
             setVideoSrc(data.originalUrl);
             setIsYoutube(data.originalUrl.includes("youtube.com") || data.originalUrl.includes("youtu.be"));
+            if (data.duration) setVideoDuration(data.duration); // Set duration from DB if available
             if (data.title) setVideoTitle(data.title);
 
             // Set clip start time if available
@@ -280,6 +288,16 @@ function VideoEditorContent() {
             }));
           }
 
+          // *** CRITICAL: Set clip start/end times for CaptionRenderer offset ***
+          if (clipData.startTime !== undefined) {
+            console.log("[Editor] Setting clipStartTime from clip data:", clipData.startTime);
+            setClipStartTime(clipData.startTime);
+          }
+          if (clipData.endTime !== undefined) {
+            console.log("[Editor] Setting clipEndTime from clip data:", clipData.endTime);
+            setClipEndTime(clipData.endTime);
+          }
+
         } else {
           console.error("[Editor] Failed to fetch clip by ID:", res.status);
         }
@@ -329,8 +347,31 @@ function VideoEditorContent() {
       const effectiveClipEnd = clipEndTime;
       const effectiveIsClip = effectiveClipStart > 0 || effectiveClipEnd > 0;
 
+      console.log("[Parse Debug] Clip filtering values:", {
+        effectiveClipStart,
+        effectiveClipEnd,
+        effectiveIsClip,
+        clipStartTimeState: clipStartTime,
+        clipEndTimeState: clipEndTime
+      });
+
       // Process each segment
-      data.segments.forEach((segment: any) => {
+      data.segments.forEach((segment: any, segmentIndex: number) => {
+        // Early segment-level filtering: skip entire segments outside clip range
+        if (effectiveIsClip) {
+          const segEnd = Number(segment.end);
+          const segStart = Number(segment.start);
+
+          // Skip segment if it ends before clip starts
+          if (!isNaN(segEnd) && segEnd < effectiveClipStart) {
+            return; // Skip this entire segment
+          }
+          // Skip segment if it starts after clip ends
+          if (!isNaN(segStart) && effectiveClipEnd > 0 && segStart > effectiveClipEnd) {
+            return; // Skip this entire segment
+          }
+        }
+
         // Only process if the segment has words array
         if (segment.words && Array.isArray(segment.words)) {
           const words = segment.words;
@@ -341,8 +382,17 @@ function VideoEditorContent() {
             if (wordChunk.length === 0) continue;
 
             // Get start time from first word and end time from last word
-            let startTime = Number(wordChunk[0].start);
-            let endTime = Number(wordChunk[wordChunk.length - 1].end);
+            const first = wordChunk[0];
+            const last = wordChunk[wordChunk.length - 1];
+
+            // Robust parsing
+            let startTime = Number(first.start !== undefined ? first.start : first.start_time);
+            let endTime = Number(last.end !== undefined ? last.end : last.end_time);
+
+            // Debug first chunk of first segment
+            if (subtitles.length === 0 && startTime === 0 && isNaN(Number(first.start))) {
+              console.log("[Parse Debug] Failed to parse start time:", first);
+            }
 
             // Validate timestamps
             if (isNaN(startTime)) startTime = 0;
@@ -350,8 +400,12 @@ function VideoEditorContent() {
 
             // If editing a clip, offset timestamps and filter
             if (effectiveIsClip) {
-              // Skip captions outside the clip range
-              if ((effectiveClipEnd > 0 && endTime < effectiveClipStart) || (effectiveClipEnd > 0 && startTime > effectiveClipEnd)) {
+              // Skip captions that end before clip starts
+              if (endTime < effectiveClipStart) {
+                continue;
+              }
+              // Skip captions that start after clip ends (only if we have an end time)
+              if (effectiveClipEnd > 0 && startTime > effectiveClipEnd) {
                 continue;
               }
               // Offset timestamps so clip starts at 0
@@ -378,7 +432,10 @@ function VideoEditorContent() {
           if (isNaN(end)) end = start + 2.0;
 
           if (effectiveIsClip) {
-            if ((effectiveClipEnd > 0 && end < effectiveClipStart) || (effectiveClipEnd > 0 && start > effectiveClipEnd)) return;
+            // Skip captions that end before clip starts
+            if (end < effectiveClipStart) return;
+            // Skip captions that start after clip ends (only if we have an end time)
+            if (effectiveClipEnd > 0 && start > effectiveClipEnd) return;
             start = Math.max(0, start - effectiveClipStart);
             end = end - effectiveClipStart;
           }
@@ -442,11 +499,13 @@ function VideoEditorContent() {
       }
 
       // Store the original word timestamps data
+      console.log("[Captions Debug] Raw JSON received:", JSON.stringify(jsonData.segments?.[0], null, 2));
       setWordTimestampsData(jsonData);
       setLoadedTimestampsUrl(activeTimestampsUrl); // Mark this URL as loaded
 
       // Parse word timestamps to the subtitle format using the selected preset
       const parsedSubtitles = parseWordTimestamps(jsonData, selectedPreset);
+      console.log("[Captions Debug] First parsed subtitle:", parsedSubtitles[0]);
       setSubtitles(parsedSubtitles);
       setIsCaptionsLoading(false);
 
@@ -627,6 +686,7 @@ function VideoEditorContent() {
       const metadata = await new Promise<{ duration: number, width: number, height: number }>((resolve, reject) => {
         video.onloadedmetadata = () => {
           window.URL.revokeObjectURL(video.src);
+          setVideoDuration(video.duration); // Update state
           resolve({ duration: video.duration, width: video.videoWidth, height: video.videoHeight });
         };
         video.onerror = () => reject("Failed to load video metadata");
@@ -680,7 +740,29 @@ function VideoEditorContent() {
 
       {/* LEFT PANEL - Navigation */}
       <div className="w-16 flex-shrink-0 border-r border-white/10 bg-[#0a0118] flex flex-col z-20">
-        <Navbar selectedTool={selectedTool} onSelectTool={setSelectedTool} />
+        <Navbar
+          selectedTool={selectedTool}
+          setSelectedTool={setSelectedTool}
+          videoTitle={videoTitle}
+          videoSrc={videoSrc}
+          wordTimestampsUrl={activeTimestampsUrl || undefined}
+          wordTimestampsData={wordTimestampsData}
+          selectedPreset={selectedPreset}
+          clipStartTime={clipStartTime}
+          videoVolume={videoVolume}
+          musicTrack={musicTrack}
+          musicVolume={musicVolume}
+          musicTrim={musicTrim}
+          musicOffset={musicOffset}
+          paddingConfig={paddingConfig}
+          textOverlays={textOverlays}
+          videoMetadata={{ title: videoTitle || "Untitled" }}
+          variant="sidebar"
+          // Script Prop Passing
+          activeScriptType={activeScriptType}
+          setActiveScriptType={setActiveScriptType}
+          availableScripts={availableScripts}
+        />
       </div>
 
       {/* MIDDLE PANEL - Canvas / Preview */}
@@ -696,7 +778,7 @@ function VideoEditorContent() {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Script Toggle - visible only if both scripts are effectively available or we want to allow toggle attempt */}
+            {/* Script Toggle */}
             {availableScripts.native && availableScripts.roman && (
               <div className="flex items-center gap-2 mr-4 bg-white/5 px-2 py-1 rounded-full border border-white/10">
                 <span className={`text-xs ${activeScriptType === 'native' ? 'text-white font-medium' : 'text-gray-500'}`}>Native</span>
@@ -711,8 +793,16 @@ function VideoEditorContent() {
             <Button variant="ghost" size="sm" className="text-gray-400">
               Tall Portrait (9:16)
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-200" onClick={() => toast({ title: "Exporting...", description: "Rendering your video." })}>
-              Export <Film className="w-4 h-4 ml-2" />
+            <Button
+              size="sm"
+              className="bg-purple-600 hover:bg-purple-700 text-white"
+              onClick={() => {
+                // Trigger the Navbar's export functionality
+                const navbarExportBtn = document.querySelector('[title="Export"]') as HTMLButtonElement;
+                if (navbarExportBtn) navbarExportBtn.click();
+              }}
+            >
+              Export <Save className="w-4 h-4 ml-2" />
             </Button>
           </div>
         </header>
@@ -721,13 +811,24 @@ function VideoEditorContent() {
         <div className="flex-1 relative bg-[#05010d] flex items-center justify-center p-4 overflow-hidden">
           {videoSrc ? (
             <VideoPreview
-              ref={videoRef}
+              videoRef={videoRef}
+              videoUrl={videoSrc}
               videoSrc={videoSrc}
-              subtitles={subtitles}
-              paddingConfig={paddingConfig} // Pass padding config
-              textOverlays={textOverlays} // Pass text overlays
-              cropConfig={{ x: 0, y: 0, width: 100, height: 100 }}
+              wordTimestampsUrl={activeTimestampsUrl || undefined}
+              wordTimestampsData={wordTimestampsData}
+              timestampOffset={clipStartTime}
+              selectedPreset={selectedPreset || PRESET_OPTIONS[0]}
+              paddingConfig={paddingConfig}
+              textOverlays={textOverlays}
               isYoutube={isYoutube}
+              metadata={{ title: videoTitle }}
+              musicTrack={musicTrack}
+              musicVolume={musicVolume}
+              musicOffset={musicOffset}
+              videoVolume={videoVolume}
+              onOverlayMove={(id, x, y) => {
+                setTextOverlays(prev => prev.map(o => o.id === id ? { ...o, x, y } : o));
+              }}
             />
           ) : (
             <div className="text-center text-gray-500">
@@ -737,15 +838,16 @@ function VideoEditorContent() {
           )}
         </div>
 
+        {/* Playback Controls */}
+        <VideoControls videoRef={videoRef} />
+
         {/* Bottom Timeline */}
         <div className="h-64 border-t border-white/10 bg-[#0a0118]">
           <Timeline
-            duration={videoRef.current?.duration || 0}
-            currentTime={0}
+            videoUrl={videoSrc}
             subtitles={subtitles}
-            onSeek={(t) => {
-              if (videoRef.current) videoRef.current.currentTime = t;
-            }}
+            onCutVideo={handleCutVideo}
+            videoRef={videoRef}
           />
         </div>
       </div>
@@ -754,7 +856,7 @@ function VideoEditorContent() {
       <div className="w-80 flex-shrink-0 border-l border-white/10 bg-[#0a0118] overflow-y-auto z-20">
         <div className="p-4">
           {selectedTool === 'timeline' && (
-            <TimelineSection onCut={handleCutVideo} onAddMusic={handleAddMusic} />
+            <TimelineSection />
           )}
 
           {selectedTool === 'crop' && (
@@ -762,27 +864,42 @@ function VideoEditorContent() {
           )}
 
           {selectedTool === 'caption' && (
-            <CaptionSection
-              subtitles={subtitles}
-              onSubtitleEdit={handleSubtitleEdit} // Pass the handler
-              onReload={loadWordTimestamps}
-              isLoading={isCaptionsLoading}
-              error={captionsError}
-              videoId={videoId}
-              clipId={clipId}
-            />
+            <div className="flex flex-col h-full">
+              {/* Styles at Top */}
+              <div className="flex-shrink-0 border-b border-white/10 pb-4 mb-4">
+                <EditSection
+                  initialPreset={selectedPreset || undefined}
+                  onPresetChange={handlePresetChange}
+                />
+              </div>
+              {/* Scrollable Caption List */}
+              <div className="flex-1 overflow-y-auto min-h-0">
+                <CaptionSection
+                  subtitles={subtitles}
+                  onSubtitleEdit={handleSubtitleEdit}
+                  onReload={loadWordTimestamps}
+                  isLoading={isCaptionsLoading}
+                  error={captionsError}
+                  videoId={videoId}
+                  clipId={clipId}
+                  onTranscriptionComplete={(url) => {
+                    setActiveTimestampsUrl(url);
+                    loadWordTimestamps();
+                  }}
+                />
+              </div>
+            </div>
           )}
 
           {selectedTool === 'padding' && (
             <PaddingSection
-              config={paddingConfig}
-              onChange={setPaddingConfig}
-              videoMetadata={videoMetadata}
+              paddingConfig={paddingConfig}
+              onConfigChange={setPaddingConfig}
             />
           )}
 
           {selectedTool === 'settings' && (
-            <AutoTranslateSection onTranslate={() => { }} isTranslating={false} />
+            <AutoTranslateSection />
           )}
 
           {selectedTool === 'audio' && (
@@ -792,30 +909,22 @@ function VideoEditorContent() {
               musicVolume={musicVolume}
               setMusicVolume={setMusicVolume}
               musicTrack={musicTrack}
-              setMusicTrack={setMusicTrack}
+              onAddMusic={handleAddMusic}
+              onRemoveMusic={() => setMusicTrack(null)}
               musicTrim={musicTrim}
               setMusicTrim={setMusicTrim}
               musicOffset={musicOffset}
               setMusicOffset={setMusicOffset}
+              videoDuration={videoDuration}
             />
           )}
 
           {selectedTool === 'library' && (
-            <LibrarySection onSelect={(url) => setVideoSrc(url)} />
+            <LibrarySection onSelectVideo={(url, id) => {
+              setVideoSrc(url);
+            }} />
           )}
 
-          {/* New Edit Section for Styles (Always visible or toggleable?) 
-              Ideally this should be inside CaptionSection or its own tab. 
-              For now keeping it separate as requested or integrating it.
-          */}
-          {selectedTool === 'caption' && (
-            <div className="mt-8 pt-6 border-t border-white/10">
-              <EditSection
-                selectedPreset={selectedPreset}
-                onPresetChange={handlePresetChange}
-              />
-            </div>
-          )}
 
         </div>
       </div>
