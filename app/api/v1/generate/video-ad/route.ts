@@ -17,6 +17,33 @@ const MODELS = {
     fluxSchnell: "black-forest-labs/flux-schnell",
 };
 
+// Get Replicate API token from DB or environment
+async function getReplicateToken(): Promise<string | null> {
+    // First, try to get from database (AIProvider table)
+    const provider = await prisma.aiProvider.findFirst({
+        where: {
+            OR: [
+                { slug: 'replicate' },
+                { slug: { contains: 'replicate' } },
+                { name: { contains: 'Replicate', mode: 'insensitive' } }
+            ]
+        }
+    });
+
+    if (provider?.apiKey && provider.apiKey !== 'configured-in-env') {
+        console.log('[Video Ad] Using Replicate token from database');
+        return provider.apiKey;
+    }
+
+    // Fall back to environment variable
+    if (process.env.REPLICATE_API_TOKEN) {
+        console.log('[Video Ad] Using Replicate token from environment');
+        return process.env.REPLICATE_API_TOKEN;
+    }
+
+    return null;
+}
+
 // Update video progress in database
 async function updateProgress(videoId: string, progress: number, stage: string) {
     await prisma.video.update({
@@ -106,9 +133,9 @@ export async function POST(request: NextRequest) {
         // Process in background
         (async () => {
             try {
-                const replicateToken = process.env.REPLICATE_API_TOKEN;
+                const replicateToken = await getReplicateToken();
                 if (!replicateToken) {
-                    throw new Error("Replicate API token not configured");
+                    throw new Error("Replicate API token not configured. Please add it in Admin > AI Providers.");
                 }
 
                 await updateProgress(video.id, 5, 'Initializing...');
