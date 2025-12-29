@@ -11,21 +11,55 @@ import {
     Smartphone,
     ArrowRight,
     Wand2,
-    Video
+    Video,
+    FileEdit,
+    Trash2,
+    Loader2
 } from "lucide-react";
 import HomeHeader from "@/components/HomeHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { AnimatedVideoCard } from "@/components/ui/AnimatedVideoCard";
+import { useDrafts } from "@/hooks/useAutosave";
+import { deleteDraft } from "@/app/actions/generation";
 
 export default function GeneratePage() {
     const router = useRouter();
     const [prompt, setPrompt] = useState("");
+    const { drafts, isLoading: draftsLoading, refresh: refreshDrafts } = useDrafts();
 
     const handleCustomGenerate = () => {
         if (!prompt.trim()) return;
         router.push(`/dashboard/generate/custom?prompt=${encodeURIComponent(prompt)}`);
+    };
+
+    const handleDeleteDraft = async (id: string) => {
+        if (!confirm('Delete this draft?')) return;
+        await deleteDraft(id);
+        refreshDrafts();
+    };
+
+    const getTypeLabel = (type: string) => {
+        const labels: Record<string, string> = {
+            'UGC_AD': 'UGC Ad',
+            'VIDEO_AD': 'Video Ad',
+            'FACELESS': 'Faceless',
+            'TALKING_HEAD': 'Talking Head',
+            'CUSTOM': 'Custom'
+        };
+        return labels[type] || type;
+    };
+
+    const getTypeRoute = (type: string) => {
+        const routes: Record<string, string> = {
+            'UGC_AD': '/dashboard/generate/ugc-ad',
+            'VIDEO_AD': '/dashboard/generate/video-ad',
+            'FACELESS': '/dashboard/generate/faceless',
+            'TALKING_HEAD': '/dashboard/generate/talking-head',
+            'CUSTOM': '/dashboard/generate/custom'
+        };
+        return routes[type] || '/dashboard/generate';
     };
 
     return (
@@ -139,14 +173,56 @@ export default function GeneratePage() {
                     </div>
                 </div>
 
-                {/* Recent AI Projects Row (Placeholder for now) */}
+                {/* Recent Drafts */}
                 <div className="pt-8">
                     <h2 className="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
-                        <Video className="w-5 h-5" /> Recent Drafts
+                        <FileEdit className="w-5 h-5" /> Recent Drafts
                     </h2>
-                    <div className="bg-[#1f1035]/30 border border-white/5 rounded-xl p-8 text-center text-gray-500">
-                        No recent drafts found. Start creating above!
-                    </div>
+                    {draftsLoading ? (
+                        <div className="bg-[#1f1035]/30 border border-white/5 rounded-xl p-8 text-center">
+                            <Loader2 className="w-6 h-6 animate-spin mx-auto text-purple-500" />
+                        </div>
+                    ) : drafts.length === 0 ? (
+                        <div className="bg-[#1f1035]/30 border border-white/5 rounded-xl p-8 text-center text-gray-500">
+                            No drafts yet. Start creating above!
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {drafts.slice(0, 6).map((draft) => {
+                                const productInfo = draft.productInfo as any;
+                                return (
+                                    <div
+                                        key={draft.id}
+                                        className="bg-[#1f1035]/50 border border-white/10 rounded-xl p-4 hover:border-purple-500/50 transition-all group"
+                                    >
+                                        <div className="flex items-start justify-between mb-2">
+                                            <Badge variant="outline" className="text-xs">
+                                                {getTypeLabel(draft.type)}
+                                            </Badge>
+                                            <button
+                                                onClick={() => handleDeleteDraft(draft.id)}
+                                                className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-500 transition-all"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                        <h3 className="font-medium text-white truncate mb-1">
+                                            {draft.title || productInfo?.name || 'Untitled Draft'}
+                                        </h3>
+                                        <p className="text-xs text-gray-500 mb-3">
+                                            Last edited {new Date(draft.updatedAt).toLocaleDateString()}
+                                        </p>
+                                        <Link href={`${getTypeRoute(draft.type)}?draft=${draft.id}`}>
+                                            <Button size="sm" variant="outline" className="w-full">
+                                                <FileEdit className="w-3 h-3 mr-2" />
+                                                Continue Editing
+                                            </Button>
+                                        </Link>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
