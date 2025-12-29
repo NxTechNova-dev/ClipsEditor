@@ -18,6 +18,7 @@
 import { prisma } from '@/lib/prisma';
 import { GenerationType, GenerationStatus } from '@prisma/client';
 import crypto from 'crypto';
+import { processUGCJob } from './processors/ugc';
 
 // ============================================
 // Types
@@ -487,9 +488,15 @@ export class GenerationService {
     }
 
     private async processUGCAdJob(jobId: string, job: any): Promise<void> {
-        // TODO: Implement UGC ad generation
-        // Similar to Video Ad but with UGC styling
-        throw new Error('UGC Ad processing not yet implemented');
+        await processUGCJob(jobId, {
+            id: job.id,
+            userId: job.userId,
+            faceId: job.faceId,
+            voiceId: job.voiceId,
+            templateCode: job.templateCode,
+            productInfo: job.productInfo,
+            script: job.script
+        });
     }
 
     private async processTalkingHeadJob(jobId: string, job: any): Promise<void> {
