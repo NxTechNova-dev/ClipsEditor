@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { storageService } from '@/lib/storage/storage.service';
+import { incrementPersonaUsage } from '@/app/actions/ai-training';
 import path from 'path';
 import fs from 'fs';
 
@@ -440,6 +441,14 @@ export async function POST(request: NextRequest) {
                         })
                     }
                 });
+
+                // Track persona usage
+                if (characterId) {
+                    await incrementPersonaUsage(characterId);
+                }
+                if (voiceId) {
+                    await incrementPersonaUsage(voiceId);
+                }
 
                 console.log(`[Video Ad] Job ${video.id} completed: ${resultVideoUrl}`);
 

@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { getSpeechPersonas, createSpeechPersona, deleteSpeechPersona, getPersonaTemplates } from "@/app/actions/ai-training";
+import { getSpeechPersonas, createSpeechPersona, deleteSpeechPersona } from "@/app/actions/ai-training";
+import { PERSONA_TEMPLATES } from "@/lib/ai-training/constants";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export function SpeechPersonaList() {
     const [prompt, setPrompt] = useState("");
 
     // Templates
-    const templates = getPersonaTemplates();
+    const templates = PERSONA_TEMPLATES;
 
     const refreshPersonas = async () => {
         try {
