@@ -12,8 +12,12 @@ const STORAGE_BASE = process.env.STORAGE_PATH ||
 // Verified working Replicate models
 const MODELS = {
     tts: "684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e", // lucataco/xtts-v2
-    sadTalker: "3aa3dac9353cc4d6bd62a8f95957bd844003b401ca4e4a9b33baa574c549d376",
+    sadTalker: "3aa3dac9353cc4d6bd62a8f95957bd844003b401ca4e4a9b33baa574c549d376", // cjwbw/sadtalker
+    livePortrait: "fofr/live-portrait", // Higher quality talking head
 };
+
+// Default video model - can be configured in pipeline
+const DEFAULT_VIDEO_MODEL = 'liveportrait'; // 'sadtalker' for legacy
 
 // Get Replicate API token from DB or environment
 async function getReplicateToken(): Promise<string | null> {
@@ -233,27 +237,81 @@ export async function POST(request: NextRequest) {
 
                     await updateProgress(video.id, 45, 'Generating UGC video...');
 
-                    // Step 2: Generate Talking Head with SadTalker (with retry for rate limits)
-                    const sadTalkerData = await createPrediction(
-                        replicateToken,
-                        MODELS.sadTalker,
-                        {
-                            source_image: faceImageUrl,
-                            driven_audio: audioUrl,
-                            preprocess: "crop",
-                            still_mode: false,
-                            use_enhancer: true,
-                            result_format: "mp4"
-                        },
-                        video.id
-                    );
+                    // Step 2: Generate Talking Head Video
+                    // Try LivePortrait first (higher quality), fallback to SadTalker
+                    let videoData: any;
+                    let usedModel = DEFAULT_VIDEO_MODEL;
 
-                    const sadTalkerResult = await waitForPrediction(sadTalkerData.id, replicateToken, video.id, 45, 90);
-                    resultVideoUrl = sadTalkerResult.output;
+                    if (DEFAULT_VIDEO_MODEL === 'liveportrait') {
+                        try {
+                            // LivePortrait - higher quality
+                            console.log('[UGC Ad] Using LivePortrait model...');
+                            const response = await fetch('https://api.replicate.com/v1/predictions', {
+                                method: 'POST',
+                                headers: {
+                                    'Authorization': `Bearer ${replicateToken}`,
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    model: MODELS.livePortrait,
+                                    input: {
+                                        face_image: faceImageUrl,
+                                        driving_audio: audioUrl,
+                                        output_format: 'mp4'
+                                    }
+                                })
+                            });
+
+                            if (!response.ok) {
+                                const err = await response.text();
+                                console.log('[UGC Ad] LivePortrait failed, trying SadTalker:', err);
+                                throw new Error('LivePortrait unavailable');
+                            }
+                            videoData = await response.json();
+                        } catch (e) {
+                            // Fallback to SadTalker
+                            console.log('[UGC Ad] Falling back to SadTalker');
+                            usedModel = 'sadtalker';
+                            videoData = await createPrediction(
+                                replicateToken,
+                                MODELS.sadTalker,
+                                {
+                                    source_image: faceImageUrl,
+                                    driven_audio: audioUrl,
+                                    preprocess: "crop",
+                                    still_mode: false,
+                                    use_enhancer: true,
+                                    result_format: "mp4"
+                                },
+                                video.id
+                            );
+                        }
+                    } else {
+                        // Use SadTalker directly
+                        videoData = await createPrediction(
+                            replicateToken,
+                            MODELS.sadTalker,
+                            {
+                                source_image: faceImageUrl,
+                                driven_audio: audioUrl,
+                                preprocess: "crop",
+                                still_mode: false,
+                                use_enhancer: true,
+                                result_format: "mp4"
+                            },
+                            video.id
+                        );
+                    }
+
+                    const videoResult = await waitForPrediction(videoData.id, replicateToken, video.id, 45, 90);
+                    resultVideoUrl = videoResult.output;
+
+                    console.log(`[UGC Ad] Video generated with ${usedModel}: ${resultVideoUrl}`);
 
                     if (!resultVideoUrl) {
                         throw new Error("Talking head generation failed - no video output");
                     }
+
 
                 } else {
                     // ============================================
