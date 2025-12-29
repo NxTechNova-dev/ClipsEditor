@@ -40,6 +40,7 @@ model User {
   videos                 Video[]
   templates              Template[]
   images                 Image[]
+  generatedVideos        GeneratedVideo[]      // AI-generated content
 }
 
 model Subscription {
@@ -924,4 +925,121 @@ model Template {
   
   @@index([userId])
   @@index([isPublic])
+}
+
+// ========================================
+// AI Content Generation System
+// ========================================
+
+enum GenerationType {
+  FACELESS       // Voiceover + stock/AI visuals
+  VIDEO_AD       // Product ads with talking head
+  UGC_AD         // Influencer-style content
+  TALKING_HEAD   // Avatar-only speaking
+  CUSTOM         // Free-form generation
+}
+
+enum GenerationStatus {
+  DRAFT          // Saved but not submitted
+  QUEUED         // In queue waiting to start
+  PROCESSING     // Currently being generated
+  COMPLETED      // Successfully finished
+  FAILED         // Error occurred
+  CANCELLED      // User cancelled
+}
+
+// Main model for AI-generated videos
+model GeneratedVideo {
+  id              String           @id @default(cuid())
+  userId          String
+  type            GenerationType
+  status          GenerationStatus @default(DRAFT)
+  
+  // Content
+  title           String           @default("Untitled")
+  script          Json?            // Full script with sections/scenes
+  
+  // AI Persona References
+  faceId          String?          // Reference to AIPersona (FACE)
+  voiceId         String?          // Reference to AIPersona (VOICE)
+  personaId       String?          // Reference to AIPersona (TEXT/Speech style)
+  
+  // Generation Configuration
+  productInfo     Json?            // { name, description, benefits, url, targetAudience }
+  adType          String?          // promotional, testimonial, explainer, educational
+  templateCode    String?          // UGC pattern code (e.g., 'grwm', 'ditl')
+  visualStyle     String?          // cinematic, illustration, stock, ai-generated
+  voiceStyle      String?          // energetic, calm, professional, friendly
+  musicStyle      String?          // upbeat, corporate, emotional, none
+  musicTrackId    String?          // Specific track if selected
+  aspectRatio     String           @default("9:16") // 9:16, 16:9, 1:1
+  duration        Int?             // Target duration in seconds
+  
+  // Uploaded Assets
+  logoUrl         String?
+  productImageUrl String?
+  customAssets    Json?            // Additional user-uploaded files
+  
+  // Generated Assets (populated during processing)
+  generatedAssets Json?            // { audioUrl, imageUrls[], sceneClips[], bgMusicUrl }
+  
+  // Output
+  outputUrl       String?          // Final video URL
+  thumbnailUrl    String?          // Preview thumbnail
+  finalDuration   Float?           // Actual duration in seconds
+  fileSize        Int?             // Output file size in bytes
+  
+  // Job Processing
+  progress        Int              @default(0)  // 0-100
+  currentStep     String?          // Human-readable current step
+  stepDetails     Json?            // { stepIndex, totalSteps, stepProgress }
+  error           String?          // Error message if failed
+  retryCount      Int              @default(0)
+  externalJobId   String?          // Replicate prediction ID
+  webhookSecret   String?          // For validating webhook callbacks
+  
+  // Credits
+  estimatedCredits Int?            // Pre-calculated cost
+  creditsUsed      Int             @default(0) // Actual credits deducted
+  
+  // Timestamps
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  queuedAt        DateTime?        // When submitted to queue
+  startedAt       DateTime?        // When processing began
+  completedAt     DateTime?        // When finished (success or fail)
+  
+  // Relations
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, type])
+  @@index([userId, status])
+  @@index([status])
+  @@index([createdAt])
+  @@index([externalJobId])
+}
+
+// Reusable templates created from past generations
+model VideoTemplate {
+  id              String           @id @default(cuid())
+  userId          String?          // null = system/global template
+  type            GenerationType
+  name            String
+  description     String?
+  thumbnailUrl    String?
+  
+  // Template configuration (saved settings)
+  config          Json             // All GeneratedVideo fields that can be reused
+  
+  // Metadata
+  isPublic        Boolean          @default(false)  // Visible to all users
+  isSystem        Boolean          @default(false)  // Created by admin
+  usageCount      Int              @default(0)
+  
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  @@index([type, isPublic])
+  @@index([userId])
+  @@index([usageCount])
 }

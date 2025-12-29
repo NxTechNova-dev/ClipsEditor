@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import crypto from 'crypto';
 import { storageService } from '@/lib/storage/storage.service';
+import { GenerationStatus } from '@prisma/client';
 
 const WEBHOOK_SECRET = process.env.REPLICATE_WEBHOOK_SECRET;
 
@@ -52,11 +53,22 @@ export async function POST(req: NextRequest) {
         const prediction = JSON.parse(bodyText);
         console.log(`[Webhook] Received update for ${prediction.id} (${prediction.status})`);
 
-        // Find associated video by externalJobId
-        // In DB we store "REPLICATE:{id}" or just "{id}"?
-        // runner.ts stores "REPLICATE:{id}" or "FAL:{id}"
-        // But prediction.id is just the ID.
-        // We'll search for contains or endsWith
+        // Try to find GeneratedVideo first (new AI generation system)
+        const generatedVideo = await prisma.generatedVideo.findFirst({
+            where: {
+                externalJobId: {
+                    endsWith: prediction.id
+                }
+            }
+        });
+
+        if (generatedVideo) {
+            // Handle GeneratedVideo (new system)
+            await handleGeneratedVideoWebhook(generatedVideo, prediction);
+            return NextResponse.json({ success: true, type: 'generated' });
+        }
+
+        // Fall back to legacy Video model (uploads/transcription)
         const video = await prisma.video.findFirst({
             where: {
                 externalJobId: {
@@ -70,6 +82,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: 'Video not found, ignored' }, { status: 200 }); // 200 to stop retries
         }
 
+        // Handle legacy Video webhook (transcription etc.)
         if (prediction.status === 'succeeded') {
             const output = prediction.output;
             let vttContent = "";
@@ -110,12 +123,7 @@ export async function POST(req: NextRequest) {
             await prisma.video.update({
                 where: { id: video.id },
                 data: {
-                    status: 'completed', // Using lowercase 'completed' to match existing? Schema enum is standard string?
-                    // Original route used 'completed' (lowercase) or 'PROCESSING'?
-                    // Video.status is String, usually uppercase conventions but code used 'completed'.
-                    // Let's check schema/existing usage. app/api/videos/route.ts creates 'QUEUED', 'UPLOADING'.
-                    // Polling route sets 'completed' (lowercase) in line 91.
-                    // We will stick to 'completed'.
+                    status: 'completed',
                     processedAt: new Date(),
                     subtitleUrl,
                     wordTimestampUrl,
@@ -136,16 +144,114 @@ export async function POST(req: NextRequest) {
                 }
             });
             console.log(`[Webhook] Video ${video.id} marked failed`);
-        } else {
-            // 'starting', 'processing'
-            // Update status if needed
-            // await prisma.video.update({ where: { id: video.id }, data: { status: 'PROCESSING' } });
         }
 
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ success: true, type: 'video' });
 
     } catch (error: any) {
         console.error('[Webhook] Error:', error);
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
+
+/**
+ * Handle webhook for GeneratedVideo (new AI content system)
+ */
+async function handleGeneratedVideoWebhook(job: any, prediction: any): Promise<void> {
+    switch (prediction.status) {
+        case 'starting':
+            await prisma.generatedVideo.update({
+                where: { id: job.id },
+                data: {
+                    status: GenerationStatus.PROCESSING,
+                    currentStep: 'AI model initializing...',
+                    progress: Math.max(job.progress, 10)
+                }
+            });
+            break;
+
+        case 'processing':
+            // Parse logs for progress hints
+            const progress = parseProgressFromLogs(prediction.logs, job.progress);
+            await prisma.generatedVideo.update({
+                where: { id: job.id },
+                data: {
+                    currentStep: 'Processing...',
+                    progress
+                }
+            });
+            break;
+
+        case 'succeeded':
+            // Store the output in generatedAssets
+            const existingAssets = (job.generatedAssets as any) || {};
+            const updatedAssets = {
+                ...existingAssets,
+                lastOutput: prediction.output,
+                predictTime: prediction.metrics?.predict_time
+            };
+
+            await prisma.generatedVideo.update({
+                where: { id: job.id },
+                data: {
+                    generatedAssets: updatedAssets,
+                    currentStep: 'Step completed',
+                    progress: Math.min(job.progress + 20, 95)
+                }
+            });
+            console.log('[Webhook] GeneratedVideo step succeeded:', job.id);
+            break;
+
+        case 'failed':
+            await prisma.generatedVideo.update({
+                where: { id: job.id },
+                data: {
+                    status: GenerationStatus.FAILED,
+                    error: prediction.error || 'Replicate prediction failed',
+                    completedAt: new Date()
+                }
+            });
+            console.error('[Webhook] GeneratedVideo failed:', job.id, prediction.error);
+            break;
+
+        case 'canceled':
+            await prisma.generatedVideo.update({
+                where: { id: job.id },
+                data: {
+                    status: GenerationStatus.CANCELLED,
+                    completedAt: new Date()
+                }
+            });
+            break;
+    }
+}
+
+/**
+ * Parse Replicate logs to estimate progress percentage
+ */
+function parseProgressFromLogs(logs: string, currentProgress: number): number {
+    if (!logs) return currentProgress;
+
+    // Look for percentage patterns in logs
+    const percentMatch = logs.match(/(\d{1,3})%/);
+    if (percentMatch) {
+        const parsed = parseInt(percentMatch[1], 10);
+        if (parsed > currentProgress && parsed <= 100) {
+            return Math.min(parsed, 90); // Cap at 90% until truly complete
+        }
+    }
+
+    // Look for step indicators
+    if (logs.includes('Generating audio') || logs.includes('synthesizing')) {
+        return Math.max(currentProgress, 30);
+    }
+    if (logs.includes('Generating image') || logs.includes('rendering')) {
+        return Math.max(currentProgress, 50);
+    }
+    if (logs.includes('Composing') || logs.includes('encoding')) {
+        return Math.max(currentProgress, 70);
+    }
+
+    return currentProgress;
+}
+

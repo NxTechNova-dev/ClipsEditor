@@ -123,7 +123,7 @@ So make sure to create a separate detailed document for rounded corners in expor
 
 The background color option should be disabled by default and all the options should only appear when the user enable it via toggle button
 
-When user click on background color it show the user 2 options (download the standard way (lower credits, compromised quality) or download High-Quality 2x credits or whatever the multiplier is set by the admin (it should have true Hermozi-level quality (pills per word, smooth animations, perfect wrapping): implement a custom caption renderer (graphics → overlay) and treat ASS as timing interchange only.
+When user click on background color it show the user 2 options i.e. download the standard way (lower credits, compromised quality) or download High-Quality 2x credits or whatever the multiplier is set by the admin it should have true Hermozi-level quality (pills per word, smooth animations, perfect wrapping): implement a custom caption renderer (graphics → overlay) and treat ASS as timing interchange only.
 
 Follow 
 fg.md
@@ -135,7 +135,7 @@ Also it will show the credits a video will consume (it will show before processi
 
 
 # Improve
-Improve the app overal
+Improve the app overall
 
 Start one by one
 

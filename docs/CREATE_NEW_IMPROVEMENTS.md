@@ -1,0 +1,358 @@
+# Create New Modules - Analysis & Improvement Plan
+
+## 📋 CORE MODULES INVENTORY
+
+### 1. AI Training Studio (`/dashboard/generate/training`)
+**Purpose**: Train personalized AI models (digital twin)
+
+**Sub-features**:
+- **Face ID**: Upload/train face for AI video avatars
+- **Voice ID**: Clone voice for TTS
+- **Speech Persona**: Define speaking style/personality
+
+**Database**: `AIPersona` model
+**Status**: ✅ Recently improved (usage tracking, templates, etc.)
+
+---
+
+### 2. Faceless Video (`/dashboard/generate/faceless`)
+**Purpose**: Create videos with AI voiceover + stock footage/AI scenes
+
+**Sub-features**:
+- Topic/concept input
+- Auto-generate narration beats
+- Visual style selection (cinematic, illustration, etc.)
+- Voice style selection
+- Background music
+
+**Database**: Uses generic `Video` model
+**Backend**: `/api/v1/generate/faceless/route.ts`
+
+---
+
+### 3. Video Ad (`/dashboard/generate/video-ad`)
+**Purpose**: Create product advertisement videos with talking head
+
+**Sub-features**:
+- Product info input (name, description, benefits)
+- Ad type (promotional, testimonial, explainer)
+- Character/avatar picker (trained Face IDs or stock)
+- Multi-scene script generation
+- Logo & product shot upload
+- Voice selection
+
+**Database**: Uses generic `Video` model
+**Backend**: `/api/v1/generate/video-ad/route.ts`
+
+---
+
+### 4. UGC Ad (`/dashboard/generate/ugc-ad`)
+**Purpose**: Create authentic influencer-style videos
+
+**Sub-features**:
+- Product info input
+- UGC pattern templates (e.g., "Day in my life", "Get ready with me")
+- Character picker
+- Script generation
+- Scenario/setting
+
+**Database**: 
+- Uses generic `Video` model
+- `UGCTemplate` for patterns
+**Backend**: `/api/v1/generate/ugc-ad/route.ts`
+
+---
+
+## 🗄️ DATABASE ANALYSIS
+
+### Current Issues
+
+#### 1. Generic Video Model Used for Everything
+```prisma
+model Video {
+  id          String @id
+  userId      String
+  title       String
+  status      String  // PROCESSING, COMPLETED, FAILED
+  originalUrl String
+  duration    Int
+  // ... many fields for clip extraction
+  // NO fields specific to generated content type!
+}
+```
+
+**Problem**: The `Video` model is designed for uploaded videos (clip extraction), not AI-generated content. We're overloading it.
+
+**Missing Fields**:
+- `generationType`: 'faceless' | 'video_ad' | 'ugc_ad' | 'talking_head'
+- `faceId`: Reference to Face ID used
+- `voiceId`: Reference to Voice ID used  
+- `personaId`: Reference to Speech Persona used
+- `productInfo`: JSON with product details
+- `scriptSections`: JSON with scene scripts
+- `assets`: JSON with logo/product URLs
+- `generationConfig`: All generation settings
+
+#### 2. No Generation Job Tracking
+Currently, generations are fire-and-forget. No way to:
+- Track job progress server-side
+- Resume failed jobs
+- See generation history with parameters
+- Re-generate with same settings
+
+#### 3. No Draft/Template System
+Users can't:
+- Save work-in-progress
+- Create reusable templates from past generations
+- Clone previous generations with modifications
+
+---
+
+### Proposed Schema Improvements
+
+```prisma
+// New dedicated model for AI-generated content
+model GeneratedVideo {
+  id              String    @id @default(cuid())
+  userId          String
+  type            GenerationType // FACELESS, VIDEO_AD, UGC_AD, TALKING_HEAD
+  status          JobStatus      // DRAFT, QUEUED, PROCESSING, COMPLETED, FAILED
+  
+  // Content
+  title           String
+  script          Json          // Full script with sections/scenes
+  
+  // References to AI personas used
+  faceId          String?       // Foreign key to AIPersona (FACE)
+  voiceId         String?       // Foreign key to AIPersona (VOICE)
+  personaId       String?       // Foreign key to AIPersona (TEXT)
+  
+  // Configuration
+  productInfo     Json?         // { name, description, benefits, url }
+  adType          String?       // promotional, testimonial, explainer
+  templateCode    String?       // UGC template code
+  visualStyle     String?       // cinematic, illustration, etc
+  voiceStyle      String?       // energetic, calm, professional
+  musicStyle      String?       // upbeat, corporate, none
+  
+  // Assets
+  logoUrl         String?
+  productImageUrl String?
+  generatedAssets Json?         // { audioUrl, imageUrls[], clips[] }
+  
+  // Output
+  outputUrl       String?       // Final video URL
+  thumbnailUrl    String?
+  duration        Float?
+  
+  // Progress tracking
+  progress        Int           @default(0)  // 0-100
+  currentStep     String?       // "Generating TTS", "Creating visuals", etc
+  error           String?
+  
+  // Timestamps
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  queuedAt        DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  
+  // Relations
+  user            User          @relation(...)
+  face            AIPersona?    @relation("FacePersona", ...)
+  voice           AIPersona?    @relation("VoicePersona", ...)
+  persona         AIPersona?    @relation("TextPersona", ...)
+  
+  @@index([userId, type])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum GenerationType {
+  FACELESS
+  VIDEO_AD
+  UGC_AD
+  TALKING_HEAD
+  CUSTOM
+}
+
+enum JobStatus {
+  DRAFT          // Not yet submitted
+  QUEUED         // In queue
+  PROCESSING     // Being generated
+  COMPLETED      // Done
+  FAILED         // Error
+}
+
+// Template for quick-start
+model VideoTemplate {
+  id              String    @id @default(cuid())
+  userId          String?   // null = system template
+  type            GenerationType
+  name            String
+  description     String?
+  thumbnail       String?
+  config          Json      // All settings to replicate
+  isPublic        Boolean   @default(false)
+  usageCount      Int       @default(0)
+  createdAt       DateTime  @default(now())
+  
+  @@index([type, isPublic])
+}
+```
+
+---
+
+## ⚙️ BACKEND ANALYSIS
+
+### Current Architecture
+
+```
+Frontend (Wizard) 
+    ↓ FormData or JSON
+API Route (/api/v1/generate/*)
+    ↓ Direct Replicate/AI calls
+    ↓ Polling for completion
+    ↓ Download result
+Database (Video record)
+```
+
+### Current Issues
+
+1. **No Queue System**: Requests hit API directly, causing timeouts for long generations
+2. **No Job Management**: Can't pause, retry, or prioritize jobs
+3. **Duplicate Code**: Each route (faceless, video-ad, ugc-ad) has similar patterns
+4. **No Progress Updates**: Progress stored in `description` field (hacky)
+5. **No Rate Limiting**: Users could spam expensive AI calls
+6. **No Cost Calculation**: No pre-generation cost estimate
+
+### Proposed Backend Improvements
+
+#### 1. Unified Generation Service
+```typescript
+// lib/generation/service.ts
+export class GenerationService {
+  async createJob(type: GenerationType, config: GenerationConfig): Promise<Job>
+  async getJobStatus(jobId: string): Promise<JobStatus>
+  async processJob(job: Job): Promise<void>
+  async retryJob(jobId: string): Promise<void>
+  async cancelJob(jobId: string): Promise<void>
+}
+```
+
+#### 2. Job Queue (Optional - for scale)
+- Use database-backed queue initially
+- Consider BullMQ/Redis for higher scale later
+
+#### 3. Webhook/SSE for Real-time Updates
+Instead of polling, use:
+- Server-Sent Events (SSE) for progress
+- Or WebSocket for bidirectional
+
+#### 4. Pre-flight Cost Estimation
+```typescript
+async function estimateCost(config: GenerationConfig): Promise<{
+  credits: number;
+  breakdown: { step: string; cost: number }[];
+  estimatedDuration: string;
+}>
+```
+
+---
+
+## 🎨 UX/FRONTEND ANALYSIS
+
+### Current UX Flow
+
+All modules use a **wizard pattern**:
+1. Enter content/product info
+2. Auto-generate or write script
+3. Choose voice/character
+4. Submit → Loading → Done
+
+### Current Issues
+
+#### Faceless Video
+- ⚠️ No preview before generation
+- ⚠️ Visual style selection is basic (dropdown)
+- ⚠️ No music browser/preview
+- ❌ No storyboard view
+- ❌ Can't customize per-scene visuals
+
+#### Video Ad  
+- ⚠️ Character picker doesn't show Face ID previews
+- ⚠️ No scene-by-scene preview
+- ⚠️ Upload logo/product is optional but hidden
+- ❌ No A/B variant generation
+- ❌ No estimated duration before generation
+
+#### UGC Ad
+- ⚠️ Templates are just text labels, no previews
+- ⚠️ No scenario/setting customization
+- ⚠️ Limited to predefined patterns
+- ❌ No "mix and match" hooks/body/CTAs
+
+#### General Issues
+- ❌ No draft saving
+- ❌ No generation history with settings
+- ❌ No "regenerate with same settings"
+- ❌ No progress visualization during generation
+- ❌ No cost/credit preview before generation
+
+---
+
+## 📋 IMPROVEMENT PRIORITY
+
+### Phase 1: Database Foundation ⭐
+1. Create `GeneratedVideo` model (separate from Video)
+2. Add proper relations to AIPersona
+3. Add job status/progress tracking
+4. Migrate existing generations (if needed)
+
+### Phase 2: Backend Consolidation
+1. Create unified `GenerationService`
+2. Implement proper job queue
+3. Add SSE/WebSocket for real-time updates
+4. Add pre-flight cost estimation
+5. Add generation retry logic
+
+### Phase 3: UX Enhancements
+1. Add draft saving (auto-save wizard state)
+2. Add generation history page
+3. Add storyboard preview
+4. Improve character/template pickers with previews
+5. Add progress visualization during generation
+6. Add credit cost preview
+
+### Phase 4: Advanced Features
+1. A/B variant generation
+2. Scene-by-scene customization
+3. Music browser with preview
+4. Template creation from past generations
+5. Batch generation
+
+---
+
+## ❓ QUESTIONS FOR YOU
+
+Before proceeding, I'd like to confirm:
+
+1. **Priority**: Which module should we focus on first?
+   - Database foundation for all modules?
+   - Or one specific module end-to-end (e.g., UGC Ad)?
+
+2. **Data Migration**: There may be existing generated videos stored as `Video` records. Should we:
+   - Migrate them to new `GeneratedVideo` model?
+   - Keep Video for uploads, new model for generations only?
+
+3. **Real-time Updates**: For progress during generation:
+   - SSE (simpler, one-way)?
+   - WebSocket (bidirectional, more complex)?
+   - Keep polling (simplest, more load)?
+
+4. **Draft System**: For work-in-progress:
+   - Auto-save every change?
+   - Manual "Save Draft" button?
+   - Both?
+
+Please let me know your preferences and I'll create a detailed implementation plan!
