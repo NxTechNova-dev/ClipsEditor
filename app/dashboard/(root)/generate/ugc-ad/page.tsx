@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Smartphone, Sparkles, UserCheck, Loader2 } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Smartphone, Sparkles, UserCheck, Loader2, Save, Clock } from "lucide-react";
 import { Button } from "../../../../../components/ui/button";
 import { Label } from "../../../../../components/ui/label";
 import { Input } from "../../../../../components/ui/input";
@@ -14,9 +14,13 @@ import { toast } from "../../../../../hooks/use-toast";
 import { AnimatedVideoCard } from "../../../../../components/ui/AnimatedVideoCard";
 import { getActiveUGCTemplates } from "../../../../actions/admin/ugc-templates";
 import { generateUGCScript } from "../../../../actions/generate/script";
+import { useAutosave } from "../../../../../hooks/useAutosave";
 
 export default function UGCAdWizard() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const draftIdParam = searchParams.get('draft');
+
     const [step, setStep] = useState(1);
     const [isGenerating, setIsGenerating] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -35,6 +39,19 @@ export default function UGCAdWizard() {
     });
 
     const [isScriptLoading, setIsScriptLoading] = useState(false);
+
+    // Autosave integration
+    const { draftId, isSaving, lastSaved, updateConfig, loadDraft, config } = useAutosave({
+        type: 'UGC_AD',
+        draftId: draftIdParam || undefined,
+        debounceMs: 2000,
+        onSave: (id) => {
+            // Update URL with draft ID if not already there
+            if (!draftIdParam && id) {
+                window.history.replaceState({}, '', `?draft=${id}`);
+            }
+        }
+    });
 
     // Fetch templates on mount (seed/update images if needed)
     useEffect(() => {
@@ -55,6 +72,23 @@ export default function UGCAdWizard() {
         };
         loadTemplates();
     }, []);
+
+    // Sync form data with autosave when form changes
+    useEffect(() => {
+        if (formData.product || formData.script || formData.characterId) {
+            updateConfig({
+                type: 'UGC_AD',
+                title: formData.product ? `UGC: ${formData.product}` : undefined,
+                productInfo: {
+                    name: formData.product,
+                    benefits: formData.benefit ? [formData.benefit] : []
+                },
+                script: formData.script ? [{ index: 0, type: 'scene' as const, text: formData.script }] : undefined,
+                faceId: formData.characterId || undefined,
+                templateCode: formData.pattern,
+            });
+        }
+    }, [formData.product, formData.benefit, formData.script, formData.characterId, formData.pattern, updateConfig]);
 
     const handleNext = () => setStep(s => Math.min(4, s + 1));
     const handleBack = () => setStep(s => Math.max(1, s - 1));
@@ -169,6 +203,23 @@ export default function UGCAdWizard() {
             isNextLoading={isGenerating}
             nextLabel={step === 4 ? "Generate UGC" : "Next Step"}
         >
+            {/* Autosave Indicator */}
+            {(draftId || isSaving) && (
+                <div className="flex items-center gap-2 text-xs text-gray-500 mb-4">
+                    {isSaving ? (
+                        <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <span>Saving draft...</span>
+                        </>
+                    ) : lastSaved ? (
+                        <>
+                            <Save className="w-3 h-3 text-green-500" />
+                            <span>Draft saved {new Date(lastSaved).toLocaleTimeString()}</span>
+                        </>
+                    ) : null}
+                </div>
+            )}
+
             {/* Step 1: Pattern */}
             {step === 1 && (
                 <div className="space-y-6">
