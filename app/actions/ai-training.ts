@@ -119,7 +119,20 @@ export async function getFaceIds() {
 
 // --- Voice Cloning Actions ---
 
-export async function createVoiceClone(name: string, fileUrl: string) {
+export type VoiceProvider = 'local' | 'replicate' | 'elevenlabs';
+
+interface CreateVoiceOptions {
+    name: string;
+    audioUrl: string;
+    provider?: VoiceProvider;
+}
+
+/**
+ * Create a voice clone
+ * Default: 'local' - just stores the audio sample for XTTS speaker reference
+ * Optional: 'elevenlabs' - creates actual voice clone on ElevenLabs
+ */
+export async function createVoiceClone(name: string, fileUrl: string, provider: VoiceProvider = 'local') {
     const session = await auth();
     if (!session?.user?.id) throw new Error("Unauthorized");
 
@@ -138,12 +151,24 @@ export async function createVoiceClone(name: string, fileUrl: string) {
         throw new Error(`You have reached the limit of ${limits.maxVoiceModels} custom voices.`);
     }
 
+    let providerVoiceId: string | null = null;
+
+    // If ElevenLabs provider, create actual voice clone
+    if (provider === 'elevenlabs') {
+        const elevenLabsResult = await createElevenLabsVoiceClone(name, fileUrl);
+        if (elevenLabsResult.voiceId) {
+            providerVoiceId = elevenLabsResult.voiceId;
+        }
+    }
+
     const voice = await prisma.aIPersona.create({
         data: {
             userId,
             type: "VOICE",
             name,
             status: "READY",
+            provider: provider,
+            providerVoiceId: providerVoiceId,
             data: {
                 sampleUrl: fileUrl
             }
@@ -151,7 +176,59 @@ export async function createVoiceClone(name: string, fileUrl: string) {
     });
 
     revalidatePath("/dashboard/generate/training");
-    return { success: true, voice };
+    return { success: true, voice, providerVoiceId };
+}
+
+/**
+ * Helper: Create voice clone on ElevenLabs
+ */
+async function createElevenLabsVoiceClone(name: string, audioUrl: string): Promise<{ voiceId: string | null }> {
+    try {
+        // Get API key from provider table
+        const provider = await prisma.aiProvider.findFirst({
+            where: {
+                OR: [
+                    { slug: 'elevenlabs' },
+                    { name: { contains: 'Eleven', mode: 'insensitive' } }
+                ]
+            }
+        });
+
+        const apiKey = provider?.apiKey || process.env.ELEVENLABS_API_KEY;
+        if (!apiKey) {
+            console.log('[VoiceClone] ElevenLabs API key not configured, using local');
+            return { voiceId: null };
+        }
+
+        // Download audio
+        const audioRes = await fetch(audioUrl);
+        if (!audioRes.ok) throw new Error('Failed to download audio');
+        const audioBlob = await audioRes.blob();
+
+        // Create on ElevenLabs
+        const formData = new FormData();
+        formData.append('name', `Editur_${name}_${Date.now()}`);
+        formData.append('files', audioBlob, 'voice_sample.mp3');
+        formData.append('description', 'Created via Editur AI Training Studio');
+
+        const response = await fetch('https://api.elevenlabs.io/v1/voices/add', {
+            method: 'POST',
+            headers: { 'xi-api-key': apiKey },
+            body: formData
+        });
+
+        if (!response.ok) {
+            console.error('[VoiceClone] ElevenLabs error:', await response.text());
+            return { voiceId: null };
+        }
+
+        const result = await response.json();
+        console.log('[VoiceClone] Created ElevenLabs voice:', result.voice_id);
+        return { voiceId: result.voice_id };
+    } catch (e) {
+        console.error('[VoiceClone] ElevenLabs clone failed:', e);
+        return { voiceId: null };
+    }
 }
 
 export async function deleteVoiceClone(id: string) {
@@ -184,6 +261,11 @@ export async function getVoiceClones() {
             name: v.name,
             status: v.status.toLowerCase(),
             sampleUrl: data?.sampleUrl || null,
+            provider: v.provider || 'local',
+            providerVoiceId: v.providerVoiceId || null,
+            previewAudioUrl: v.previewAudioUrl || null,
+            usageCount: v.usageCount,
+            lastUsedAt: v.lastUsedAt,
             createdAt: v.createdAt
         };
     });

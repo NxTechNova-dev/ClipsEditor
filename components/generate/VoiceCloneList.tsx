@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Mic, Play, Pause, Plus, Upload, Trash2, Loader2, Sparkles, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,15 +57,38 @@ export function VoiceCloneList() {
         refreshVoices();
     }, []);
 
+    // Audio ref for playback
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+
     const handlePlay = (id: string, url?: string) => {
         if (playingId === id) {
+            // Stop playing
+            if (audioRef.current) {
+                audioRef.current.pause();
+                audioRef.current = null;
+            }
             setPlayingId(null);
-            // In real app, refer to a global audio player ref to pause
         } else {
-            setPlayingId(id);
-            // In real app, play `url`
-            // Auto stop after 3s mock
-            setTimeout(() => setPlayingId(null), 3000);
+            // Stop any existing audio
+            if (audioRef.current) {
+                audioRef.current.pause();
+            }
+
+            if (url) {
+                setPlayingId(id);
+                audioRef.current = new Audio(url);
+                audioRef.current.play().catch(e => {
+                    console.error('Audio play failed:', e);
+                    setPlayingId(null);
+                });
+                audioRef.current.onended = () => setPlayingId(null);
+            } else {
+                toast({
+                    title: "No Audio",
+                    description: "No audio sample available for this voice.",
+                    variant: "destructive"
+                });
+            }
         }
     };
 
@@ -218,17 +241,36 @@ export function VoiceCloneList() {
                                     </div>
                                     <div>
                                         <h4 className="font-medium text-white truncate max-w-[120px]">{voice.name}</h4>
-                                        <p className="text-xs text-gray-500">
-                                            {voice.createdAt ? new Date(voice.createdAt).toLocaleDateString() : 'Just now'}
-                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            <p className="text-xs text-gray-500">
+                                                {voice.createdAt ? new Date(voice.createdAt).toLocaleDateString() : 'Just now'}
+                                            </p>
+                                            {voice.usageCount > 0 && (
+                                                <span className="text-[10px] text-purple-400 flex items-center gap-0.5">
+                                                    <Sparkles className="w-2.5 h-2.5" />
+                                                    {voice.usageCount}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
-                                <Badge variant={voice.status === 'ready' ? "default" : "outline"} className={cn(
-                                    "text-[10px] uppercase tracking-wider",
-                                    voice.status === 'ready' ? "bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20" : "border-yellow-500/30 text-yellow-500"
-                                )}>
-                                    {voice.status}
-                                </Badge>
+                                <div className="flex flex-col items-end gap-1">
+                                    <Badge variant={voice.status === 'ready' ? "default" : "outline"} className={cn(
+                                        "text-[10px] uppercase tracking-wider",
+                                        voice.status === 'ready' ? "bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20" : "border-yellow-500/30 text-yellow-500"
+                                    )}>
+                                        {voice.status}
+                                    </Badge>
+                                    {/* Provider Badge */}
+                                    <span className={cn(
+                                        "text-[9px] px-1.5 py-0.5 rounded font-medium",
+                                        voice.provider === 'elevenlabs'
+                                            ? "bg-blue-500/20 text-blue-400"
+                                            : "bg-gray-500/20 text-gray-400"
+                                    )}>
+                                        {voice.provider === 'elevenlabs' ? 'ElevenLabs' : 'Local'}
+                                    </span>
+                                </div>
                             </div>
 
                             <div className="flex items-center gap-3 mt-4">
