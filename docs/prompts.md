@@ -132,3 +132,21 @@ fg.md
 Also make sure the admin have the cost multiplier feaure properly implmented for everything especially for high-quality captions burning 
 
 Also it will show the credits a video will consume (it will show before processing as per the features selected) and the credits it will increase/decrease as per the features selected implement the Credit consumption preview properly and make sure its minused from the the remaining credits once the video is processed
+
+
+# Improve
+Improve the app overal
+
+Start one by one
+
+First create a list of all core modules and features
+
+Then 
+
+THink how can we improve all the features and make them better
+
+Start from database (how data is stored and retrieved / data flow and storage)
+
+Then see the backend design 
+
+Then lastly see the UX / fronend

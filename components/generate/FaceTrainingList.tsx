@@ -651,6 +651,14 @@ export function FaceTrainingList() {
                             )}
                         </div>
 
+                        {/* Usage Badge */}
+                        {face.usageCount > 0 && (
+                            <div className="absolute top-2 left-2 bg-purple-500/80 backdrop-blur-sm text-white text-[10px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
+                                <Sparkles className="w-3 h-3" />
+                                {face.usageCount} video{face.usageCount !== 1 ? 's' : ''}
+                            </div>
+                        )}
+
                         {/* Overlay */}
                         <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-10">
                             <div className="font-medium text-white text-sm truncate">{face.name}</div>
@@ -676,6 +684,7 @@ export function FaceTrainingList() {
                     </div>
                 ))}
             </div>
+
 
             {/* Image Cropper Modal */}
             {cropIdx !== null && (

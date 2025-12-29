@@ -708,18 +708,37 @@ enum PersonaStatus {
 }
 
 model AIPersona {
-  id          String        @id @default(cuid())
-  userId      String
-  type        PersonaType
-  name        String
-  data        Json          // Stores URLs, embeddings, or training job IDs
-  status      PersonaStatus @default(READY)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  userId          String
+  type            PersonaType
+  name            String
+  data            Json          // Legacy: Stores URLs, embeddings, or training job IDs
+  status          PersonaStatus @default(READY)
+  
+  // NEW: Type-specific fields (nullable for backwards compatibility)
+  // Face-specific
+  thumbnailUrl    String?       // Small preview image for fast loading
+  
+  // Voice-specific  
+  provider        String?       // 'local', 'elevenlabs', 'replicate'
+  providerVoiceId String?       // External provider voice ID
+  previewAudioUrl String?       // Short TTS sample preview
+  
+  // Text/Speech Persona specific (stored in data.prompt, data.style currently)
+  // Keeping in JSON for now to avoid migration complexity
+  
+  // NEW: Usage tracking
+  usageCount      Int           @default(0)
+  lastUsedAt      DateTime?
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, type])    // NEW: Faster queries by type
+  @@index([provider])        // NEW: Query by provider
 }
 
 // Image storage model for Media Library

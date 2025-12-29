@@ -35,6 +35,7 @@ export async function createFaceId(name: string, mainImage: string, backupImages
             type: "FACE",
             name,
             status: "READY",
+            thumbnailUrl: mainImage, // Use main image as thumbnail
             data: {
                 mainImage,
                 backupImages,
@@ -105,12 +106,16 @@ export async function getFaceIds() {
             id: f.id,
             name: f.name,
             status: f.status.toLowerCase(),
-            mainImage: data?.mainImage || null,
+            mainImage: data?.mainImage || f.thumbnailUrl || null,
+            thumbnailUrl: f.thumbnailUrl || data?.mainImage || null,
             backupImages: data?.backupImages || [],
+            usageCount: f.usageCount,
+            lastUsedAt: f.lastUsedAt,
             createdAt: f.createdAt
         };
     });
 }
+
 
 // --- Voice Cloning Actions ---
 
@@ -240,4 +245,49 @@ export async function getSpeechPersonas() {
             createdAt: p.createdAt
         };
     });
+}
+
+// --- Usage Tracking ---
+
+/**
+ * Increment usage count for a persona when used in video generation
+ * Called from video/ugc ad generation routes
+ */
+export async function incrementPersonaUsage(personaId: string) {
+    try {
+        await prisma.aIPersona.update({
+            where: { id: personaId },
+            data: {
+                usageCount: { increment: 1 },
+                lastUsedAt: new Date()
+            }
+        });
+    } catch (e) {
+        console.warn('[Persona] Failed to increment usage:', e);
+    }
+}
+
+/**
+ * Get persona by ID (for video generation)
+ */
+export async function getPersonaById(personaId: string) {
+    const persona = await prisma.aIPersona.findUnique({
+        where: { id: personaId }
+    });
+
+    if (!persona) return null;
+
+    const data = persona.data as any;
+    return {
+        id: persona.id,
+        type: persona.type,
+        name: persona.name,
+        status: persona.status,
+        mainImage: data?.mainImage || persona.thumbnailUrl,
+        sampleUrl: data?.sampleUrl,
+        provider: persona.provider,
+        providerVoiceId: persona.providerVoiceId,
+        prompt: data?.prompt,
+        style: data?.style
+    };
 }
