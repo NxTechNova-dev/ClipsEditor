@@ -146,6 +146,7 @@ export async function POST(request: NextRequest) {
         const scenesJson = formData.get('scenes') as string;
         const adType = formData.get('adType') as string;
         const characterId = formData.get('characterId') as string;
+        const voiceId = formData.get('voiceId') as string | null; // Optional voice clone ID
 
         const logoFile = formData.get('logoFile') as File | null;
         const productShotFile = formData.get('productShotFile') as File | null;
@@ -153,6 +154,8 @@ export async function POST(request: NextRequest) {
         if (!scenesJson) return NextResponse.json({ error: "Missing scenes" }, { status: 400 });
 
         const scenes = JSON.parse(scenesJson);
+
+        console.log(`[Video Ad] Starting: product=${productName}, adType=${adType}, character=${characterId}, voice=${voiceId || 'default'}`);
 
         // Create DB Record with initial progress
         const video = await prisma.video.create({
