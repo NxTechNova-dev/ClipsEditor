@@ -108,6 +108,44 @@ Frontend-accessible actions:
 
 ---
 
+## ✅ PHASE 2 COMPLETED: UGC Processor & Autosave
+
+### UGC Ad Processor (`lib/generation/processors/ugc.ts`)
+
+Full TTS + Talking Head generation pipeline:
+- Get Face ID from persona
+- Generate TTS audio via Replicate  
+- Generate talking head with LivePortrait (SadTalker fallback)
+- Progress updates during processing
+- Upload to storage with remote fallback
+- Persona usage tracking integration
+
+### Autosave Hook (`hooks/useAutosave.ts`)
+
+React hook for automatic draft saving:
+- Debounced save (2s default)
+- Load existing drafts
+- Force immediate save
+- TypeScript typed config
+
+### UGC Wizard Integration
+
+Updated `/dashboard/generate/ugc-ad`:
+- Automatic draft saving as user fills form
+- Draft ID preserved in URL (`?draft=xxx`)
+- Visual save indicator (saving/saved timestamp)
+- Resume drafts by navigating to URL with draft param
+
+### Creation Studio Page
+
+Updated `/dashboard/generate`:
+- Shows recent drafts from database
+- Grid layout with type badges
+- Delete draft with confirmation
+- "Continue Editing" links to appropriate wizard
+
+---
+
 ## 📋 CORE MODULES INVENTORY
 
 ### 1. AI Training Studio (`/dashboard/generate/training`)
