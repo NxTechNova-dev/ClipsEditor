@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Megaphone, ShoppingBag, Layers, Video, Sparkles, UploadCloud, Plus } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Megaphone, ShoppingBag, Layers, Video, Sparkles, UploadCloud, Plus, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -12,9 +12,13 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { WizardLayout } from "@/components/generate/WizardLayout";
 import { CharacterPicker } from "@/components/generate/CharacterPicker";
 import { toast } from "@/hooks/use-toast";
+import { useAutosave } from "@/hooks/useAutosave";
 
 export default function VideoAdWizard() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const draftIdParam = searchParams.get('draft');
+
     const [step, setStep] = useState(1);
     const [isGenerating, setIsGenerating] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -39,6 +43,41 @@ export default function VideoAdWizard() {
         logoFile: null as File | null,
         productShotFile: null as File | null
     });
+
+    // Autosave integration
+    const { draftId, isSaving, lastSaved, updateConfig } = useAutosave({
+        type: 'VIDEO_AD',
+        draftId: draftIdParam || undefined,
+        debounceMs: 2000,
+        onSave: (id) => {
+            if (!draftIdParam && id) {
+                window.history.replaceState({}, '', `?draft=${id}`);
+            }
+        }
+    });
+
+    // Sync form data with autosave when form changes
+    useEffect(() => {
+        if (formData.productName || formData.characterId) {
+            updateConfig({
+                type: 'VIDEO_AD',
+                title: formData.productName ? `Ad: ${formData.productName}` : undefined,
+                productInfo: {
+                    name: formData.productName,
+                    description: formData.promise,
+                    benefits: formData.painPoint ? [formData.painPoint] : []
+                },
+                script: formData.scenes.map((s, i) => ({
+                    index: i,
+                    type: s.type.toLowerCase() as any,
+                    text: s.script
+                })),
+                faceId: formData.characterId || undefined,
+                adType: formData.adType,
+                visualStyle: formData.bgStyle,
+            });
+        }
+    }, [formData.productName, formData.promise, formData.painPoint, formData.scenes, formData.characterId, formData.adType, formData.bgStyle, updateConfig]);
 
     const handleNext = () => setStep(s => Math.min(5, s + 1));
     const handleBack = () => setStep(s => Math.max(1, s - 1));
@@ -178,6 +217,22 @@ export default function VideoAdWizard() {
             isNextLoading={isGenerating}
             nextLabel={step === 5 ? "Generate Ad" : "Next Step"}
         >
+            {/* Autosave Indicator */}
+            {(draftId || isSaving) && (
+                <div className="flex items-center gap-2 text-xs text-gray-500 mb-4">
+                    {isSaving ? (
+                        <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <span>Saving draft...</span>
+                        </>
+                    ) : lastSaved ? (
+                        <>
+                            <Save className="w-3 h-3 text-green-500" />
+                            <span>Draft saved {new Date(lastSaved).toLocaleTimeString()}</span>
+                        </>
+                    ) : null}
+                </div>
+            )}
             {/* Step 1: Basics */}
             {step === 1 && (
                 <div className="space-y-8">

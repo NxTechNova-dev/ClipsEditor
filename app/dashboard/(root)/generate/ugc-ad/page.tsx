@@ -10,6 +10,7 @@ import { Textarea } from "../../../../../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../../../components/ui/select";
 import { WizardLayout } from "../../../../../components/generate/WizardLayout";
 import { CharacterPicker } from "../../../../../components/generate/CharacterPicker";
+import { CreditEstimate } from "../../../../../components/generate/CreditEstimate";
 import { toast } from "../../../../../hooks/use-toast";
 import { AnimatedVideoCard } from "../../../../../components/ui/AnimatedVideoCard";
 import { getActiveUGCTemplates } from "../../../../actions/admin/ugc-templates";
@@ -359,25 +360,36 @@ export default function UGCAdWizard() {
                     )}
 
                     {!isGenerating && (
-                        <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 w-full max-w-md space-y-4 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-gray-400">Pattern</span>
-                                <span className="text-white capitalize">{formData.pattern}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-400">Setting</span>
-                                <span className="text-white capitalize">{formData.background}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-400">Est. Duration</span>
-                                <span className="text-white">~30s</span>
-                            </div>
-                            {formData.characterId && (
+                        <div className="w-full max-w-md space-y-4">
+                            {/* Credit Estimate */}
+                            <CreditEstimate
+                                type="UGC_AD"
+                                hasScript={!!formData.script}
+                                hasFaceId={!!formData.characterId && !formData.characterId.startsWith('stock_')}
+                                hasMusic={false}
+                            />
+
+                            {/* Summary */}
+                            <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 space-y-4 text-sm">
                                 <div className="flex justify-between">
-                                    <span className="text-gray-400">Creator</span>
-                                    <span className="text-orange-400">Face ID Selected</span>
+                                    <span className="text-gray-400">Pattern</span>
+                                    <span className="text-white capitalize">{formData.pattern}</span>
                                 </div>
-                            )}
+                                <div className="flex justify-between">
+                                    <span className="text-gray-400">Setting</span>
+                                    <span className="text-white capitalize">{formData.background}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-400">Est. Duration</span>
+                                    <span className="text-white">~30s</span>
+                                </div>
+                                {formData.characterId && (
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-400">Creator</span>
+                                        <span className="text-orange-400">Face ID Selected</span>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>

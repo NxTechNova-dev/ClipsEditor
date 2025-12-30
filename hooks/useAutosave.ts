@@ -26,6 +26,7 @@ interface AutosaveConfig {
     voiceId?: string;
     personaId?: string;
     templateCode?: string;
+    adType?: string;
     visualStyle?: string;
     voiceStyle?: string;
     musicStyle?: string;
@@ -87,6 +88,7 @@ export function useAutosave(options: UseAutosaveOptions): UseAutosaveReturn {
                     voiceId: configToSave.voiceId,
                     personaId: configToSave.personaId,
                     templateCode: configToSave.templateCode,
+                    adType: configToSave.adType,
                     visualStyle: configToSave.visualStyle,
                     voiceStyle: configToSave.voiceStyle,
                     musicStyle: configToSave.musicStyle,
