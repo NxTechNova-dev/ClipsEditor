@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { WizardLayout } from "@/components/generate/WizardLayout";
 import { CharacterPicker } from "@/components/generate/CharacterPicker";
+import { CreditEstimate } from "@/components/generate/CreditEstimate";
 import { toast } from "@/hooks/use-toast";
 import { useAutosave } from "@/hooks/useAutosave";
 
@@ -445,25 +446,37 @@ export default function VideoAdWizard() {
                     )}
 
                     {!isGenerating && (
-                        <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 w-full max-w-md space-y-4 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-gray-400">Goal</span>
-                                <span className="text-white capitalize">{formData.goal}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-400">Platform</span>
-                                <span className="text-white capitalize">{formData.platform}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-400">Format</span>
-                                <span className="text-white capitalize">{formData.adType.replace('_', ' ')}</span>
-                            </div>
-                            {formData.characterId && (
+                        <div className="w-full max-w-md space-y-4">
+                            {/* Credit Estimate */}
+                            <CreditEstimate
+                                type="VIDEO_AD"
+                                hasScript={formData.scenes.some((s: any) => s.script)}
+                                scriptSections={formData.scenes.length}
+                                hasFaceId={!!formData.characterId && !formData.characterId.startsWith('stock_')}
+                                hasMusic={false}
+                            />
+
+                            {/* Summary */}
+                            <div className="bg-[#1f1035] border border-white/10 rounded-lg p-6 space-y-4 text-sm">
                                 <div className="flex justify-between">
-                                    <span className="text-gray-400">Character</span>
-                                    <span className="text-pink-400">Face ID Selected</span>
+                                    <span className="text-gray-400">Goal</span>
+                                    <span className="text-white capitalize">{formData.goal}</span>
                                 </div>
-                            )}
+                                <div className="flex justify-between">
+                                    <span className="text-gray-400">Platform</span>
+                                    <span className="text-white capitalize">{formData.platform}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-400">Format</span>
+                                    <span className="text-white capitalize">{formData.adType.replace('_', ' ')}</span>
+                                </div>
+                                {formData.characterId && (
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-400">Character</span>
+                                        <span className="text-pink-400">Face ID Selected</span>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>

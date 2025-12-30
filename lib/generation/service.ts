@@ -19,6 +19,7 @@ import { prisma } from '@/lib/prisma';
 import { GenerationType, GenerationStatus } from '@prisma/client';
 import crypto from 'crypto';
 import { processUGCJob } from './processors/ugc';
+import { processVideoAdJob } from './processors/video-ad';
 
 // ============================================
 // Types
@@ -478,13 +479,18 @@ export class GenerationService {
     }
 
     private async processVideoAdJob(jobId: string, job: any): Promise<void> {
-        // TODO: Implement video ad generation
-        // 1. Generate script if needed
-        // 2. Get face image
-        // 3. Generate TTS audio
-        // 4. Generate talking head video
-        // 5. Add overlays/branding
-        throw new Error('Video Ad processing not yet implemented');
+        await processVideoAdJob(jobId, {
+            id: job.id,
+            userId: job.userId,
+            faceId: job.faceId,
+            voiceId: job.voiceId,
+            adType: job.adType,
+            productInfo: job.productInfo,
+            script: job.script,
+            visualStyle: job.visualStyle,
+            logoUrl: job.logoUrl,
+            productImageUrl: job.productImageUrl
+        });
     }
 
     private async processUGCAdJob(jobId: string, job: any): Promise<void> {
