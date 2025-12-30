@@ -62,6 +62,9 @@ export async function deleteDraft(id: string) {
     return { success: true };
 }
 
+// Alias for history page
+export const deleteGeneration = deleteDraft;
+
 // ============================================
 // Cost Estimation
 // ============================================

@@ -14,7 +14,8 @@ import {
     Video,
     FileEdit,
     Trash2,
-    Loader2
+    Loader2,
+    History
 } from "lucide-react";
 import HomeHeader from "@/components/HomeHeader";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,12 @@ export default function GeneratePage() {
                     <p className="text-gray-400 text-lg max-w-2xl mx-auto">
                         Turn your ideas into professional videos. Start from a prompt or choose a format.
                     </p>
+                    <Button variant="ghost" asChild className="text-purple-400 hover:text-purple-300">
+                        <Link href="/dashboard/generate/history">
+                            <History className="w-4 h-4 mr-2" />
+                            View Generation History
+                        </Link>
+                    </Button>
                 </div>
 
                 {/* Start from Scratch */}

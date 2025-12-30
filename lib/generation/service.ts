@@ -20,6 +20,7 @@ import { GenerationType, GenerationStatus } from '@prisma/client';
 import crypto from 'crypto';
 import { processUGCJob } from './processors/ugc';
 import { processVideoAdJob } from './processors/video-ad';
+import { processFacelessJob } from './processors/faceless';
 
 // ============================================
 // Types
@@ -470,12 +471,16 @@ export class GenerationService {
     // ============================================
 
     private async processFacelessJob(jobId: string, job: any): Promise<void> {
-        // TODO: Implement faceless video generation
-        // 1. Generate script if needed
-        // 2. Generate TTS audio
-        // 3. Generate scene images
-        // 4. Compose video
-        throw new Error('Faceless processing not yet implemented');
+        await processFacelessJob(jobId, {
+            id: job.id,
+            userId: job.userId,
+            title: job.title,
+            script: job.script,
+            visualStyle: job.visualStyle,
+            voiceStyle: job.voiceStyle,
+            musicStyle: job.musicStyle,
+            aspectRatio: job.aspectRatio || '16:9'
+        });
     }
 
     private async processVideoAdJob(jobId: string, job: any): Promise<void> {

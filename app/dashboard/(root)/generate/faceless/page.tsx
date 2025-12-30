@@ -376,6 +376,17 @@ export default function FacelessWizard() {
                             We'll generate {formData.beats.length} unique scenes based on your script beats using <strong>{formData.assetSource === 'ai' ? 'Generative AI' : formData.assetSource === 'stock' ? 'Stock Footage' : 'Hybrid AI & Stock'}</strong>.
                         </p>
                     </div>
+
+                    {/* Credit Estimate */}
+                    <div className="w-full max-w-md">
+                        <CreditEstimate
+                            type="FACELESS"
+                            hasScript={formData.beats.length > 0}
+                            scriptSections={formData.beats.length}
+                            hasFaceId={false}
+                            hasMusic={false}
+                        />
+                    </div>
                 </div>
             )}
         </WizardLayout>
