@@ -146,6 +146,36 @@ Updated `/dashboard/generate`:
 
 ---
 
+## ✅ PHASE 3 COMPLETED: All Wizards + Credit Estimation
+
+### Autosave Now Active in All Generation Wizards
+
+| Wizard | Features Added |
+|--------|----------------|
+| UGC Ad | Autosave, draft URL, save indicator, credit estimate |
+| Video Ad | Autosave, draft URL, save indicator |
+| Faceless | Autosave, draft URL, save indicator |
+
+### CreditEstimate Component (`components/generate/CreditEstimate.tsx`)
+
+Pre-generation cost estimation:
+- TTS credit cost
+- Video generation cost (varies by type)
+- Script generation (if not provided)
+- Music (if selected)
+- Total credits with breakdown
+- Estimated duration
+
+### Technical Details
+
+All wizards now:
+- Save drafts automatically every 2 seconds (debounced)
+- Preserve draft ID in URL for resumption
+- Show save status indicator
+- Sync form state to GeneratedVideo model
+
+---
+
 ## 📋 CORE MODULES INVENTORY
 
 ### 1. AI Training Studio (`/dashboard/generate/training`)
