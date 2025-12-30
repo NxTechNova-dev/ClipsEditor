@@ -1,16 +1,15 @@
 /**
  * Generation System Test Suite
  * 
- * Run with: npx ts-node scripts/test-generation-system.ts
+ * Run with: npx tsx scripts/test-generation-system.ts
+ * (Uses tsx for better ESM/TypeScript support)
  * 
- * Tests all components of the new generation infrastructure:
- * 1. Database models (GeneratedVideo, VideoTemplate)
- * 2. GenerationService methods
- * 3. Server Actions
- * 4. Processors (UGC, Video Ad)
+ * Tests all components of the new generation infrastructure.
  */
 
-import { prisma } from '../lib/prisma';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 // Test results tracking
 const results: { name: string; passed: boolean; error?: string }[] = [];
@@ -230,13 +229,13 @@ async function testQueryDrafts() {
         }
 
         // Create multiple drafts
-        const ids = [];
+        const ids: string[] = [];
         for (let i = 0; i < 3; i++) {
             const draft = await prisma.generatedVideo.create({
                 data: {
                     id: `test-query-${Date.now()}-${i}`,
                     userId: user.id,
-                    type: ['UGC_AD', 'VIDEO_AD', 'FACELESS'][i] as any,
+                    type: (['UGC_AD', 'VIDEO_AD', 'FACELESS'] as const)[i],
                     status: 'DRAFT',
                     title: `Query Test ${i}`,
                     aspectRatio: '9:16',
