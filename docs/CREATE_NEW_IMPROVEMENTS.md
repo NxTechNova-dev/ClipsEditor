@@ -204,7 +204,39 @@ Full Video Ad generation pipeline:
 |--------|--------------------------|
 | UGC Ad | ✅ Added |
 | Video Ad | ✅ Added |
-| Faceless | Ready to add |
+| Faceless | ✅ Added |
+
+---
+
+## ✅ PHASE 5 COMPLETED: Faceless Processor & History Page
+
+### Faceless Processor (`lib/generation/processors/faceless.ts`)
+
+Complete faceless/documentary video pipeline:
+- TTS narration generation (Replicate XTTS)
+- AI image generation per scene (Flux Schnell)
+- Multiple scene support
+- Progress tracking
+- Asset storage integration
+
+### Generation History Page (`/dashboard/generate/history`)
+
+Full history view with:
+- Filter by type (UGC, Video Ad, Faceless)
+- Filter by status (Completed, Processing, Failed, Draft)
+- View/play completed videos
+- Retry failed jobs
+- Delete generations
+- Refresh button
+- Stats (completed count, credits used)
+
+### All 3 Processors Now Active
+
+| Processor | Path | Status |
+|-----------|------|--------|
+| UGC Ad | `lib/generation/processors/ugc.ts` | ✅ Complete |
+| Video Ad | `lib/generation/processors/video-ad.ts` | ✅ Complete |
+| Faceless | `lib/generation/processors/faceless.ts` | ✅ Complete |
 
 ---
 
